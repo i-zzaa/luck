@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures';
 import fs from 'fs';
 import path from 'path';
 
@@ -307,7 +307,7 @@ const authInit = (page: Page) => {
         id: 1,
         login: 'terapeuta.teste',
         nome: 'Teste',
-        permissoes: ['PEI_FILTRO_BOTAO_CADASTRAR', 'PEI_FILTRO_SELECT_PROTOCOLO'],
+        permissoes: ['*'],
         perfil: { codigo: 'developer' },
       })
     );

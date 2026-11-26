@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures';
 
 // Protocolo de Avaliação (foms/Protocolo.tsx + Portage.tsx + VBMapp.tsx):
 // paciente com "Trocar", seletor único de protocolo, resposta em 3 botões
@@ -102,7 +102,7 @@ const authInit = (page: Page) => {
         id: 1,
         login: 'terapeuta.teste',
         nome: 'Teste',
-        permissoes: ['PEI_FILTRO_BOTAO_CADASTRAR'],
+        permissoes: ['*'],
         perfil: { codigo: 'developer' },
       })
     );

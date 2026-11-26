@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { PERMISSAO } from '../constants/permissoes';
 import { api, dropDown, filter } from '../server';
 import { useToast } from '../contexts/toast';
 import { permissionAuth } from '../contexts/permission';
@@ -23,10 +24,6 @@ import {
   agruparPendentes,
 } from './pei/ResultadoAvaliacao';
 
-// Mesmas permissões dos campos do Filter de antes (PEIFields).
-const PERMISSAO_PACIENTE = 'PEI_FILTRO_BOTAO_CADASTRAR';
-const PERMISSAO_PROTOCOLO = 'PEI_FILTRO_SELECT_PROTOCOLO';
-const PERMISSAO_CADASTRAR = 'PEI_FILTRO_BOTAO_CADASTRAR';
 
 // Ordem fixa no seletor, pelo `codigo` estável de protocolo/dropdown.
 const ORDEM_PROTOCOLO = ['portage', 'vbmapp', 'pei'];
@@ -259,14 +256,27 @@ const PEI = () => {
   const [secao, setSecao] = useState<'programas' | 'primeira'>(
     state?.secao === 'primeira' ? 'primeira' : 'programas'
   );
+  const secoes = (
+    [
+      { valor: 'programas', label: 'Programas', permissao: PERMISSAO.PEI_SECAO_PROGRAMAS },
+      { valor: 'primeira', label: '1ª resposta', permissao: PERMISSAO.PEI_SECAO_PRIMEIRA_RESPOSTA },
+    ] as const
+  )
+    .filter((opcao) => hasPermition(opcao.permissao))
+    .map(({ valor, label }) => ({ valor, label }));
+  useEffect(() => {
+    if (secoes.length && !secoes.some((opcao) => opcao.valor === secao)) {
+      setSecao(secoes[0].valor);
+    }
+  }, [secoes, secao]);
 
   // Escolher já busca — sem o "Pesquisar" (funil sem rótulo) de antes.
   const buscar = (paciente: any, protocolo: any) => {
     if (protocolo?.id) onSubmitFilter({ pacienteId: paciente, protocoloId: protocolo });
   };
 
-  const podePaciente = hasPermition(PERMISSAO_PACIENTE);
-  const podeProtocolo = hasPermition(PERMISSAO_PROTOCOLO);
+  const podePaciente = hasPermition(PERMISSAO.PEI_FILTRO_SELECT_PACIENTE);
+  const podeProtocolo = hasPermition(PERMISSAO.PEI_FILTRO_SELECT_PROTOCOLO);
   const temPaciente = Boolean(pacienteForm?.id);
   const protocolos = ORDEM_PROTOCOLO.map((codigo) =>
     (dropDownList.protocolo || []).find((p: any) => p?.codigo === codigo)
@@ -364,7 +374,7 @@ const PEI = () => {
             <span className="flex-1 min-w-0 text-[16px] font-bold text-[#27272a] truncate">
               {pacienteForm?.nome}
             </span>
-            {podePaciente && (
+            {podePaciente && hasPermition(PERMISSAO.PEI_FILTRO_BOTAO_TROCAR_PACIENTE) && (
               <button
                 type="button"
                 onClick={() => setTrocandoPaciente(true)}
@@ -379,10 +389,7 @@ const PEI = () => {
           <div className="mr-1.5">
             <Segmentado
               rotulo="Seção do PEI"
-              opcoes={[
-                { valor: 'programas', label: 'Programas' },
-                { valor: 'primeira', label: '1ª resposta' },
-              ]}
+              opcoes={secoes}
               valor={secao}
               onChange={setSecao}
             />
@@ -399,7 +406,7 @@ const PEI = () => {
   // bloco com editor de texto grande que dominava a tela antes de
   // qualquer programa aparecer.
   const renderLinhaRelatorio = () =>
-    pacienteSelecionado?.id && !trocandoPaciente && (
+    hasPermition(PERMISSAO.PEI_RELATORIO_EVOLUCAO) && pacienteSelecionado?.id && !trocandoPaciente && (
       <button
         type="button"
         onClick={() => setRelatorioAberto(true)}
@@ -474,7 +481,7 @@ const PEI = () => {
             {isManual ? 'PROGRAMAS' : 'EM AQUISIÇÃO'} ·{' '}
             {isManual ? itens.length : pendentes.reduce((n, g) => n + g.metas.length, 0)}
           </h2>
-          {!isManual && itens.length > 0 && (
+          {hasPermition(PERMISSAO.PEI_LISTA_BOTAO_AVALIAR) && !isManual && itens.length > 0 && (
             <button
               type="button"
               onClick={avaliar}
@@ -483,7 +490,7 @@ const PEI = () => {
               Avaliar
             </button>
           )}
-          {isManual && hasPermition(PERMISSAO_CADASTRAR) && (
+          {isManual && hasPermition(PERMISSAO.PEI_BOTAO_NOVO_PROGRAMA) && (
             <button
               type="button"
               onClick={novoPrograma}
@@ -515,8 +522,16 @@ const PEI = () => {
             // Manual: um item já é o programa inteiro (backend mescla os
             // registros daquele programa — PeiService.agruparPeiPorPrograma);
             // editar abre o grupo completo, excluir apaga todos (peiIds).
-            onEditar={isManual ? () => handleEditPrograma(item) : undefined}
-            onExcluir={isManual ? () => setConfirmDeleteItem(item) : undefined}
+            onEditar={
+              isManual && hasPermition(PERMISSAO.PEI_LISTA_BOTAO_EDITAR)
+                ? () => handleEditPrograma(item)
+                : undefined
+            }
+            onExcluir={
+              isManual && hasPermition(PERMISSAO.PEI_LISTA_BOTAO_EXCLUIR)
+                ? () => setConfirmDeleteItem(item)
+                : undefined
+            }
           />
         ))}
       </>
@@ -528,12 +543,16 @@ const PEI = () => {
     <div className="mt-2 flex flex-col gap-3">
       {renderTopo()}
       {secao === 'primeira' && temPaciente && !trocandoPaciente ? (
-        <PrimeiraResposta key={pacienteForm.id} paciente={pacienteForm} />
+        hasPermition(PERMISSAO.PEI_SECAO_PRIMEIRA_RESPOSTA) && (
+          <PrimeiraResposta key={pacienteForm.id} paciente={pacienteForm} />
+        )
       ) : (
-        <>
-          {renderLinhaRelatorio()}
-          {renderLista()}
-        </>
+        hasPermition(PERMISSAO.PEI_SECAO_PROGRAMAS) && (
+          <>
+            {renderLinhaRelatorio()}
+            {renderLista()}
+          </>
+        )
       )}
 
       <BottomSheet
@@ -552,21 +571,24 @@ const PEI = () => {
           <div className="rounded-lg w-full border border-gray-300">
             <RichTextEditor
               value={condutaSugerida}
+              readOnly={!hasPermition(PERMISSAO.PEI_RELATORIO_CAMPO_CONDUTA)}
               placeholder="Descreva a conduta sugerida para o paciente."
               onBlur={(newContent) => setCondutaSugerida(newContent)}
               compact
             />
           </div>
         </div>
-        <button
-          type="button"
-          onClick={handleGerarRelatorioEvolucao}
-          disabled={gerandoRelatorio}
-          className="h-12 flex items-center justify-center gap-2 rounded-xl bg-primary text-white text-[15px] font-bold disabled:opacity-60"
-        >
-          <i className="pi pi-file-pdf" />
-          {gerandoRelatorio ? 'Gerando…' : 'Gerar PDF'}
-        </button>
+        {hasPermition(PERMISSAO.PEI_RELATORIO_BOTAO_GERAR_PDF) && (
+          <button
+            type="button"
+            onClick={handleGerarRelatorioEvolucao}
+            disabled={gerandoRelatorio}
+            className="h-12 flex items-center justify-center gap-2 rounded-xl bg-primary text-white text-[15px] font-bold disabled:opacity-60"
+          >
+            <i className="pi pi-file-pdf" />
+            {gerandoRelatorio ? 'Gerando…' : 'Gerar PDF'}
+          </button>
+        )}
       </BottomSheet>
 
       <BottomSheet

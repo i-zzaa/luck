@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures';
 
 // Início: próxima sessão em destaque (com "Iniciar" só se for hoje),
 // pendências que abrem a sessão, atalho para o PEI e números numa linha.

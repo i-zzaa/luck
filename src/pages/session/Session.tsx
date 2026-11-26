@@ -16,6 +16,8 @@ import { colorsData, firtUpperCase } from '../../util/util';
 import { contarComTentativa } from './sessaoUi';
 import { resolveEspecialidadeCodigo } from '../../util/especialidade';
 import { AssinaturaECarimbo, JanelaDeAssinatura } from '../../components/assinatura';
+import { PERMISSAO } from '../../constants/permissoes';
+import { permissionAuth } from '../../contexts/permission';
 
 type Protocolo = 'manual' | 'portage' | 'vbmapp';
 
@@ -27,6 +29,9 @@ const ROTULO: Record<Protocolo, string> = {
 
 
 export const Session = () => {
+  const { hasPermition: pode } = permissionAuth();
+  // Campo sem permissão fica bloqueado, como na agenda web.
+  const tentativaBloqueada = !pode(PERMISSAO.SESSAO_CAMPO_TENTATIVA);
   const {
     calendarioId,
     evento,
@@ -154,14 +159,16 @@ export const Session = () => {
               </div>
             </div>
             {/* Atalho pra complementar as metas sem sair da Sessão. */}
-            <button
-              type="button"
-              onClick={() => setMetasSheetOpen(true)}
-              className="h-10 shrink-0 flex items-center gap-1.5 px-3 rounded-[10px] border border-primary bg-white text-[13px] font-bold text-primary"
-            >
-              <i className="pi pi-plus text-[11px]" />
-              Metas
-            </button>
+            {pode(PERMISSAO.SESSAO_BOTAO_ADICIONAR_METAS) && (
+              <button
+                type="button"
+                onClick={() => setMetasSheetOpen(true)}
+                className="h-10 shrink-0 flex items-center gap-1.5 px-3 rounded-[10px] border border-primary bg-white text-[13px] font-bold text-primary"
+              >
+                <i className="pi pi-plus text-[11px]" />
+                Metas
+              </button>
+            )}
           </div>
           {/* No lugar do aviso vermelho fixo no topo: uma linha curta; o
               item ganha a etiqueta "4 seguidas" quando chega lá. */}
@@ -171,7 +178,7 @@ export const Session = () => {
         </>
       )}
 
-      {!isEdit && total === 0 && (
+      {pode(PERMISSAO.SESSAO_BOTAO_ADICIONAR_METAS) && !isEdit && total === 0 && (
         <button
           type="button"
           onClick={() => setMetasSheetOpen(true)}
@@ -182,7 +189,7 @@ export const Session = () => {
         </button>
       )}
 
-      {disponiveis.length > 1 && protocolo && (
+      {pode(PERMISSAO.SESSAO_FILTRO_PROTOCOLO) && disponiveis.length > 1 && protocolo && (
         <Segmentado
           rotulo="Protocolo"
           variante="forte"
@@ -196,13 +203,13 @@ export const Session = () => {
       )}
 
       {protocolo === 'manual' && (
-        <SessionActivity list={list} dtt={dtt} isEdit={isEdit} setDTT={setDTT} />
+        <SessionActivity list={list} dtt={dtt} isEdit={isEdit || tentativaBloqueada} setDTT={setDTT} />
       )}
       {protocolo === 'portage' && (
         <SessionPortage
           listPortage={listPortage}
           portage={portage}
-          isEdit={isEdit}
+          isEdit={isEdit || tentativaBloqueada}
           setPortage={setPortage}
         />
       )}
@@ -210,14 +217,14 @@ export const Session = () => {
         <SessionVBMapp
           listVBMapp={listVBMapp}
           vbmapp={vbmapp}
-          isEdit={isEdit}
+          isEdit={isEdit || tentativaBloqueada}
           setVBMapp={setVBMapp}
         />
       )}
       {protocolo && (
         <SessionMaintenance
           listMaintenance={listMaintenance}
-          isEdit={isEdit}
+          isEdit={isEdit || !pode(PERMISSAO.SESSAO_CAMPO_MANUTENCAO)}
           setListMaintenance={setListMaintenance}
           categoria={protocolo}
         />
@@ -250,7 +257,7 @@ export const Session = () => {
         >
           <RichTextEditor
             value={content}
-            readOnly={isEdit}
+            readOnly={isEdit || !pode(PERMISSAO.SESSAO_CAMPO_RESUMO)}
             placeholder="Descreva como foi a sessão, a evolução do paciente e observações relevantes."
             onBlur={(newContent) => setContent(newContent)}
             minLength={minResumoLength}
@@ -277,15 +284,17 @@ export const Session = () => {
 
       {!isEdit && (
         <div className="fixed inset-x-0 bottom-0 z-10 px-4 pt-3 bg-background border-t border-gray-300 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-          <ButtonHeron
-            text="Assinar e finalizar"
-            icon="pi pi-pencil"
-            type="primary"
-            size="full"
-            loading={loading}
-            onClick={handleSubmitSumary}
-            disabled={isEdit}
-          />
+          {pode(PERMISSAO.SESSAO_BOTAO_ASSINAR) && (
+            <ButtonHeron
+              text="Assinar e finalizar"
+              icon="pi pi-pencil"
+              type="primary"
+              size="full"
+              loading={loading}
+              onClick={handleSubmitSumary}
+              disabled={isEdit}
+            />
+          )}
         </div>
       )}
 

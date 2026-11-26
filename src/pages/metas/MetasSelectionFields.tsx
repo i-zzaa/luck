@@ -18,9 +18,12 @@ interface Props {
   // não faz sentido dentro do bottom sheet da Sessão, cujo objetivo é
   // justamente não navegar pra fora).
   notFoundExtra?: React.ReactNode;
+  // Sem a permissão do campo, a árvore aparece mas não aceita toque (o
+  // Tree do PrimeReact não tem disabled para a árvore inteira).
+  bloqueado?: boolean;
 }
 
-export function MetasSelectionFields({ selection, notFoundExtra }: Props) {
+export function MetasSelectionFields({ selection, notFoundExtra, bloqueado = false }: Props) {
   const {
     nodesManual,
     selectedKeysManual,
@@ -48,7 +51,11 @@ export function MetasSelectionFields({ selection, notFoundExtra }: Props) {
     hasNodes(nodesMaintenance.portage);
 
   return (
-    <>
+    <div
+      aria-disabled={(bloqueado && selection.hasAnyContent) || undefined}
+      // O "não encontrado" (com o botão dele) continua tocável.
+      className={bloqueado && selection.hasAnyContent ? 'pointer-events-none opacity-60' : undefined}
+    >
       {hasNodes(nodesManual) && (
         <CollapsibleSection title="Manual" count={countSelected(selectedKeysManual)}>
           <Tree
@@ -142,6 +149,6 @@ export function MetasSelectionFields({ selection, notFoundExtra }: Props) {
           {notFoundExtra}
         </div>
       )}
-    </>
+    </div>
   );
 }

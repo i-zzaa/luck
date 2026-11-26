@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures';
 
 // Regressão: os ícones do CheckboxDTT/CheckboxSN são <svg width/height=
 // "1280">. Sem o CSS em styles/primereact.css (.p-multistatecheckbox svg)

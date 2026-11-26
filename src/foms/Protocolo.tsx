@@ -10,10 +10,10 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import PEICADASTRO from './pei';
 import { Segmentado, SheetAlteracoes } from './protocolo/avaliacao';
 import { guardarPacienteAtual, lerPacienteAtual } from '../util/pacienteAtual';
+import { PERMISSAO } from '../constants/permissoes';
 
 const OBJ = { id: '', nome: '' };
 
-const PERMISSAO = 'PEI_FILTRO_BOTAO_CADASTRAR';
 
 // Ordem fixa no seletor, pelo `codigo` estável de protocolo/dropdown
 // (item 26 de heron-list-nest/docs/pedido-frontend-fase2.md), não pelo
@@ -32,8 +32,15 @@ const iniciais = (nome = '') => {
   return `${partes[0][0]}${ultima}`.toUpperCase();
 };
 
+// Cada opção do seletor de protocolo tem o seu código de permissão.
+const PERMISSAO_DO_PROTOCOLO: Record<string, string> = {
+  portage: PERMISSAO.PROTOCOLO_FILTRO_SELECT_PORTAGE,
+  vbmapp: PERMISSAO.PROTOCOLO_FILTRO_SELECT_VBMAPP,
+  pei: PERMISSAO.PROTOCOLO_FILTRO_SELECT_MANUAL,
+};
+
 export default function Protocolo() {
-  const { hasPermition } = permissionAuth();
+  const { hasPermition: pode } = permissionAuth();
 
   const [dropDownList, setDropDownList] = useState<any>([]);
   const [trocandoPaciente, setTrocandoPaciente] = useState(false);
@@ -128,20 +135,7 @@ export default function Protocolo() {
 
   const codigo = protocoloObj?.codigo;
 
-  // Sem a permissão não dá pra escolher paciente/protocolo (antes os dois
-  // dropdowns simplesmente sumiam). A edição que chega da tela PEI
-  // (state.edit) continua funcionando.
-  if (!hasPermition(PERMISSAO) && !edicao) {
-    return (
-      <section className="mt-2 bg-white border border-gray-200 rounded-[14px] px-4 py-5">
-        <p className="m-0 text-[14px] leading-[1.45] text-gray-800">
-          Seu perfil não tem acesso ao cadastro de protocolos.
-        </p>
-      </section>
-    );
-  }
-
-  const seletorPaciente = (
+  const seletorPaciente = pode(PERMISSAO.PROTOCOLO_FILTRO_SELECT_PACIENTE) && (
     <Input
       key="pacienteId"
       labelText="Paciente"
@@ -191,7 +185,7 @@ export default function Protocolo() {
             <span className="flex-1 min-w-0 text-[16px] font-bold text-[#27272a] truncate">
               {pacienteObj?.nome}
             </span>
-            {!edicao && (
+            {pode(PERMISSAO.PROTOCOLO_FILTRO_BOTAO_TROCAR_PACIENTE) && !edicao && (
               <button
                 type="button"
                 onClick={() =>
@@ -211,10 +205,12 @@ export default function Protocolo() {
               <Segmentado
                 rotulo="Protocolo"
                 variante="forte"
-                opcoes={protocolos.map((p: any) => ({
-                  valor: p.codigo as string,
-                  label: ROTULO_PROTOCOLO[p.codigo] || p.nome,
-                }))}
+                opcoes={protocolos
+                  .filter((p: any) => pode(PERMISSAO_DO_PROTOCOLO[p.codigo] ?? ''))
+                  .map((p: any) => ({
+                    valor: p.codigo as string,
+                    label: ROTULO_PROTOCOLO[p.codigo] || p.nome,
+                  }))}
                 valor={codigo || ''}
                 onChange={(novo) => {
                   if (novo === codigo) return;

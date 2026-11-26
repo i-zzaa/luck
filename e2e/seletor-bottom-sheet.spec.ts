@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures';
 
 // Seletor em bottom sheet (components/seletorBottomSheet) — regressão: o
 // PrimeReact fixa `.p-sidebar-bottom .p-sidebar { height: 10rem }` e,
@@ -35,7 +35,7 @@ const authInit = (page: Page) => {
         id: 1,
         login: 'terapeuta.teste',
         nome: 'Teste',
-        permissoes: ['PEI_FILTRO_BOTAO_CADASTRAR'],
+        permissoes: ['*'],
         perfil: { codigo: 'developer' },
       })
     );

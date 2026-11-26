@@ -1,4 +1,6 @@
 import { useEffect } from 'react';
+import { PERMISSAO } from '../../constants/permissoes';
+import { permissionAuth } from '../../contexts/permission';
 import clsx from 'clsx';
 import { Input, ButtonHeron } from '../../components';
 import { PEICadastroFields } from '../../constants/formFields';
@@ -9,6 +11,7 @@ import { ABOVE_TAB_BAR } from '../../components/Nav/bottomTabBarLayout';
 import { MetaCard } from './MetaCard';
 
 export default function PEICADASTRO({ paciente, param }: { paciente: { id: number; nome: string }; param?: any}) {
+  const { hasPermition: pode } = permissionAuth();
   const isTabRoute = useIsTabRoute();
   const {
     control,
@@ -93,7 +96,8 @@ export default function PEICADASTRO({ paciente, param }: { paciente: { id: numbe
                   control={control}
                   options={item.type === 'select' ? dropDownList[item.name] : undefined}
                   buttonAdd={item.buttonAdd}
-                  disabled={!isPei && item.name === 'programa'}
+                  // Campo sem permissão fica bloqueado, como na agenda web.
+                  disabled={(!isPei && item.name === 'programa') || !pode(item.permission)}
                 />
               </div>
             ))}
@@ -144,7 +148,7 @@ export default function PEICADASTRO({ paciente, param }: { paciente: { id: numbe
         />
       ))}
 
-      {isPei && (
+      {pode(PERMISSAO.PEI_CADASTRO_BOTAO_ADICIONAR_META) && isPei && (
         <button
           type="button"
           onClick={addMeta}
@@ -191,14 +195,16 @@ export default function PEICADASTRO({ paciente, param }: { paciente: { id: numbe
             )}
           </div>
         )}
-        <ButtonHeron
-          text="Salvar"
-          type="primary"
-          size="full"
-          typeButton="button"
-          onClick={handleSubmit(onSubmit)}
-          loading={loading}
-        />
+        {pode(PERMISSAO.PEI_CADASTRO_BOTAO_SALVAR) && (
+          <ButtonHeron
+            text="Salvar"
+            type="primary"
+            size="full"
+            typeButton="button"
+            onClick={handleSubmit(onSubmit)}
+            loading={loading}
+          />
+        )}
       </div>
     </div>
   );

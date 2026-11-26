@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures';
 
 // Todas as rotas autenticadas disparam várias chamadas de dropdown/lista
 // assim que montam (DropdownProvider, em routes/index.tsx, pré-carrega

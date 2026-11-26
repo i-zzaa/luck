@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures';
 
 // Edição de um programa do Manual (PEI) — cards de meta recolhíveis,
 // itens de uma linha, desfazer exclusão, observação opcional

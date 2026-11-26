@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures';
 
 // Primeira Resposta (pages/PrimeiraResposta.tsx): escolher o paciente já
 // carrega; programa aberto dividido por meta, com um gráfico de todos os
@@ -113,7 +113,7 @@ const authInit = (page: Page) => {
         id: 1,
         login: 'terapeuta.teste',
         nome: 'Teste',
-        permissoes: ['PEI_FILTRO_BOTAO_CADASTRAR'],
+        permissoes: ['*'],
         perfil: { codigo: 'developer' },
       })
     );

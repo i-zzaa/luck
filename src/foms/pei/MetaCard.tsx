@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { PERMISSAO } from '../../constants/permissoes';
+import { permissionAuth } from '../../contexts/permission';
 import clsx from 'clsx';
 import { Controller, useWatch } from 'react-hook-form';
 import {
@@ -45,6 +47,7 @@ export function MetaCard({
   onDuplicate,
   onRemove,
 }: MetaCardProps) {
+  const { hasPermition: pode } = permissionAuth();
   const subitems: any[] = meta.subitems || [];
   const obsId = metaObsFieldId(meta.id);
 
@@ -161,30 +164,34 @@ export function MetaCard({
             role="menu"
             className="absolute top-[52px] right-[50px] z-[5] w-[188px] p-1.5 flex flex-col bg-white border border-gray-200 rounded-xl shadow-lg"
           >
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setMenuOpen(false);
-                onDuplicate();
-              }}
-              className="h-11 flex items-center gap-2.5 px-2.5 rounded-lg text-[14px] font-semibold text-[#27272a] text-left"
-            >
-              <i className="pi pi-copy" />
-              Duplicar meta
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setMenuOpen(false);
-                onRemove();
-              }}
-              className="h-11 flex items-center gap-2.5 px-2.5 rounded-lg text-[14px] font-semibold text-[#b91c1c] text-left"
-            >
-              <i className="pi pi-trash" />
-              Excluir meta
-            </button>
+            {pode(PERMISSAO.PEI_CADASTRO_META_BOTAO_DUPLICAR) && (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onDuplicate();
+                }}
+                className="h-11 flex items-center gap-2.5 px-2.5 rounded-lg text-[14px] font-semibold text-[#27272a] text-left"
+              >
+                <i className="pi pi-copy" />
+                Duplicar meta
+              </button>
+            )}
+            {pode(PERMISSAO.PEI_CADASTRO_META_BOTAO_EXCLUIR) && (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onRemove();
+                }}
+                className="h-11 flex items-center gap-2.5 px-2.5 rounded-lg text-[14px] font-semibold text-[#b91c1c] text-left"
+              >
+                <i className="pi pi-trash" />
+                Excluir meta
+              </button>
+            )}
           </div>
         </>
       )}
@@ -196,7 +203,7 @@ export function MetaCard({
             label="Descrição"
             control={control}
             placeholder="O que a criança deve conseguir fazer?"
-            disabled={!isPei}
+            disabled={!isPei || !pode(PERMISSAO.PEI_CADASTRO_META_CAMPO_DESCRICAO)}
             autoFocus={focusId === meta.id}
             invalid={invalid}
             onValueChange={onDescChange}
@@ -226,6 +233,7 @@ export function MetaCard({
                     <input
                       {...field}
                       value={field.value ?? ''}
+                      disabled={!pode(PERMISSAO.PEI_CADASTRO_META_CAMPO_ITEM)}
                       aria-label={`Item ${i + 1}`}
                       placeholder="Novo item"
                       autoComplete="off"
@@ -236,30 +244,34 @@ export function MetaCard({
                       onKeyDown={(e) => {
                         if (e.key !== 'Enter') return;
                         e.preventDefault();
-                        onAddItem(i);
+                        if (pode(PERMISSAO.PEI_CADASTRO_META_BOTAO_ADICIONAR_ITEM)) onAddItem(i);
                       }}
                       className="flex-1 min-w-0 h-full px-1 border-0 bg-transparent text-[15px] text-[#27272a] outline-none placeholder:text-[#71717a]"
                     />
                   )}
                 />
-                <button
-                  type="button"
-                  onClick={() => onRemoveItem(i)}
-                  aria-label={`Excluir item ${i + 1}`}
-                  className="w-11 h-full shrink-0 flex items-center justify-center text-[#71717a]"
-                >
-                  <i className="pi pi-times text-[14px]" />
-                </button>
+                {pode(PERMISSAO.PEI_CADASTRO_META_BOTAO_EXCLUIR_ITEM) && (
+                  <button
+                    type="button"
+                    onClick={() => onRemoveItem(i)}
+                    aria-label={`Excluir item ${i + 1}`}
+                    className="w-11 h-full shrink-0 flex items-center justify-center text-[#71717a]"
+                  >
+                    <i className="pi pi-times text-[14px]" />
+                  </button>
+                )}
               </div>
             ))}
-            <button
-              type="button"
-              onClick={() => onAddItem()}
-              className="self-start h-11 flex items-center gap-2 px-2.5 rounded-[10px] text-[14px] font-bold text-primary"
-            >
-              <i className="pi pi-plus text-[13px]" />
-              Adicionar item
-            </button>
+            {pode(PERMISSAO.PEI_CADASTRO_META_BOTAO_ADICIONAR_ITEM) && (
+              <button
+                type="button"
+                onClick={() => onAddItem()}
+                className="self-start h-11 flex items-center gap-2 px-2.5 rounded-[10px] text-[14px] font-bold text-primary"
+              >
+                <i className="pi pi-plus text-[13px]" />
+                Adicionar item
+              </button>
+            )}
           </div>
 
           {obsVisivel && (
@@ -268,10 +280,11 @@ export function MetaCard({
               label="Observação"
               control={control}
               placeholder="Algo a registrar sobre esta meta"
+              disabled={!pode(PERMISSAO.PEI_CADASTRO_META_CAMPO_OBSERVACAO)}
               autoFocus={focusOpcional === 'obs'}
             />
           )}
-          {isPei && !obsVisivel && (
+          {pode(PERMISSAO.PEI_CADASTRO_META_CAMPO_OBSERVACAO) && isPei && !obsVisivel && (
             <div className="flex flex-wrap gap-2">
               <ChipOpcional
                 label="Observação"

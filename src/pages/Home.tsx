@@ -13,6 +13,8 @@ import {
   isPushSupported,
   subscribeToPush,
 } from '../util/pushNotifications';
+import { PERMISSAO } from '../constants/permissoes';
+import { permissionAuth } from '../contexts/permission';
 
 // Só pro /terapeuta/dashboard, que aceita apenas dataInicio/dataFim (sem
 // `modo`). /evento/filtro já resolve o intervalo no servidor.
@@ -44,6 +46,7 @@ const SectionTitle = ({ children }: { children: string }) => (
 );
 
 export default function Home() {
+  const { hasPermition: pode } = permissionAuth();
   const [user, setUser] = useState() as any;
   const { user: authUser } = useAuth();
   const navigate = useNavigate();
@@ -189,7 +192,7 @@ export default function Home() {
   // O resumo da sessão é obrigatório e só vale assinado — o que falta é
   // pendência de verdade, por isso vem antes de tudo e cada linha já abre a
   // sessão para finalizar.
-  const renderPendencias = resumosPendentes.length > 0 && (
+  const renderPendencias = pode(PERMISSAO.INICIO_PENDENCIAS) && resumosPendentes.length > 0 && (
     <section className="mb-4">
       <div className="px-1 mb-2">
         <SectionTitle>Pendências</SectionTitle>
@@ -209,23 +212,25 @@ export default function Home() {
         <ul className="m-0 mt-1 p-0 list-none divide-y divide-[#fecaca]">
           {resumosPendentes.map((item: any) => (
             <li key={`${item.id}-${item.data}`}>
-              <button
-                type="button"
-                onClick={() =>
-                  navigate(
-                    `/${CONSTANTES_ROUTERS.SESSION}/${item.id}?data=${isoDePendente(item.data)}`
-                  )
-                }
-                className="w-full min-h-[48px] flex items-center gap-2 px-3.5 py-2 text-left active:bg-[#fee2e2]"
-              >
-                <span className="flex-1 min-w-0 truncate text-[14px] font-semibold text-[#27272a]">
-                  {item.pacienteNome}
-                </span>
-                <span className="shrink-0 text-[12px] text-[#7f1d1d]">
-                  {item.data} · {item.horario}
-                </span>
-                <i aria-hidden className="pi pi-chevron-right text-[#b91c1c] text-[12px]" />
-              </button>
+              {pode(PERMISSAO.INICIO_PENDENCIAS_BOTAO_ABRIR) && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    navigate(
+                      `/${CONSTANTES_ROUTERS.SESSION}/${item.id}?data=${isoDePendente(item.data)}`
+                    )
+                  }
+                  className="w-full min-h-[48px] flex items-center gap-2 px-3.5 py-2 text-left active:bg-[#fee2e2]"
+                >
+                  <span className="flex-1 min-w-0 truncate text-[14px] font-semibold text-[#27272a]">
+                    {item.pacienteNome}
+                  </span>
+                  <span className="shrink-0 text-[12px] text-[#7f1d1d]">
+                    {item.data} · {item.horario}
+                  </span>
+                  <i aria-hidden className="pi pi-chevron-right text-[#b91c1c] text-[12px]" />
+                </button>
+              )}
             </li>
           ))}
         </ul>
@@ -259,19 +264,23 @@ export default function Home() {
           paciente chegar na recepção.
         </p>
         <div className="flex gap-2 mt-3">
-          <ButtonHeron
-            text="Ativar"
-            type="primary"
-            size="sm"
-            loading={pushLoading}
-            onClick={handleAtivarPush}
-          />
-          <ButtonHeron
-            text="Agora não"
-            type="transparent"
-            size="sm"
-            onClick={handleDispensarPush}
-          />
+          {pode(PERMISSAO.INICIO_NOTIFICACAO_BOTAO_ATIVAR) && (
+            <ButtonHeron
+              text="Ativar"
+              type="primary"
+              size="sm"
+              loading={pushLoading}
+              onClick={handleAtivarPush}
+            />
+          )}
+          {pode(PERMISSAO.INICIO_NOTIFICACAO_BOTAO_DISPENSAR) && (
+            <ButtonHeron
+              text="Agora não"
+              type="transparent"
+              size="sm"
+              onClick={handleDispensarPush}
+            />
+          )}
         </div>
       </div>
     </section>
@@ -329,7 +338,7 @@ export default function Home() {
           </span>
         </div>
         <div className="flex gap-2">
-          {proximaEhHoje && (
+          {pode(PERMISSAO.INICIO_PROXIMA_BOTAO_INICIAR_SESSAO) && proximaEhHoje && (
             <button
               type="button"
               onClick={() => abrirSessao(proxima)}
@@ -338,7 +347,7 @@ export default function Home() {
               Iniciar sessão
             </button>
           )}
-          {paciente && (
+          {pode(PERMISSAO.INICIO_PROXIMA_BOTAO_ABRIR_PEI) && paciente && (
             <button
               type="button"
               onClick={() => abrirPei(paciente)}
@@ -361,29 +370,31 @@ export default function Home() {
         const passou = !moment(item.data.start, 'HH:mm').isAfter(agora);
         return (
           <li key={`${item.id}-${item.date}-${item.data.start}`}>
-            <button
-              type="button"
-              onClick={() => abrirSessao(item)}
-              className="w-full min-h-[52px] flex items-center gap-3 px-3.5 py-2.5 text-left"
-            >
-              <span
-                className={clsx(
-                  'w-11 shrink-0 text-[14px] font-bold',
-                  passou ? 'text-gray-800' : 'text-primary'
-                )}
+            {pode(PERMISSAO.INICIO_HOJE_BOTAO_ABRIR_SESSAO) && (
+              <button
+                type="button"
+                onClick={() => abrirSessao(item)}
+                className="w-full min-h-[52px] flex items-center gap-3 px-3.5 py-2.5 text-left"
               >
-                {item.data.start}
-              </span>
-              <span className="flex-1 min-w-0 truncate text-[14px] text-[#27272a]">
-                {item.title}
-              </span>
-              {item?.statusEventos?.nome && (
-                <span className="shrink-0 text-[12px] text-gray-800">
-                  {item.statusEventos.nome}
+                <span
+                  className={clsx(
+                    'w-11 shrink-0 text-[14px] font-bold',
+                    passou ? 'text-gray-800' : 'text-primary'
+                  )}
+                >
+                  {item.data.start}
                 </span>
-              )}
-              <i aria-hidden className="pi pi-chevron-right text-gray-400 text-[12px]" />
-            </button>
+                <span className="flex-1 min-w-0 truncate text-[14px] text-[#27272a]">
+                  {item.title}
+                </span>
+                {item?.statusEventos?.nome && (
+                  <span className="shrink-0 text-[12px] text-gray-800">
+                    {item.statusEventos.nome}
+                  </span>
+                )}
+                <i aria-hidden className="pi pi-chevron-right text-gray-400 text-[12px]" />
+              </button>
+            )}
           </li>
         );
       })}
@@ -396,13 +407,15 @@ export default function Home() {
         <SectionTitle>
           {`Hoje${sessoesHoje.length ? ` · ${sessoesHoje.length} ${plural(sessoesHoje.length, 'sessão', 'sessões')}` : ''}`}
         </SectionTitle>
-        <button
-          type="button"
-          onClick={() => navigate(`/${CONSTANTES_ROUTERS.CALENDAR}`)}
-          className="text-[13px] font-semibold text-primary min-h-[32px]"
-        >
-          Ver agenda
-        </button>
+        {pode(PERMISSAO.INICIO_BOTAO_VER_AGENDA) && (
+          <button
+            type="button"
+            onClick={() => navigate(`/${CONSTANTES_ROUTERS.CALENDAR}`)}
+            className="text-[13px] font-semibold text-primary min-h-[32px]"
+          >
+            Ver agenda
+          </button>
+        )}
       </div>
       {agendaLoading ? (
         <div className="h-[148px] rounded-[14px] bg-gray-200 animate-pulse" />
@@ -417,7 +430,7 @@ export default function Home() {
 
   // Uma linha discreta no fim; some quando a semana ainda não tem sessão
   // (antes eram 4 cards grandes com zeros).
-  const renderNumeros = Number(resumo?.totalSessoes) > 0 && (
+  const renderNumeros = pode(PERMISSAO.INICIO_NUMEROS_SEMANA) && Number(resumo?.totalSessoes) > 0 && (
     <p className="mt-6 px-1 text-[13px] text-gray-800">
       <span className="font-bold text-[#27272a]">Esta semana:</span>{' '}
       {resumo.totalSessoes} {plural(Number(resumo.totalSessoes), 'sessão', 'sessões')}

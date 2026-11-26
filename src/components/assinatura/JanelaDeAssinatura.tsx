@@ -4,6 +4,8 @@ import { ButtonHeron } from '../button';
 import { QuadroDeAssinatura } from './QuadroDeAssinatura';
 import { Carimbo } from './Carimbo';
 import { tracoTemConteudo, type CarimboDados, type TracoAssinatura } from './traco';
+import { PERMISSAO } from '../../constants/permissoes';
+import { permissionAuth } from '../../contexts/permission';
 
 interface Props {
   aberta: boolean;
@@ -19,6 +21,7 @@ interface Props {
  * fazia na folha de "Relatório evolutivo de sessão" (assinatura e carimbo).
  */
 export function JanelaDeAssinatura({ aberta, aoFechar, aoConfirmar, carimbo, salvando }: Props) {
+  const { hasPermition: pode } = permissionAuth();
   const [traco, setTraco] = useState<TracoAssinatura>([]);
   // Só cobra depois da primeira tentativa: a janela não abre vermelha.
   const [tentou, setTentou] = useState(false);
@@ -52,14 +55,16 @@ export function JanelaDeAssinatura({ aberta, aoFechar, aoConfirmar, carimbo, sal
           {tentou && !assinou && (
             <span className="text-[13px] font-semibold text-red-900">Assine dentro do quadro.</span>
           )}
-          <button
-            type="button"
-            onClick={() => setTraco([])}
-            disabled={!traco.length || salvando}
-            className="ml-auto h-9 px-3 rounded-[10px] text-[13px] font-bold text-primary disabled:opacity-40"
-          >
-            Limpar
-          </button>
+          {pode(PERMISSAO.SESSAO_ASSINATURA_BOTAO_LIMPAR) && (
+            <button
+              type="button"
+              onClick={() => setTraco([])}
+              disabled={!traco.length || salvando}
+              className="ml-auto h-9 px-3 rounded-[10px] text-[13px] font-bold text-primary disabled:opacity-40"
+            >
+              Limpar
+            </button>
+          )}
         </div>
 
         {carimbo && (
@@ -84,16 +89,18 @@ export function JanelaDeAssinatura({ aberta, aoFechar, aoConfirmar, carimbo, sal
               disabled={salvando}
             />
           </div>
-          <div className="flex-1">
-            <ButtonHeron
-              text="Assinar e salvar"
-              icon="pi pi-check"
-              type="primary"
-              size="full"
-              loading={salvando}
-              onClick={confirmar}
-            />
-          </div>
+          {pode(PERMISSAO.SESSAO_ASSINATURA_BOTAO_SALVAR) && (
+            <div className="flex-1">
+              <ButtonHeron
+                text="Assinar e salvar"
+                icon="pi pi-check"
+                type="primary"
+                size="full"
+                loading={salvando}
+                onClick={confirmar}
+              />
+            </div>
+          )}
         </div>
       </div>
     </BottomSheet>

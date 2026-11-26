@@ -13,6 +13,8 @@ import { isSlotLivre } from '../util/evento';
 import { BottomSheet } from '../components/bottomSheet';
 import { Segmentado } from '../foms/protocolo/avaliacao';
 import { HorarioLivre, SessaoCard } from './agenda/SessaoCard';
+import { PERMISSAO } from '../constants/permissoes';
+import { permissionAuth } from '../contexts/permission';
 
 type ViewMode = 'dia' | 'semana' | 'mes' | 'periodo';
 
@@ -35,6 +37,7 @@ const getInicioSemana = (date: Date) =>
   moment(date).startOf('isoWeek').toDate();
 
 export const Schedule = () => {
+  const { hasPermition: pode } = permissionAuth();
   const { renderToast } = useToast();
   const navigate = useNavigate();
 
@@ -227,11 +230,13 @@ export const Schedule = () => {
       rotulo="Período da agenda"
       variante="forte"
       opcoes={[
-        { valor: 'dia' as ViewMode, label: 'Hoje' },
-        { valor: 'semana' as ViewMode, label: 'Semana' },
-        { valor: 'mes' as ViewMode, label: 'Mês' },
-        { valor: 'periodo' as ViewMode, label: 'Período' },
-      ]}
+        { valor: 'dia' as ViewMode, label: 'Hoje', permissao: PERMISSAO.AGENDA_FILTRO_PERIODO_HOJE },
+        { valor: 'semana' as ViewMode, label: 'Semana', permissao: PERMISSAO.AGENDA_FILTRO_PERIODO_SEMANA },
+        { valor: 'mes' as ViewMode, label: 'Mês', permissao: PERMISSAO.AGENDA_FILTRO_PERIODO_MES },
+        { valor: 'periodo' as ViewMode, label: 'Período', permissao: PERMISSAO.AGENDA_FILTRO_PERIODO_CUSTOMIZADO },
+      ]
+        .filter((opcao) => pode(opcao.permissao))
+        .map(({ valor, label }) => ({ valor, label }))}
       valor={viewMode}
       onChange={(mode) => {
         if (mode === 'periodo') {
@@ -324,42 +329,48 @@ export const Schedule = () => {
     >
       <div>
         <div className="grid grid-cols-2 gap-3">
-          <div className="grid gap-1">
-            <label className="text-xs font-inter text-gray-400">
-              Data inicial
-            </label>
-            <input
-              type="date"
-              value={customStart}
-              max={customEnd || undefined}
-              onChange={(e) => setCustomStart(e.target.value)}
-              className="border border-gray-300 rounded-lg px-3 py-2 font-inter text-sm text-gray-800"
-            />
-          </div>
-          <div className="grid gap-1">
-            <label className="text-xs font-inter text-gray-400">
-              Data final
-            </label>
-            <input
-              type="date"
-              value={customEnd}
-              min={customStart || undefined}
-              onChange={(e) => setCustomEnd(e.target.value)}
-              className="border border-gray-300 rounded-lg px-3 py-2 font-inter text-sm text-gray-800"
-            />
-          </div>
+          {pode(PERMISSAO.AGENDA_FILTRO_DATA_INICIAL) && (
+            <div className="grid gap-1">
+              <label className="text-xs font-inter text-gray-400">
+                Data inicial
+              </label>
+              <input
+                type="date"
+                value={customStart}
+                max={customEnd || undefined}
+                onChange={(e) => setCustomStart(e.target.value)}
+                className="border border-gray-300 rounded-lg px-3 py-2 font-inter text-sm text-gray-800"
+              />
+            </div>
+          )}
+          {pode(PERMISSAO.AGENDA_FILTRO_DATA_FINAL) && (
+            <div className="grid gap-1">
+              <label className="text-xs font-inter text-gray-400">
+                Data final
+              </label>
+              <input
+                type="date"
+                value={customEnd}
+                min={customStart || undefined}
+                onChange={(e) => setCustomEnd(e.target.value)}
+                className="border border-gray-300 rounded-lg px-3 py-2 font-inter text-sm text-gray-800"
+              />
+            </div>
+          )}
         </div>
 
         <div className="mt-6">
-          <ButtonHeron
-            text="Aplicar"
-            type="primary"
-            size="full"
-            disabled={!customStart || !customEnd}
-            loading={loading}
-            typeButton="button"
-            onClick={handleAplicarPeriodo}
-          />
+          {pode(PERMISSAO.AGENDA_FILTRO_BOTAO_APLICAR) && (
+            <ButtonHeron
+              text="Aplicar"
+              type="primary"
+              size="full"
+              disabled={!customStart || !customEnd}
+              loading={loading}
+              typeButton="button"
+              onClick={handleAplicarPeriodo}
+            />
+          )}
         </div>
       </div>
     </BottomSheet>
@@ -368,7 +379,7 @@ export const Schedule = () => {
   return (
     <div className="mt-2 flex flex-col gap-3">
       {renderTabs}
-      {viewMode !== 'periodo' && renderDiaStrip}
+      {viewMode !== 'periodo' && pode(PERMISSAO.AGENDA_FILTRO_DIA_SEMANA) && renderDiaStrip}
       {renderResumo}
       {renderPeriodoSheet}
       {renderContent()}

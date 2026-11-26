@@ -5,6 +5,8 @@ import { Nav } from '../components/Nav';
 import { LoadingHeron } from '../components/loading';
 import { MustChangePasswordModal } from '../components/mustChangePasswordModal';
 import { useAuth } from '../contexts/auth';
+import { PERMISSAO } from '../constants/permissoes';
+import { RotaPermitida } from './RotaPermitida';
 
 // Cada rota antes era importada de forma estática, então navegar pra
 // QUALQUER tela baixava o JS de TODAS elas de uma vez — incluindo libs
@@ -45,28 +47,32 @@ export interface RoutesProps {
   // conta de nomes com acento/preposição ("protocolo-av" -> "Protocolo de
   // Avaliação") nem de siglas ("pei" -> "PEI").
   title: string;
+  // Código que libera a tela (constants/permissoes.ts). Sem ele, a rota
+  // não aparece na barra e quem abre pelo link vai para a primeira tela
+  // permitida.
+  permission?: string;
 }
 
-export const ROUTES = [
-  { path: '*', componentRoute: Home, icon: '', menu: false, title: 'Início' },
+export const ROUTES: RoutesProps[] = [
+  { path: '*', componentRoute: Home, icon: '', menu: false, title: 'Início', permission: PERMISSAO.INICIO },
   // Sessão aberta pelo id do calendário na URL (sobrevive a F5/link direto
   // — o evento vem de GET /sessao/calendario/:id).
-  { path: `${CONSTANTES_ROUTERS.SESSION}/:calendarioId`, componentRoute: Session, icon: '', menu: false, title: 'Sessão' },
-  { path: CONSTANTES_ROUTERS.DTT, componentRoute: DTT, icon: '', menu: false, title: 'DTT' },
-  { path: CONSTANTES_ROUTERS.METAS, componentRoute: Metas, icon: '', menu: false, title: 'Metas' },
+  { path: `${CONSTANTES_ROUTERS.SESSION}/:calendarioId`, componentRoute: Session, icon: '', menu: false, title: 'Sessão', permission: PERMISSAO.SESSAO },
+  { path: CONSTANTES_ROUTERS.DTT, componentRoute: DTT, icon: '', menu: false, title: 'DTT', permission: PERMISSAO.DTT },
+  { path: CONSTANTES_ROUTERS.METAS, componentRoute: Metas, icon: '', menu: false, title: 'Metas', permission: PERMISSAO.METAS },
   // Tab bar: Início, Protocolo, Agenda (botão central), PEI e Resumos — a
   // ordem aqui é a ordem na barra. A 1ª resposta virou uma aba dentro do
   // PEI; a rota continua valendo por link direto, fora da barra.
-  { path: CONSTANTES_ROUTERS.HOME, componentRoute: Home, icon: 'pi pi-home', menu: true, title: 'Início' },
+  { path: CONSTANTES_ROUTERS.HOME, componentRoute: Home, icon: 'pi pi-home', menu: true, title: 'Início', permission: PERMISSAO.INICIO },
   // pi-verified (não pi-book, o mesmo do PEI) de propósito: lado a lado
   // na tab bar, o mesmo ícone ficava ambíguo.
-  { path: CONSTANTES_ROUTERS.PROTOCOLO, componentRoute: PROTOCOLO, icon: 'pi pi-verified', menu: true, title: 'Protocolo de Avaliação' },
-  { path: CONSTANTES_ROUTERS.PEICADASTRO, componentRoute: PEICADASTRO, icon: '', menu: false, title: 'Cadastro de PEI' },
-  { path: CONSTANTES_ROUTERS.CALENDAR, componentRoute: Schedule, icon: 'pi pi-calendar', menu: true, title: 'Agenda' },
-  { path: CONSTANTES_ROUTERS.PEI, componentRoute: PEI, icon: 'pi pi-book', menu: true, title: 'PEI' },
-  { path: CONSTANTES_ROUTERS.PRIMEIRARESPOSTA, componentRoute: PrimeiraResposta, icon: 'pi pi-check-square', menu: false, title: 'Primeira Resposta' },
+  { path: CONSTANTES_ROUTERS.PROTOCOLO, componentRoute: PROTOCOLO, icon: 'pi pi-verified', menu: true, title: 'Protocolo de Avaliação', permission: PERMISSAO.PROTOCOLO },
+  { path: CONSTANTES_ROUTERS.PEICADASTRO, componentRoute: PEICADASTRO, icon: '', menu: false, title: 'Cadastro de PEI', permission: PERMISSAO.PEI_CADASTRO },
+  { path: CONSTANTES_ROUTERS.CALENDAR, componentRoute: Schedule, icon: 'pi pi-calendar', menu: true, title: 'Agenda', permission: PERMISSAO.AGENDA },
+  { path: CONSTANTES_ROUTERS.PEI, componentRoute: PEI, icon: 'pi pi-book', menu: true, title: 'PEI', permission: PERMISSAO.PEI },
+  { path: CONSTANTES_ROUTERS.PRIMEIRARESPOSTA, componentRoute: PrimeiraResposta, icon: 'pi pi-check-square', menu: false, title: 'Primeira Resposta', permission: PERMISSAO.PRIMEIRA_RESPOSTA },
   // Folha de "Relatório evolutivo de sessão": resumos assinados do mês.
-  { path: CONSTANTES_ROUTERS.RESUMOS, componentRoute: Resumos, icon: 'pi pi-file-edit', menu: true, title: 'Resumos de Sessão' },
+  { path: CONSTANTES_ROUTERS.RESUMOS, componentRoute: Resumos, icon: 'pi pi-file-edit', menu: true, title: 'Resumos de Sessão', permission: PERMISSAO.RESUMOS },
 ]
 
 const OtherRoutes = () => {
@@ -97,9 +103,11 @@ const OtherRoutes = () => {
                   key={route.path}
                   path={route.path}
                   element={
-                    <LayoutDefault>
-                      <route.componentRoute />
-                    </LayoutDefault>
+                    <RotaPermitida permission={route.permission}>
+                      <LayoutDefault>
+                        <route.componentRoute />
+                      </LayoutDefault>
+                    </RotaPermitida>
                   }
                 />
               ))}

@@ -7,6 +7,8 @@ import { ChoiceItemSchedule } from '../components/choiceItemSchedule';
 import { CONSTANTES_ROUTERS } from '../routes/OtherRoutes';
 import { useMetasSelection } from './metas/useMetasSelection';
 import { MetasSelectionFields } from './metas/MetasSelectionFields';
+import { PERMISSAO } from '../constants/permissoes';
+import { permissionAuth } from '../contexts/permission';
 
 // Tela dedicada de seleção de metas (acessada pelo botão "Pesquisar" na
 // Agenda). A lógica de busca/seleção/salvamento mora em
@@ -14,6 +16,7 @@ import { MetasSelectionFields } from './metas/MetasSelectionFields';
 // sheet dentro da tela de Sessão (ver components/metasBottomSheet), que
 // oferece o mesmo fluxo sem sair da Sessão.
 export default function Metas() {
+  const { hasPermition: pode } = permissionAuth();
   const { renderToast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -68,23 +71,26 @@ export default function Metas() {
 
       <MetasSelectionFields
         selection={selection}
+        bloqueado={!pode(PERMISSAO.METAS_CAMPO_ARVORE)}
         notFoundExtra={
-          <ButtonHeron
-            text="Cadastrar Protocolo"
-            icon="pi pi-book"
-            type="primary"
-            color="white"
-            size="sm"
-            onClick={() =>
-              navigate(`/${CONSTANTES_ROUTERS.PROTOCOLO}`, {
-                state: { item: { paciente: state.paciente } },
-              })
-            }
-          />
+          pode(PERMISSAO.METAS_BOTAO_CADASTRAR_PROTOCOLO) && (
+            <ButtonHeron
+              text="Cadastrar Protocolo"
+              icon="pi pi-book"
+              type="primary"
+              color="white"
+              size="sm"
+              onClick={() =>
+                navigate(`/${CONSTANTES_ROUTERS.PROTOCOLO}`, {
+                  state: { item: { paciente: state.paciente } },
+                })
+              }
+            />
+          )
         }
       />
 
-      {selection.hasAnyContent && (
+      {pode(PERMISSAO.METAS_BOTAO_SALVAR) && selection.hasAnyContent && (
         <div className="fixed inset-x-0 bottom-0 z-10 px-4 pt-3 bg-background border-t border-gray-300 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
           <ButtonHeron
             text="Salvar"

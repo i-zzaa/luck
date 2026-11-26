@@ -1,4 +1,6 @@
 import { MutableRefObject, useCallback, useEffect, useMemo, useState } from 'react';
+import { PERMISSAO } from '../constants/permissoes';
+import { permissionAuth } from '../contexts/permission';
 import { create, filter } from '../server';
 import { TIPO_PROTOCOLO, VALOR_PORTAGE, VBMAPP } from '../constants/protocolo';
 import { useToast } from '../contexts/toast';
@@ -43,6 +45,7 @@ export default function VBMapp({
   onAlteracoesChange?: (quantidade: number) => void;
   salvarRef?: MutableRefObject<(() => Promise<boolean>) | null>;
 }) {
+  const { hasPermition: pode } = permissionAuth();
   const [loading, setLoading] = useState(false);
   const [list, setList] = useState({} as any);
   // Como veio do servidor (antes do rascunho) ou como foi salvo por
@@ -356,10 +359,14 @@ export default function VBMapp({
       <ProgressoGeral
         contagem={contagemGeral}
         protocolo={`Nível ${nivel}`}
-        onRelatorio={existe ? exportPDF : undefined}
+        onRelatorio={existe && pode(PERMISSAO.PROTOCOLO_VBMAPP_BOTAO_RELATORIO) ? exportPDF : undefined}
       />
-      <Segmentado rotulo="Nível" opcoes={NIVEIS} valor={nivel} onChange={trocarNivel} />
-      <FiltroPendentes ativo={soPendentes} onChange={setSoPendentes} />
+      {pode(PERMISSAO.PROTOCOLO_VBMAPP_FILTRO_NIVEL) && (
+        <Segmentado rotulo="Nível" opcoes={NIVEIS} valor={nivel} onChange={trocarNivel} />
+      )}
+      {pode(PERMISSAO.PROTOCOLO_VBMAPP_FILTRO_PENDENTES) && (
+        <FiltroPendentes ativo={soPendentes} onChange={setSoPendentes} />
+      )}
 
       {programas.length === 0 && <NotFound />}
 
@@ -380,7 +387,7 @@ export default function VBMapp({
             }
             vazio={soPendentes && visiveis.length === 0}
             acao={
-              validItensPermiteSubitens(itens) ? (
+              validItensPermiteSubitens(itens) && pode(PERMISSAO.PROTOCOLO_VBMAPP_BOTAO_EDITAR_ATIVIDADES) ? (
                 <div className="pt-2.5">
                   <BotaoEditar
                     texto="Editar atividades do programa"
@@ -394,6 +401,7 @@ export default function VBMapp({
               <ItemAvaliacao
                 key={item.id ?? metaIndex}
                 item={item}
+                bloqueado={!pode(PERMISSAO.PROTOCOLO_VBMAPP_CAMPO_RESPOSTA)}
                 onResponder={(valor) =>
                   onCheckboxChange(programa, metaIndex, undefined, valor)
                 }
@@ -406,7 +414,9 @@ export default function VBMapp({
         );
       })}
 
-      <BarraSalvar alteracoes={alteracoes} loading={loading} onSalvar={() => onSubmit()} />
+      {pode(PERMISSAO.PROTOCOLO_VBMAPP_BOTAO_SALVAR) && (
+        <BarraSalvar alteracoes={alteracoes} loading={loading} onSalvar={() => onSubmit()} />
+      )}
 
       <SheetAlteracoes
         open={nivelPendente !== null}

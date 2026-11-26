@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures';
 
 // Agenda (pages/Schedule.tsx + pages/agenda/SessaoCard.tsx): card com
 // status em texto, horário livre leve, resumo numa linha — e a regra de

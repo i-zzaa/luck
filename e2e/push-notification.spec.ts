@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures';
 
 // Mesmo mock genérico de e2e/routing.spec.ts — as rotas autenticadas
 // disparam vários dropdowns no mount, sem backend real acessível aqui.

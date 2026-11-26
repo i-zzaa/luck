@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures';
 
 // Direção A: as abas continuam (Protocolo, PEI, Resumos), cada uma com o
 // seu seletor de paciente, mas a escolha vale para as outras abas. A
@@ -75,7 +75,7 @@ const authInit = (page: Page) => {
         id: 1,
         login: 'terapeuta.teste',
         nome: 'Teste',
-        permissoes: ['PEI_FILTRO_BOTAO_CADASTRAR', 'PEI_FILTRO_SELECT_PROTOCOLO'],
+        permissoes: ['*'],
         perfil: { codigo: 'developer' },
       })
     );

@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { PERMISSAO } from '../../constants/permissoes';
+import { permissionAuth } from '../../contexts/permission';
 import clsx from 'clsx';
 import { GraficoSeries } from '../../components/graficoLinha/GraficoSeries';
 import {
@@ -150,7 +152,9 @@ function SecaoMeta({
     valores: colunas.map((_, c) => formatarMedia(item.dias?.[c]?.porcentagem ?? null)),
   }));
   const temGrafico = series.some((s) => s.valores.some((v) => v !== null));
-  const podeDestacar = grupo.itens.length > 1;
+  const { hasPermition } = permissionAuth();
+  const podeDestacar =
+    hasPermition(PERMISSAO.PRIMEIRA_RESPOSTA_GRAFICO_DESTACAR_ITEM) && (grupo.itens.length > 1);
   const gridTemplateColumns = `minmax(0, 1fr) repeat(${colunas.length}, 54px)`;
   const nomeMeta = grupo.meta ?? `Meta ${numero}`;
 

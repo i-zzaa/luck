@@ -3,6 +3,8 @@ import moment from 'moment';
 import { colorsData } from '../../util/util';
 import { CodigoEspecialidade, resolveEspecialidadeCodigo } from '../../util/especialidade';
 import { classificarStatus } from '../../util/status';
+import { PERMISSAO } from '../../constants/permissoes';
+import { permissionAuth } from '../../contexts/permission';
 
 // Texto da especialidade na cor dela, só que mais escura: as cores de
 // colorsData são pra fundo/borda e, em texto de 12px sobre branco, várias
@@ -75,11 +77,13 @@ export function SessaoCard({
   // - podeAbrirSessao: já embute "sessão atendida sempre abre em leitura";
   // - podeEditarMetas: sessão ainda não atendida e com status que permite
   //   atendimento.
-  const podeAbrir = item?.podeAbrirSessao === true;
+  const { hasPermition: pode } = permissionAuth();
+  const podeAbrir = item?.podeAbrirSessao === true && pode(PERMISSAO.AGENDA_EVENTO_ABRIR_SESSAO);
   const passada = sessaoPassada(item);
   // Regra da Agenda: sessão de dia passado nunca mostra "Metas", mesmo
   // que o backend mande podeEditarMetas (não atendida de ontem, p.ex.).
-  const mostrarMetas = item?.podeEditarMetas === true && !passada;
+  const mostrarMetas =
+    item?.podeEditarMetas === true && !passada && pode(PERMISSAO.AGENDA_EVENTO_BOTAO_METAS);
 
   const codigo = resolveEspecialidadeCodigo(item?.especialidade);
   const corBarra = codigo ? colorsData[codigo] : '#d3d3d3';

@@ -1,3 +1,4 @@
+import { PERMISSAO } from './permissoes';
 const loginFields = [
   {
     labelText: 'Login',
@@ -75,7 +76,7 @@ const PEICadastroFields = [
   //   customCol: 'col-span-6 sm:col-span-6',
   // },
   {
-    permission: 'PEI_FILTRO_BOTAO_CADASTRAR',
+    permission: PERMISSAO.PEI_CADASTRO_CAMPO_PROCEDIMENTO_ENSINO,
     labelText: 'Procedimento de Ensino',
     id: 'procedimentoEnsinoId',
     name: 'procedimentoEnsino',
@@ -84,7 +85,7 @@ const PEICadastroFields = [
     customCol: 'col-span-6 sm:col-span-6',
   },
   {
-    permission: 'PEI_FILTRO_BOTAO_CADASTRAR',
+    permission: PERMISSAO.PEI_CADASTRO_CAMPO_PROGRAMA,
     labelText: 'Programa',
     id: 'programaId',
     name: 'programa',
@@ -93,7 +94,7 @@ const PEICadastroFields = [
     customCol: 'col-span-6 sm:col-span-6',
   },
   {
-    permission: 'PEI_FILTRO_BOTAO_CADASTRAR',
+    permission: PERMISSAO.PEI_CADASTRO_CAMPO_ESTIMULO_DISCRIMINATIVO,
     labelText: 'Estímulo Discriminativo',
     id: 'estimuloDiscriminativo',
     name: 'estimuloDiscriminativo',
@@ -101,7 +102,7 @@ const PEICadastroFields = [
     customCol: 'col-span-6 sm:col-span-6',
   },
   {
-    permission: 'PEI_FILTRO_BOTAO_CADASTRAR',
+    permission: PERMISSAO.PEI_CADASTRO_CAMPO_RESPOSTA,
     labelText: 'Resposta',
     id: 'resposta',
     name: 'resposta',
@@ -109,7 +110,7 @@ const PEICadastroFields = [
     customCol: 'col-span-6 sm:col-span-6',
   },
   {
-    permission: 'PEI_FILTRO_BOTAO_CADASTRAR',
+    permission: PERMISSAO.PEI_CADASTRO_CAMPO_ESTIMULO_REFORCADOR,
     labelText: 'Estímulo Reforçador Positivo',
     id: 'estimuloReforcadorPositivo',
     name: 'estimuloReforcadorPositivo',

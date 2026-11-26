@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures';
 
 // Tela PEI (pages/PEI.tsx): paciente + seletor de protocolo no topo (sem
 // o Filter), Relatório de Evolução num bottom sheet, programas em cards
@@ -130,7 +130,7 @@ const authInit = (page: Page) => {
         id: 1,
         login: 'terapeuta.teste',
         nome: 'Teste',
-        permissoes: ['PEI_FILTRO_BOTAO_CADASTRAR', 'PEI_FILTRO_SELECT_PROTOCOLO'],
+        permissoes: ['*'],
         perfil: { codigo: 'developer' },
       })
     );

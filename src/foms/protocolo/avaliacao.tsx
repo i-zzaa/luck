@@ -4,6 +4,8 @@ import { VALOR_PORTAGE } from '../../constants/protocolo';
 import { useIsTabRoute } from '../../components/Nav/useIsTabRoute';
 import { ABOVE_TAB_BAR } from '../../components/Nav/bottomTabBarLayout';
 import { BottomSheet } from '../../components/bottomSheet';
+import { PERMISSAO } from '../../constants/permissoes';
+import { permissionAuth } from '../../contexts/permission';
 
 // Peças compartilhadas pela avaliação do Portage e do VB-MAPP
 // (foms/Portage.tsx, foms/VBMapp.tsx): mesma resposta de 3 valores
@@ -28,14 +30,22 @@ export function RespostaSegmentada({
   onChange,
   rotulo,
   compacta = false,
+  bloqueado = false,
 }: {
   valor: Resposta;
   onChange: (valor: VALOR_PORTAGE | null) => void;
   rotulo: string;
   compacta?: boolean;
+  // Sem a permissão do campo: mostra a resposta, mas não deixa mudar.
+  bloqueado?: boolean;
 }) {
   return (
-    <div role="radiogroup" aria-label={rotulo} className="grid grid-cols-3 gap-1.5">
+    <div
+      role="radiogroup"
+      aria-label={rotulo}
+      aria-disabled={bloqueado || undefined}
+      className={clsx('grid grid-cols-3 gap-1.5', bloqueado && 'pointer-events-none opacity-60')}
+    >
       {OPCOES.map((op) => {
         const ativo = `${valor}` === op.valor;
         return (
@@ -332,11 +342,13 @@ export function ItemAvaliacao({
   onResponder,
   onResponderSub,
   acao,
+  bloqueado = false,
 }: {
   item: any;
   onResponder: (valor: VALOR_PORTAGE | null) => void;
   onResponderSub: (subIndex: number, valor: VALOR_PORTAGE | null) => void;
   acao?: ReactNode;
+  bloqueado?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-2 py-3 border-b border-[#f4f4f5] last:border-b-0">
@@ -350,6 +362,7 @@ export function ItemAvaliacao({
         valor={item.selected}
         onChange={onResponder}
         rotulo={`Resposta: ${item.nome}`}
+        bloqueado={bloqueado}
       />
       {!!item?.subitems?.length && (
         <div className="ml-1.5 pl-3 border-l-2 border-gray-200 flex flex-col gap-2.5">
@@ -361,6 +374,7 @@ export function ItemAvaliacao({
                 valor={sub.selected}
                 onChange={(valor) => onResponderSub(j, valor)}
                 rotulo={`Resposta: ${sub.nome}`}
+                bloqueado={bloqueado}
               />
             </div>
           ))}
@@ -427,6 +441,7 @@ export function SheetAlteracoes({
   onDescartar: () => void;
   onCancelar: () => void;
 }) {
+  const { hasPermition: pode } = permissionAuth();
   return (
     <BottomSheet
       open={open}
@@ -434,22 +449,26 @@ export function SheetAlteracoes({
       titulo={`${alteracoes} ${alteracoes === 1 ? 'resposta não salva' : 'respostas não salvas'}`}
       descricao={`Salve antes de ${destino}, ou descarte essas respostas.`}
     >
-      <button
-        type="button"
-        onClick={onSalvar}
-        disabled={salvando}
-        className="h-12 rounded-xl bg-primary text-white text-[15px] font-bold disabled:opacity-60"
-      >
-        {salvando ? 'Salvando…' : 'Salvar'}
-      </button>
-      <button
-        type="button"
-        onClick={onDescartar}
-        disabled={salvando}
-        className="h-12 rounded-xl border border-gray-300 bg-white text-[15px] font-bold text-[#b91c1c] disabled:opacity-60"
-      >
-        Descartar
-      </button>
+      {pode(PERMISSAO.PROTOCOLO_ALTERACOES_BOTAO_SALVAR) && (
+        <button
+          type="button"
+          onClick={onSalvar}
+          disabled={salvando}
+          className="h-12 rounded-xl bg-primary text-white text-[15px] font-bold disabled:opacity-60"
+        >
+          {salvando ? 'Salvando…' : 'Salvar'}
+        </button>
+      )}
+      {pode(PERMISSAO.PROTOCOLO_ALTERACOES_BOTAO_DESCARTAR) && (
+        <button
+          type="button"
+          onClick={onDescartar}
+          disabled={salvando}
+          className="h-12 rounded-xl border border-gray-300 bg-white text-[15px] font-bold text-[#b91c1c] disabled:opacity-60"
+        >
+          Descartar
+        </button>
+      )}
     </BottomSheet>
   );
 }

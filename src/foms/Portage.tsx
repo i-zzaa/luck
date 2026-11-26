@@ -1,4 +1,6 @@
 import { MutableRefObject, useEffect, useMemo, useState } from 'react';
+import { PERMISSAO } from '../constants/permissoes';
+import { permissionAuth } from '../contexts/permission';
 import { create, dropDown, filter } from '../server';
 import {
   TIPO_PORTAGE,
@@ -57,6 +59,7 @@ export default function PortageCadastro({
   onAlteracoesChange?: (quantidade: number) => void;
   salvarRef?: MutableRefObject<(() => Promise<boolean>) | null>;
 }) {
+  const { hasPermition: pode } = permissionAuth();
   const [loading, setLoading] = useState(false);
   const [list, setList] = useState<any>({});
   // Última versão salva (ou vinda do servidor) — base do "N respostas não
@@ -394,18 +397,22 @@ export default function PortageCadastro({
       <ProgressoGeral
         contagem={contagemGeral}
         protocolo="Portage"
-        onRelatorio={existePortage ? exportPDF : undefined}
+        onRelatorio={existePortage && pode(PERMISSAO.PROTOCOLO_PORTAGE_BOTAO_RELATORIO) ? exportPDF : undefined}
       />
-      <Segmentado
-        rotulo="Área"
-        opcoes={AREAS.map((a) => ({ valor: a, label: a }))}
-        valor={area}
-        onChange={(novaArea) => {
-          setArea(novaArea);
-          setFaixaAberta(null);
-        }}
-      />
-      <FiltroPendentes ativo={soPendentes} onChange={setSoPendentes} />
+      {pode(PERMISSAO.PROTOCOLO_PORTAGE_FILTRO_AREA) && (
+        <Segmentado
+          rotulo="Área"
+          opcoes={AREAS.map((a) => ({ valor: a, label: a }))}
+          valor={area}
+          onChange={(novaArea) => {
+            setArea(novaArea);
+            setFaixaAberta(null);
+          }}
+        />
+      )}
+      {pode(PERMISSAO.PROTOCOLO_PORTAGE_FILTRO_PENDENTES) && (
+        <FiltroPendentes ativo={soPendentes} onChange={setSoPendentes} />
+      )}
 
       {faixas.map((faixa) => {
         const itens: any[] = list[area][faixa] || [];
@@ -427,6 +434,7 @@ export default function PortageCadastro({
               <ItemAvaliacao
                 key={item.id ?? metaIndex}
                 item={item}
+                bloqueado={!pode(PERMISSAO.PROTOCOLO_PORTAGE_CAMPO_RESPOSTA)}
                 onResponder={(valor) =>
                   onCheckboxChange(area, faixa, metaIndex, undefined, valor)
                 }
@@ -434,7 +442,7 @@ export default function PortageCadastro({
                   onCheckboxChange(area, faixa, metaIndex, subIndex, valor)
                 }
                 acao={
-                  item?.permiteSubitens ? (
+                  item?.permiteSubitens && pode(PERMISSAO.PROTOCOLO_PORTAGE_BOTAO_SUBITENS) ? (
                     <BotaoEditar texto="Subitens" onClick={() => onClickAddSubItem(item)} />
                   ) : undefined
                 }
@@ -444,7 +452,9 @@ export default function PortageCadastro({
         );
       })}
 
-      <BarraSalvar alteracoes={alteracoes} loading={loading} onSalvar={() => onSubmit()} />
+      {pode(PERMISSAO.PROTOCOLO_PORTAGE_BOTAO_SALVAR) && (
+        <BarraSalvar alteracoes={alteracoes} loading={loading} onSalvar={() => onSubmit()} />
+      )}
     </div>
   );
 }

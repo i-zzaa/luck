@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import { PERMISSAO } from '../constants/permissoes';
+import { permissionAuth } from '../contexts/permission';
 import moment from 'moment';
 import { useForm } from 'react-hook-form';
 import { useLocation } from 'react-router-dom';
@@ -35,6 +37,7 @@ const iniciais = (nome = '') => {
 };
 
 const Resumos = () => {
+  const { hasPermition: pode } = permissionAuth();
   const { renderToast } = useToast();
   const { state } = useLocation() as { state: { pacienteId?: any } | null };
   const { control, watch, setValue } = useForm<any>({
@@ -105,31 +108,35 @@ const Resumos = () => {
               </p>
             </div>
           )}
-          <div className="grid grid-cols-6">
-            <Input
-              labelText="Paciente"
-              id="pacienteId"
-              type="select"
-              customCol="col-span-6"
-              control={control}
-              options={pacientes}
-              onChange={(valor) => {
-                if (valor?.id) setTrocando(false);
-              }}
-            />
-          </div>
+          {pode(PERMISSAO.RESUMOS_FILTRO_SELECT_PACIENTE) && (
+            <div className="grid grid-cols-6">
+              <Input
+                labelText="Paciente"
+                id="pacienteId"
+                type="select"
+                customCol="col-span-6"
+                control={control}
+                options={pacientes}
+                onChange={(valor) => {
+                  if (valor?.id) setTrocando(false);
+                }}
+              />
+            </div>
+          )}
           {paciente?.id && (
             <div className="flex justify-end gap-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setTrocando(false);
-                  setValue('pacienteId', null);
-                }}
-                className="h-11 px-3 rounded-[10px] text-[14px] font-bold text-primary"
-              >
-                Ver todos
-              </button>
+              {pode(PERMISSAO.RESUMOS_FILTRO_BOTAO_VER_TODOS) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTrocando(false);
+                    setValue('pacienteId', null);
+                  }}
+                  className="h-11 px-3 rounded-[10px] text-[14px] font-bold text-primary"
+                >
+                  Ver todos
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setTrocando(false)}
@@ -148,17 +155,21 @@ const Resumos = () => {
           <span className="flex-1 min-w-0 text-[16px] font-bold text-[#27272a] truncate">
             {paciente?.nome}
           </span>
-          <button
-            type="button"
-            onClick={() => setTrocando(true)}
-            className="h-11 px-3 rounded-[10px] text-[14px] font-bold text-primary"
-          >
-            Trocar
-          </button>
+          {pode(PERMISSAO.RESUMOS_FILTRO_BOTAO_TROCAR_PACIENTE) && (
+            <button
+              type="button"
+              onClick={() => setTrocando(true)}
+              className="h-11 px-3 rounded-[10px] text-[14px] font-bold text-primary"
+            >
+              Trocar
+            </button>
+          )}
         </section>
       )}
 
-      <SeletorMes rotulo="Mês" valor={mes} onChange={setMes} max={moment().format('YYYY-MM')} />
+      {pode(PERMISSAO.RESUMOS_FILTRO_MES) && (
+        <SeletorMes rotulo="Mês" valor={mes} onChange={setMes} max={moment().format('YYYY-MM')} />
+      )}
 
       {carregando && <LoadingHeron />}
 
@@ -168,7 +179,7 @@ const Resumos = () => {
         </span>
       )}
 
-      {!carregando && folhas.length > 1 && (
+      {pode(PERMISSAO.RESUMOS_BOTAO_EXPORTAR_TODOS) && !carregando && folhas.length > 1 && (
         <ButtonHeron
           text={`Exportar todos (${folhas.length} pacientes)`}
           icon="pi pi-file-pdf"
@@ -199,20 +210,22 @@ const Resumos = () => {
                   <b>Mês:</b> {mesPorExtenso(dados.mes)}
                 </span>
               </div>
-              <button
-                type="button"
-                aria-label={`Exportar PDF de ${folha.paciente.nome}`}
-                disabled={exportando !== null}
-                onClick={() => exportar([folha], folha.paciente.id)}
-                className="h-9 shrink-0 flex items-center gap-1.5 px-3 rounded-[10px] border border-primary bg-white text-[12px] font-bold text-primary disabled:opacity-50"
-              >
-                <i
-                  className={
-                    exportando === folha.paciente.id ? 'pi pi-spin pi-spinner text-[11px]' : 'pi pi-file-pdf text-[11px]'
-                  }
-                />
-                PDF
-              </button>
+              {pode(PERMISSAO.RESUMOS_BOTAO_EXPORTAR_PDF) && (
+                <button
+                  type="button"
+                  aria-label={`Exportar PDF de ${folha.paciente.nome}`}
+                  disabled={exportando !== null}
+                  onClick={() => exportar([folha], folha.paciente.id)}
+                  className="h-9 shrink-0 flex items-center gap-1.5 px-3 rounded-[10px] border border-primary bg-white text-[12px] font-bold text-primary disabled:opacity-50"
+                >
+                  <i
+                    className={
+                      exportando === folha.paciente.id ? 'pi pi-spin pi-spinner text-[11px]' : 'pi pi-file-pdf text-[11px]'
+                    }
+                  />
+                  PDF
+                </button>
+              )}
             </header>
 
             <h2 className="m-0 text-center text-[14px] font-bold uppercase text-red-900 underline">

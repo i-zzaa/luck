@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { PERMISSAO } from '../constants/permissoes';
 import { useForm } from 'react-hook-form';
 import { useLocation } from 'react-router-dom';
 import { dropDown, getList } from '../server';
@@ -24,7 +25,6 @@ import {
 const ULTIMAS_SESSOES = 3;
 
 // Mesma permissão que o Filter usava pra exibir o campo Paciente.
-const PERMISSAO_PACIENTE = 'PEI_FILTRO_BOTAO_CADASTRAR';
 
 const iniciais = (nome = '') => {
   const partes = nome.trim().split(/\s+/).filter(Boolean);
@@ -116,7 +116,7 @@ export default function PrimeiraResposta({ paciente: pacienteFixo }: { paciente?
 
   // ------------------ Escolha do paciente ------------------
   const renderEscolha = () => {
-    if (!hasPermition(PERMISSAO_PACIENTE)) {
+    if (!hasPermition(PERMISSAO.PRIMEIRA_RESPOSTA_FILTRO_SELECT_PACIENTE)) {
       return (
         <section className="bg-white border border-gray-200 rounded-[14px] px-4 py-5">
           <p className="m-0 text-[14px] leading-[1.45] text-gray-800">
@@ -174,13 +174,15 @@ export default function PrimeiraResposta({ paciente: pacienteFixo }: { paciente?
             {faixaDatas ? ` · ${faixaDatas}` : ''}
           </span>
         </div>
-        <button
-          type="button"
-          onClick={() => setTrocando(true)}
-          className="h-11 px-3 rounded-[10px] text-[14px] font-bold text-primary"
-        >
-          Trocar
-        </button>
+        {hasPermition(PERMISSAO.PRIMEIRA_RESPOSTA_FILTRO_BOTAO_TROCAR_PACIENTE) && (
+          <button
+            type="button"
+            onClick={() => setTrocando(true)}
+            className="h-11 px-3 rounded-[10px] text-[14px] font-bold text-primary"
+          >
+            Trocar
+          </button>
+        )}
       </section>
     );
   };

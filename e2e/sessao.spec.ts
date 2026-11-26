@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures';
 
 // Tela de Sessão (pages/session/Session.tsx): cabeçalho da sessão,
 // progresso + "Metas", seletor Manual · Portage · VB-MAPP, cards por

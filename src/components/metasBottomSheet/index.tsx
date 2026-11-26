@@ -2,6 +2,8 @@ import { ButtonHeron } from '../button';
 import { BottomSheet } from '../bottomSheet';
 import { useMetasSelection } from '../../pages/metas/useMetasSelection';
 import { MetasSelectionFields } from '../../pages/metas/MetasSelectionFields';
+import { PERMISSAO } from '../../constants/permissoes';
+import { permissionAuth } from '../../contexts/permission';
 
 interface MetasBottomSheetProps {
   open: boolean;
@@ -23,6 +25,7 @@ export function MetasBottomSheet({
   calendarioId,
   onSaved,
 }: MetasBottomSheetProps) {
+  const { hasPermition: pode } = permissionAuth();
   const selection = useMetasSelection({
     calendarioId,
     onSaved: () => {
@@ -40,19 +43,24 @@ export function MetasBottomSheet({
       altura="cheia"
     >
       <div className="flex-1 min-h-0 overflow-y-auto pb-4">
-        <MetasSelectionFields selection={selection} />
+        <MetasSelectionFields
+          selection={selection}
+          bloqueado={!pode(PERMISSAO.SESSAO_METAS_CAMPO_ARVORE)}
+        />
       </div>
 
       <div className="pt-3 border-t border-gray-300">
-        <ButtonHeron
-          text="Salvar"
-          type="primary"
-          size="full"
-          onClick={() => selection.onSubmit()}
-          loading={selection.loading}
-          typeButton="button"
-          disabled={!selection.hasAnyContent}
-        />
+        {pode(PERMISSAO.SESSAO_METAS_BOTAO_SALVAR) && (
+          <ButtonHeron
+            text="Salvar"
+            type="primary"
+            size="full"
+            onClick={() => selection.onSubmit()}
+            loading={selection.loading}
+            typeButton="button"
+            disabled={!selection.hasAnyContent}
+          />
+        )}
       </div>
     </BottomSheet>
   );

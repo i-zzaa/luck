@@ -1,16 +1,19 @@
 import { useMemo } from 'react';
 import { ROUTES, RoutesProps } from '../../routes/OtherRoutes';
+import { permissionAuth } from '../../contexts/permission';
 
-// Renomeado de useSidebarMenu: não existe mais sidebar, isso alimenta a
-// tab bar flutuante (BottomTabBar) — mesma fonte de dados (ROUTES com
-// menu: true), só o nome que não fazia mais sentido.
+// Alimenta a tab bar flutuante (BottomTabBar): as rotas com menu: true que
+// o grupo de permissão do usuário libera.
 export function useMenuItems(): RoutesProps[] {
-  // ROUTES é uma constante de módulo, nunca muda em runtime — guardar isso
-  // em useState+useEffect fazia o menu renderizar vazio no primeiro
-  // paint e só preencher depois do efeito, um flash desnecessário a cada
-  // mount. useMemo calcula na hora, sem o segundo render.
+  const { hasPermition } = permissionAuth();
   return useMemo(
-    () => ROUTES.filter((route) => route.path !== '*' && route.menu),
-    []
+    () =>
+      ROUTES.filter(
+        (route) =>
+          route.path !== '*' &&
+          route.menu &&
+          (!route.permission || hasPermition(route.permission))
+      ),
+    [hasPermition]
   );
 }
