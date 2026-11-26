@@ -33,7 +33,7 @@ const authInit = (page: Page) => {
 };
 
 test.describe('Tab bar flutuante do rodapé', () => {
-  test('aparece nas rotas de topo, com Início, Agenda e Pacientes', async ({ page }) => {
+  test('aparece nas rotas de topo, com Início, Protocolo, Agenda, PEI e Resumos', async ({ page }) => {
     await mockApi(page);
     await authInit(page);
 
@@ -45,12 +45,12 @@ test.describe('Tab bar flutuante do rodapé', () => {
 
     // Agenda é o botão central elevado, sem rótulo visível — só
     // aria-label (ver AgendaFab em BottomTabBar.tsx) — os outros têm
-    // texto normal. O que começa pelo paciente fica na tela do paciente.
-    for (const label of ['Início', 'Pacientes']) {
+    // texto normal. A 1ª resposta é uma aba dentro do PEI.
+    for (const label of ['Início', 'Protocolo', 'PEI', 'Resumos']) {
       await expect(tabbar.getByText(label, { exact: true })).toBeVisible();
     }
     await expect(tabbar.getByRole('link', { name: 'Agenda' })).toBeVisible();
-    await expect(tabbar.getByRole('link')).toHaveCount(3);
+    await expect(tabbar.getByRole('link')).toHaveCount(5);
   });
 
   test('navega ao clicar num item da tab bar (incluindo a Agenda central, sem rótulo)', async ({

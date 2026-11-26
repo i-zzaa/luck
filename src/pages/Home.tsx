@@ -13,7 +13,6 @@ import {
   isPushSupported,
   subscribeToPush,
 } from '../util/pushNotifications';
-import { iniciais } from './paciente/util';
 
 // Só pro /terapeuta/dashboard, que aceita apenas dataInicio/dataFim (sem
 // `modo`). /evento/filtro já resolve o intervalo no servidor.
@@ -133,33 +132,15 @@ export default function Home() {
   const proxima = restantesHoje[0] ?? proximoDia ?? null;
   const proximaEhHoje = Boolean(proxima && proxima.date === hojeIso);
 
-  // Pacientes da semana atual (até hoje primeiro, depois os que vêm),
-  // sem repetir — atalho para a tela do paciente.
-  const fimDaSemana = moment().endOf('isoWeek').format('YYYY-MM-DD');
-  const pacientesDaSemana = useMemo(() => {
-    const vistos = new Map<string, { id: any; nome: string }>();
-    const daSemana = sessoes.filter((item: any) => item.date <= fimDaSemana);
-    const ordem = [
-      ...daSemana.filter((item: any) => item.date <= hojeIso).reverse(),
-      ...daSemana.filter((item: any) => item.date > hojeIso),
-    ];
-    ordem.forEach((item: any) => {
-      const id = item?.paciente?.id;
-      if (id === undefined || id === null || vistos.has(String(id))) return;
-      vistos.set(String(id), { id, nome: item.paciente.nome || item.title || '' });
-    });
-    return Array.from(vistos.values());
-  }, [sessoes, fimDaSemana, hojeIso]);
-
   const abrirSessao = (item: any) =>
     // `data`: em série recorrente o id é o da série, então é a data que
     // diz qual dia está sendo atendido (mesma regra de Schedule.tsx).
     navigate(`/${CONSTANTES_ROUTERS.SESSION}/${item.id}?data=${item.date}`);
 
-  const abrirPaciente = (paciente: { id: any; nome: string }) =>
-    navigate(`/${CONSTANTES_ROUTERS.PACIENTE.replace(':id', String(paciente.id))}`, {
-      state: { paciente },
-    });
+  // PEI já no paciente da sessão (o PEI guarda como paciente atual, e as
+  // outras abas abrem nele também).
+  const abrirPei = (paciente: { id: any; nome: string }) =>
+    navigate(`/${CONSTANTES_ROUTERS.PEI}`, { state: { pacienteId: paciente } });
 
   // -------------------- Números da semana --------------------
   const [resumo, setResumo] = useState<any>(null);
@@ -360,10 +341,10 @@ export default function Home() {
           {paciente && (
             <button
               type="button"
-              onClick={() => abrirPaciente(paciente)}
+              onClick={() => abrirPei(paciente)}
               className="flex-1 h-11 rounded-[12px] border border-white/60 text-white text-[15px] font-bold"
             >
-              Ver paciente
+              Abrir PEI
             </button>
           )}
         </div>
@@ -434,39 +415,6 @@ export default function Home() {
     </section>
   );
 
-  const renderPacientes = pacientesDaSemana.length > 0 && (
-    <section className="mt-6">
-      <div className="flex items-center justify-between px-1 mb-2">
-        <SectionTitle>Pacientes da semana</SectionTitle>
-        <button
-          type="button"
-          onClick={() => navigate(`/${CONSTANTES_ROUTERS.PACIENTES}`)}
-          className="text-[13px] font-semibold text-primary min-h-[32px]"
-        >
-          Ver todos
-        </button>
-      </div>
-      <ul className="m-0 p-0 list-none flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
-        {pacientesDaSemana.map((paciente) => (
-          <li key={paciente.id} className="shrink-0">
-            <button
-              type="button"
-              onClick={() => abrirPaciente(paciente)}
-              className="w-[76px] flex flex-col items-center gap-1.5 py-1"
-            >
-              <span className="w-12 h-12 rounded-full bg-[#f3e8f7] text-primary flex items-center justify-center text-[15px] font-bold">
-                {iniciais(paciente.nome)}
-              </span>
-              <span className="w-full text-center text-[12px] leading-tight text-[#27272a] truncate">
-                {paciente.nome.trim().split(/\s+/)[0]}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-
   // Uma linha discreta no fim; some quando a semana ainda não tem sessão
   // (antes eram 4 cards grandes com zeros).
   const renderNumeros = Number(resumo?.totalSessoes) > 0 && (
@@ -486,7 +434,6 @@ export default function Home() {
       {renderPendencias}
       {renderPushBanner}
       {renderAgenda}
-      {renderPacientes}
       {renderNumeros}
     </div>
   );

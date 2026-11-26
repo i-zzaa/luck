@@ -104,14 +104,14 @@ test.describe('Paciente lembrado entre as abas', () => {
     await expect(page.getByText('De quem você quer ver as respostas?')).toHaveCount(0);
     await expect.poll(() => chamadas.some((u) => u.includes('sessao/atividade/2'))).toBe(true);
 
-    // Abrindo o Protocolo: abre na Ana, sem perguntar
-    await page.goto('/protocolo-av');
+    // Troca de aba pela tab bar: o Protocolo abre na Ana, sem perguntar
+    await page.locator('nav.rounded-full').getByText('Protocolo', { exact: true }).click();
     await expect(page).toHaveURL(/\/protocolo-av$/);
     await expect(page.getByText('Quem você vai avaliar?')).toHaveCount(0);
     await expect(page.getByText('Ana Souza')).toBeVisible();
 
     // E de volta ao PEI, continua nela (abre no Manual)
-    await page.goto('/pei');
+    await page.locator('nav.rounded-full').getByText('PEI', { exact: true }).click();
     await expect(page.getByText('De quem é o PEI?')).toHaveCount(0);
     await expect(page.getByText('Ana Souza')).toBeVisible();
     await expect(page.getByRole('button', { name: /^Mando/ })).toBeVisible();
@@ -136,12 +136,12 @@ test.describe('Paciente lembrado entre as abas', () => {
     await expect.poll(() => chamadas.some((u) => u.includes('pacienteId=2'))).toBe(true);
 
     // Lembrado: o PEI já abre na Ana
-    await page.goto('/pei');
+    await page.locator('nav.rounded-full').getByText('PEI', { exact: true }).click();
     await expect(page.getByText('De quem é o PEI?')).toHaveCount(0);
     await expect(page.getByText('Ana Souza').first()).toBeVisible();
 
     // E de volta ao Resumos, "Trocar" > "Ver todos" volta para o mês inteiro
-    await page.goto('/resumos');
+    await page.locator('nav.rounded-full').getByText('Resumos', { exact: true }).click();
     await page.getByRole('button', { name: 'Trocar' }).click();
     await page.getByRole('button', { name: 'Ver todos' }).click();
     await expect(page.getByText('De quem são os resumos?')).toBeVisible();

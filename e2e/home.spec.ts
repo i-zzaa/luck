@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 
 // Início: próxima sessão em destaque (com "Iniciar" só se for hoje),
-// pendências que abrem a sessão, pacientes da semana e números numa linha.
+// pendências que abrem a sessão, atalho para o PEI e números numa linha.
 
 const hoje = new Date();
 const iso = (d: Date) =>
@@ -62,9 +62,10 @@ test.describe('Início', () => {
     // Números zerados não aparecem.
     await expect(page.getByText('Esta semana:')).toHaveCount(0);
 
-    await page.getByRole('button', { name: 'Ver paciente' }).click();
-    await expect(page).toHaveURL(/\/paciente\/7$/);
-    await expect(page.getByRole('heading', { name: 'Pedro Lima' })).toBeVisible();
+    await page.getByRole('button', { name: 'Abrir PEI' }).click();
+    await expect(page).toHaveURL(/\/pei$/);
+    await expect(page.getByText('Pedro Lima')).toBeVisible();
+    await expect(page.getByText('De quem é o PEI?')).toHaveCount(0);
   });
 
   test('sessão mais tarde hoje: "Iniciar sessão" abre a sessão; pendência abre a sessão a finalizar', async ({
@@ -86,7 +87,6 @@ test.describe('Início', () => {
     await expect(page.getByText('1 sessão sem resumo assinado')).toBeVisible();
     await expect(page.getByText('Esta semana:')).toBeVisible();
     await expect(page.getByText(/4 sessões · 75% de presença · 3h/)).toBeVisible();
-    await expect(page.getByText('Pacientes da semana')).toBeVisible();
 
     await page.getByRole('button', { name: 'Iniciar sessão' }).click();
     await expect(page).toHaveURL(new RegExp(`/session/9\\?data=${iso(hoje)}$`));

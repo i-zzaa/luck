@@ -21,6 +21,17 @@ const useIsActiveTab = (path: string) => {
   return pathname === routePath || pathname.startsWith(`${routePath}/`);
 };
 
+// Rótulo curto só na tab bar: o `title` da rota é o título da página
+// ("Protocolo de Avaliação", "Resumos de Sessão") e cortava nos slots.
+// Função, não constante de módulo: OtherRoutes importa (via Nav) este
+// arquivo, e no load do módulo CONSTANTES_ROUTERS ainda é undefined
+// (import circular) — ler na hora de renderizar evita isso.
+const rotuloCurto = (path: string, title: string) => {
+  if (path === CONSTANTES_ROUTERS.PROTOCOLO) return 'Protocolo';
+  if (path === CONSTANTES_ROUTERS.RESUMOS) return 'Resumos';
+  return title;
+};
+
 function TabBarItem({ route }: { route: { path: string; icon: string; title: string } }) {
   const isActive = useIsActiveTab(route.path);
 
@@ -48,7 +59,7 @@ function TabBarItem({ route }: { route: { path: string; icon: string; title: str
             isActive ? 'text-primary font-bold' : 'text-gray-800 font-semibold'
           )}
         >
-          {route.title}
+          {rotuloCurto(route.path, route.title)}
         </span>
       </div>
     </NavLink>
@@ -85,10 +96,9 @@ export function BottomTabBar() {
 
   const agenda = menuItems.find((r) => r.path === CONSTANTES_ROUTERS.CALENDAR);
   const others = menuItems.filter((r) => r.path !== CONSTANTES_ROUTERS.CALENDAR);
-  // Agenda sempre no centro: metade dos outros de cada lado (hoje, Início
-  // à esquerda e Pacientes à direita). Número ímpar de abas deixaria a
-  // Agenda fora do centro — por isso o que começa pelo paciente fica na
-  // tela do paciente, não vira aba.
+  // Agenda sempre no centro: metade dos outros de cada lado (Início e
+  // Protocolo à esquerda, PEI e Resumos à direita). Um número ímpar de
+  // abas tiraria a Agenda do centro.
   const meio = Math.ceil(others.length / 2);
   const esquerda = others.slice(0, meio);
   const direita = others.slice(meio);
