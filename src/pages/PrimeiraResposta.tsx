@@ -10,6 +10,7 @@ import { NotFound } from '../components/notFound';
 import { LoadingHeron } from '../components/loading';
 import { buildErrorToast } from '../util/error';
 import { Legenda, ProgramaCard } from './primeiraResposta/ProgramaCard';
+import { guardarPacienteAtual, lerPacienteAtual } from '../util/pacienteAtual';
 import {
   ProgramaGroup,
   agruparPorMeta,
@@ -32,7 +33,10 @@ const iniciais = (nome = '') => {
   return `${partes[0][0]}${ultima}`.toUpperCase();
 };
 
-export default function PrimeiraResposta() {
+// Dentro do PEI (aba "1ª resposta") recebe o paciente já escolhido lá e
+// mostra só o conteúdo. Sozinha, pela rota /primeira-resposta, tem o
+// seletor próprio.
+export default function PrimeiraResposta({ paciente: pacienteFixo }: { paciente?: any } = {}) {
   const [loading, setLoading] = useState<boolean>(false);
   const [pacientes, setPacientes] = useState<any[]>([]);
   const [paciente, setPaciente] = useState<any>(null);
@@ -42,10 +46,12 @@ export default function PrimeiraResposta() {
 
   const { renderToast } = useToast();
   const { hasPermition } = permissionAuth();
-  // Vindo da tela do paciente, ele já chega escolhido e carrega direto.
+  // Vindo de outra tela (state) ou do paciente escolhido por último em
+  // outra aba, já abre nele.
   const { state } = useLocation() as { state: { pacienteId?: any } | null };
+  const pacienteInicial = pacienteFixo ?? state?.pacienteId ?? lerPacienteAtual();
   const { control, setValue } = useForm<any>({
-    defaultValues: { pacienteId: state?.pacienteId ?? null },
+    defaultValues: { pacienteId: pacienteInicial ?? null },
   });
 
   // Descarta resposta de um paciente anterior quando a pessoa troca rápido.
@@ -58,6 +64,7 @@ export default function PrimeiraResposta() {
     const atual = ++requisicao.current;
 
     setPaciente(escolhido);
+    if (!pacienteFixo) guardarPacienteAtual(escolhido);
     setTrocando(false);
     setAberto(null);
     setLoading(true);
@@ -83,13 +90,15 @@ export default function PrimeiraResposta() {
   }, []);
 
   useEffect(() => {
-    renderPacientes();
-  }, [renderPacientes]);
+    // Dentro do PEI o seletor não aparece: não precisa da lista.
+    if (!pacienteFixo) renderPacientes();
+  }, [renderPacientes, pacienteFixo]);
 
+  const idInicial = pacienteInicial?.id;
   useEffect(() => {
-    if (state?.pacienteId?.id) carregar(state.pacienteId);
+    if (idInicial !== undefined && idInicial !== null) carregar(pacienteInicial);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state?.pacienteId?.id]);
+  }, [idInicial]);
 
   const seletor = (
     <Input
@@ -257,6 +266,10 @@ export default function PrimeiraResposta() {
       </>
     );
   };
+
+  if (pacienteFixo) {
+    return <div className="flex flex-col gap-3">{renderContent()}</div>;
+  }
 
   return (
     <div className="mt-2 flex flex-col gap-3">

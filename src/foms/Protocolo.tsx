@@ -9,6 +9,7 @@ import VBMapp from './VBMapp';
 import { useLocation, useNavigate } from 'react-router-dom';
 import PEICADASTRO from './pei';
 import { Segmentado, SheetAlteracoes } from './protocolo/avaliacao';
+import { guardarPacienteAtual, lerPacienteAtual } from '../util/pacienteAtual';
 
 const OBJ = { id: '', nome: '' };
 
@@ -53,13 +54,21 @@ export default function Protocolo() {
   const { control, watch, setValue } = useForm<any>({
     defaultValues: {
       protocoloId: OBJ,
-      pacienteId: OBJ,
+      // Sem nada na navegação, abre no paciente escolhido por último em
+      // outra aba (PEI, 1ª resposta).
+      pacienteId: state ? OBJ : lerPacienteAtual() ?? OBJ,
     },
   });
 
   const protocoloObj = watch('protocoloId');
   const pacienteObj = watch('pacienteId');
   const temPaciente = Boolean(pacienteObj?.id);
+
+  // Fora da edição de um programa, a escolha vale para as outras abas.
+  useEffect(() => {
+    if (!edicao) guardarPacienteAtual(pacienteObj);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pacienteObj?.id]);
 
   const renderDropdown = useCallback(async () => {
     const [paciente, protocolo]: any = await Promise.all([

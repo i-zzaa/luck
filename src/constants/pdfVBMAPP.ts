@@ -1,11 +1,23 @@
 import jsPDF from 'jspdf';
-import logoLg from '../assets/logo-lg.jpg';
+import moment from 'moment';
 import { api } from '../server';
 import {
+  BLACK as PRETO,
+  MARGIN_BOTTOM,
+  MARGIN_LEFT,
+  MARGIN_RIGHT,
   NIVEL_COR,
+  TIMBRE_DIVIDER_Y,
+  abrirPdf,
   buscarDadosClinica,
+  carregarLogoBase64,
+  desenharNotaConfidencial,
+  desenharRodapePadrao,
   desenharSlotVbmapp,
+  desenharTimbrePadrao,
+  desenharTituloPadrao,
   formatarDataPdf,
+  nomeDoPdf,
 } from './pdfRelatorioEvolucao';
 
 type VbmappOrdenado = {
@@ -36,44 +48,62 @@ const BLACK = '#000000';
 // filtro dependia de Object.keys pra ordem, de corte em 10 e de
 // converter percentual em preenchimento aqui.
 const gerarGraficoPDF = async ({ paciente }: any): Promise<void> => {
-  // Item 22: contato/CNPJ/endereço de GET /clinica/dados, não mais fixos.
+  // Contato/CNPJ/endereço de GET /clinica/dados; o logo precisa estar
+  // carregado antes do timbre.
   const [{ data: dados }, clinica] = await Promise.all([
     api.get<VbmappOrdenado>(`protocolo/vbmapp/${paciente.id}/ordenado`),
     buscarDadosClinica(),
+    carregarLogoBase64(),
   ]);
 
-  // const doc = new jsPDF({ orientation: 'landscape' });
-  const doc = new jsPDF();
+  // Layout no padrão do Relatório de Evolução (PDF do PEI): timbre com a
+  // linha roxa em toda página, título roxo com a data, nota de
+  // confidencialidade, rodapé com endereço e número da página.
+  const doc: any = new jsPDF();
+  const rightX = doc.internal.pageSize.getWidth() - MARGIN_RIGHT;
+  const pageHeight = doc.internal.pageSize.getHeight();
 
-  const logoURL = logoLg; // Se tiver o logo, insira o URL ou base64 aqui
-  // logo-lg.jpg é JPEG, não PNG — formato errado aqui podia corromper a
-  // decodificação da imagem embutida no PDF.
-  doc.addImage(logoURL, 'JPEG', 15, 10, 50, 20); // Ajuste a posição e o tamanho do logotipo
+  desenharTimbrePadrao(doc, clinica);
+  const tituloY = desenharTituloPadrao(
+    doc,
+    'RELATÓRIO DE INTERVENÇÃO ABA INDIVIDUALIZADO – VB-MAPP',
+    moment().format('DD/MM/YYYY')
+  );
+  let identY = desenharNotaConfidencial(doc, tituloY + 5) + 9;
 
-  doc.setFontSize(9);
-  doc.text(`Cel: ${clinica.telefone} • E-mail: ${clinica.email}`, 15, 35);
-  doc.text(`CNPJ: ${clinica.cnpj}`, 15, 40);
-
-  // Título principal
-  doc.setFontSize(12);
+  doc.setFontSize(10);
   doc.setFont('Helvetica', 'bold');
-  doc.text('RELATÓRIO DE INTERVENÇÃO ABA INDIVIDUALIZADO', 15, 50);
-
-  doc.setFont('Helvetica', 'bold');
-  doc.text('DADOS DE IDENTIFICAÇÃO:', 15, 60);
+  doc.setTextColor(...PRETO);
+  doc.text('DADOS DE IDENTIFICAÇÃO', MARGIN_LEFT, identY);
+  identY += 6;
   doc.setFont('Helvetica', 'normal');
-  doc.text(`Nome: ${paciente.nome}`, 15, 65);
-  doc.text(`Data de Nascimento: ${paciente.dataNascimento}`, 110, 65);
+  doc.text(`Nome: ${paciente.nome || ''}`, MARGIN_LEFT, identY);
+  if (paciente.dataNascimento) {
+    // Já vem DD/MM/AAAA de alguns cadastros; ISO é formatado.
+    const nascimento = String(paciente.dataNascimento).includes('/')
+      ? paciente.dataNascimento
+      : formatarDataPdf(paciente.dataNascimento);
+    doc.text(`Data de Nascimento: ${nascimento}`, rightX, identY, { align: 'right' });
+  }
 
   const pageWidth = doc.internal.pageSize.getWidth();
   const cellWidth = 6;
   const headerCellHeight = 2; // Altura do cabeçalho
   const activityCellHeight = 2; // Altura menor das atividades
   const spacing = 1; // Espaço menor entre os gráficos
-  let startY = 70;
+  let startY = identY;
 
   // Níveis já vêm ordenados (decrescente) e só com dado — itera direto.
   dados.niveis.forEach(({ nivel, sessoes }) => {
+    // Nível que não cabe vai inteiro para uma página nova, com timbre.
+    const slots = sessoes[0]?.programas[0]?.slots.length ?? 10;
+    const alturaNivel = 15 + 5 + 2 + headerCellHeight + slots * activityCellHeight + 2;
+    if (startY + alturaNivel > pageHeight - MARGIN_BOTTOM) {
+      doc.addPage();
+      desenharTimbrePadrao(doc, clinica);
+      startY = TIMBRE_DIVIDER_Y + 8 - 15;
+    }
+
     startY += 15; // Ajuste para o título do nível
 
     doc.setFontSize(10);
@@ -148,12 +178,9 @@ const gerarGraficoPDF = async ({ paciente }: any): Promise<void> => {
     startY += headerCellHeight + quantidadeSlots * spacing + 1;
   });
 
-  // Define o rodapé
-  const pageHeight = doc.internal.pageSize.height;
-  doc.setFontSize(8);
-  doc.text(clinica.endereco, 10, pageHeight - 10); // 10 é o espaço do rodapé a partir do final da página
+  desenharRodapePadrao(doc, clinica);
 
-  window.open(doc.output('bloburl'));
+  abrirPdf(doc, nomeDoPdf(paciente.nome, 'RELATÓRIO VB-MAPP', moment().format('DD-MM-YYYY')));
 };
 
 export default gerarGraficoPDF;

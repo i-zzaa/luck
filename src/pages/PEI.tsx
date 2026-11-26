@@ -15,6 +15,8 @@ import { Segmentado } from '../foms/protocolo/avaliacao';
 import { TabelaPortage } from './pei/TabelaPortage';
 import { TabelaVBMapp } from './pei/TabelaVBMapp';
 import { ProgramaPeiCard } from './pei/ProgramaPeiCard';
+import PrimeiraResposta from './PrimeiraResposta';
+import { guardarPacienteAtual, lerPacienteAtual } from '../util/pacienteAtual';
 import {
   PendentesAvaliacao,
   ResultadoPortage,
@@ -63,7 +65,9 @@ const PEI = () => {
   // navega de volta pra cá com { pacienteId, protocoloId }.
   const { control, watch, setValue } = useForm<any>({
     defaultValues: {
-      pacienteId: state?.pacienteId ?? null,
+      // Sem paciente na navegação, abre no escolhido por último em outra
+      // aba (Protocolo, 1ª resposta).
+      pacienteId: state?.pacienteId ?? lerPacienteAtual() ?? null,
       protocoloId: state?.protocoloId ?? null,
     },
   });
@@ -247,7 +251,14 @@ const PEI = () => {
   // protocolos), não do protocolo escolhido.
   useEffect(() => {
     setPacienteSelecionado(pacienteForm?.id ? pacienteForm : null);
+    guardarPacienteAtual(pacienteForm);
   }, [pacienteForm]);
+
+  // "1ª resposta" é uma aba do PEI (antes era um item da tab bar): mesmo
+  // paciente, outra leitura das sessões.
+  const [secao, setSecao] = useState<'programas' | 'primeira'>(
+    state?.secao === 'primeira' ? 'primeira' : 'programas'
+  );
 
   // Escolher já busca — sem o "Pesquisar" (funil sem rótulo) de antes.
   const buscar = (paciente: any, protocolo: any) => {
@@ -364,7 +375,22 @@ const PEI = () => {
             )}
           </div>
         )}
-        {seletorProtocolo && <div className="mr-1.5">{seletorProtocolo}</div>}
+        {temPaciente && (
+          <div className="mr-1.5">
+            <Segmentado
+              rotulo="Seção do PEI"
+              opcoes={[
+                { valor: 'programas', label: 'Programas' },
+                { valor: 'primeira', label: '1ª resposta' },
+              ]}
+              valor={secao}
+              onChange={setSecao}
+            />
+          </div>
+        )}
+        {secao === 'programas' && seletorProtocolo && (
+          <div className="mr-1.5">{seletorProtocolo}</div>
+        )}
       </section>
     );
   };
@@ -501,8 +527,14 @@ const PEI = () => {
     // Espaço pra tab bar do rodapé já é reservado no LayoutDefault.
     <div className="mt-2 flex flex-col gap-3">
       {renderTopo()}
-      {renderLinhaRelatorio()}
-      {renderLista()}
+      {secao === 'primeira' && temPaciente && !trocandoPaciente ? (
+        <PrimeiraResposta key={pacienteForm.id} paciente={pacienteForm} />
+      ) : (
+        <>
+          {renderLinhaRelatorio()}
+          {renderLista()}
+        </>
+      )}
 
       <BottomSheet
         open={relatorioAberto}

@@ -96,13 +96,13 @@ export const buscarDadosClinica = async (): Promise<DadosClinica> => {
 export const formatarDataPdf = (valor: string | null | undefined) =>
   valor ? moment.utc(valor).format('DD/MM/YYYY') : '';
 
-const BLACK: [number, number, number] = [0, 0, 0];
+export const BLACK: [number, number, number] = [0, 0, 0];
 const GRAY_HEADER: [number, number, number] = [240, 240, 240];
-const GRAY_TEXT: [number, number, number] = [110, 110, 110];
+export const GRAY_TEXT: [number, number, number] = [110, 110, 110];
 // Mesmo roxo da marca (var(--violet-800) em src/styles/global.css) — dá
 // pra reaproveitar no PDF pra amarrar visualmente com o resto do app,
 // em vez do título sair preto puro feito o resto do texto corrido.
-const BRAND_PURPLE: [number, number, number] = [102, 41, 119];
+export const BRAND_PURPLE: [number, number, number] = [102, 41, 119];
 const NOTE_BG: [number, number, number] = [246, 246, 248];
 const GREEN: [number, number, number] = [34, 197, 94];
 const YELLOW: [number, number, number] = [202, 138, 4];
@@ -121,9 +121,9 @@ const COR_POR_CLASSIFICACAO: Record<Classificacao, [number, number, number]> =
 
 const NAO_SE_APLICA = 'Não se aplica';
 
-const MARGIN_LEFT = 15;
-const MARGIN_RIGHT = 15;
-const MARGIN_BOTTOM = 20;
+export const MARGIN_LEFT = 15;
+export const MARGIN_RIGHT = 15;
+export const MARGIN_BOTTOM = 20;
 
 // jsPDF.addImage recebendo a URL do asset (o que pdfPortage.ts/
 // pdfVBMAPP.ts sempre fizeram) só funciona de verdade se o navegador já
@@ -166,13 +166,19 @@ let clinicaAtual: DadosClinica | null = null;
 // Y da linha divisória sob o timbre — mesma referência usada tanto pra
 // desenhar o timbre quanto pra saber onde o conteúdo de cada página
 // pode começar (logo abaixo dela).
-const TIMBRE_DIVIDER_Y = 33;
+export const TIMBRE_DIVIDER_Y = 33;
 
 // Timbre clássico (logo + dados de contato + divisória) — repetido em
 // TODA página do relatório, não só na primeira, pra ficar claro de
 // qual clínica/profissional é cada folha se as páginas forem impressas
 // ou compartilhadas separadas.
-const desenharTimbre = (doc: any) => {
+const desenharTimbre = (doc: any) => desenharTimbrePadrao(doc, clinicaAtual);
+
+// Padrão dos PDFs do app (Relatório de Evolução, Resumos de sessão): o
+// mesmo timbre e o mesmo rodapé. O logo precisa ter sido carregado antes
+// (carregarLogoBase64).
+export const desenharTimbrePadrao = (doc: any, clinica: DadosClinica | null) => {
+  const clinicaAtual = clinica;
   const pageWidth = doc.internal.pageSize.getWidth();
   const rightX = pageWidth - MARGIN_RIGHT;
 
@@ -203,6 +209,60 @@ const desenharTimbre = (doc: any) => {
   // sem isso o próximo texto herdaria o roxo/cinza usado aqui.
   doc.setTextColor(...BLACK);
   doc.setFont('Helvetica', 'normal');
+};
+
+// Título do documento na cor de marca, à esquerda, logo abaixo do timbre,
+// com o texto da direita (data de emissão, mês) em cinza na mesma linha.
+// Título longo quebra em mais linhas; devolve o Y da última.
+export const desenharTituloPadrao = (doc: any, titulo: string, textoDireita: string) => {
+  const rightX = doc.internal.pageSize.getWidth() - MARGIN_RIGHT;
+  const tituloY = TIMBRE_DIVIDER_Y + 8;
+  doc.setFontSize(13);
+  doc.setFont('Helvetica', 'bold');
+  doc.setTextColor(...BRAND_PURPLE);
+  const linhas: string[] = doc.splitTextToSize(titulo, rightX - MARGIN_LEFT - 30);
+  doc.text(linhas, MARGIN_LEFT, tituloY);
+
+  doc.setFontSize(9);
+  doc.setFont('Helvetica', 'normal');
+  doc.setTextColor(...GRAY_TEXT);
+  doc.text(textoDireita, rightX, tituloY, { align: 'right' });
+  doc.setTextColor(...BLACK);
+  return tituloY + (linhas.length - 1) * 5.6;
+};
+
+// Nota de confidencialidade dentro de uma caixa cinza clara — lê como
+// aviso/rodapé legal, não compete com o título nem se mistura ao texto
+// corrido do relatório. Devolve o Y do fim da caixa.
+export const desenharNotaConfidencial = (doc: any, notaY: number) => {
+  const rightX = doc.internal.pageSize.getWidth() - MARGIN_RIGHT;
+  const notaTexto = doc.splitTextToSize(
+    '* Confidencial conforme ética profissional, não possui fins jurídicos e todos os dados obtidos devem ser considerados relativos ao atual momento desta avaliação e consequentemente do desenvolvimento da criança.',
+    rightX - MARGIN_LEFT - 6
+  );
+  const notaAltura = notaTexto.length * 3.4 + 4;
+  doc.setFillColor(...NOTE_BG);
+  doc.roundedRect(MARGIN_LEFT, notaY, rightX - MARGIN_LEFT, notaAltura, 1, 1, 'F');
+  doc.setFontSize(7.5);
+  doc.setFont('Helvetica', 'italic');
+  doc.setTextColor(...GRAY_TEXT);
+  doc.text(notaTexto, MARGIN_LEFT + 3, notaY + 4.5);
+  doc.setTextColor(...BLACK);
+  doc.setFont('Helvetica', 'normal');
+  return notaY + notaAltura;
+};
+
+// Nome de todo PDF do app: "Paciente - TIPO DE RELATÓRIO - data". Vai no
+// /Title do PDF — é o que o visualizador do navegador sugere ao salvar o
+// PDF aberto em nova aba. `data` sem barras (DD-MM-AAAA, ou MM-AAAA para
+// relatório de um mês), que barra não pode em nome de arquivo.
+export const nomeDoPdf = (paciente: string | undefined, tipo: string, data: string) =>
+  `${(paciente || 'Paciente').trim()} - ${tipo} - ${data}`;
+
+// Abre o PDF pronto em nova aba, com o nome padrão.
+export const abrirPdf = (doc: any, nome: string) => {
+  doc.setProperties({ title: nome });
+  window.open(doc.output('bloburl'));
 };
 
 // Abre uma nova página já com o timbre desenhado, devolvendo o Y logo
@@ -271,48 +331,12 @@ const desenharCabecalho = (doc: any, relatorio: RelatorioEvolucao) => {
   // referência — número e data de emissão vêm do backend
   // (numeroIntervencao/dataEmissao, item 20), não mais a data do
   // navegador nem um número omitido por não existir como dado.
-  const tituloY = TIMBRE_DIVIDER_Y + 8;
-  doc.setFontSize(13);
-  doc.setFont('Helvetica', 'bold');
-  doc.setTextColor(...BRAND_PURPLE);
-  doc.text(
+  const tituloY = desenharTituloPadrao(
+    doc,
     `RELATÓRIO DE INTERVENÇÃO ABA ${relatorio.numeroIntervencao}`,
-    MARGIN_LEFT,
-    tituloY
+    formatarDataPdf(relatorio.dataEmissao)
   );
-
-  doc.setFontSize(9);
-  doc.setFont('Helvetica', 'normal');
-  doc.setTextColor(...GRAY_TEXT);
-  doc.text(formatarDataPdf(relatorio.dataEmissao), rightX, tituloY, {
-    align: 'right',
-  });
-
-  // Nota de confidencialidade dentro de uma caixa cinza clara — lê como
-  // aviso/rodapé legal, não compete com o título nem se mistura ao
-  // texto corrido do relatório.
-  const notaTexto = doc.splitTextToSize(
-    '* Confidencial conforme ética profissional, não possui fins jurídicos e todos os dados obtidos devem ser considerados relativos ao atual momento desta avaliação e consequentemente do desenvolvimento da criança.',
-    rightX - MARGIN_LEFT - 6
-  );
-  const notaY = tituloY + 5;
-  const notaAltura = notaTexto.length * 3.4 + 4;
-  doc.setFillColor(...NOTE_BG);
-  doc.roundedRect(
-    MARGIN_LEFT,
-    notaY,
-    rightX - MARGIN_LEFT,
-    notaAltura,
-    1,
-    1,
-    'F'
-  );
-  doc.setFontSize(7.5);
-  doc.setFont('Helvetica', 'italic');
-  doc.setTextColor(...GRAY_TEXT);
-  doc.text(notaTexto, MARGIN_LEFT + 3, notaY + 4.5);
-
-  let y = notaY + notaAltura + 9;
+  let y = desenharNotaConfidencial(doc, tituloY + 5) + 9;
 
   doc.setFontSize(10);
   doc.setFont('Helvetica', 'bold');
@@ -1070,7 +1094,11 @@ const desenharCondutaSugerida = (
   return y;
 };
 
-const desenharRodape = (doc: any) => {
+const desenharRodape = (doc: any) => desenharRodapePadrao(doc, clinicaAtual);
+
+// Endereço da clínica à esquerda e número da página à direita, em todas
+// as páginas — chamar uma vez, no fim, com o documento pronto.
+export const desenharRodapePadrao = (doc: any, clinicaAtual: DadosClinica | null) => {
   const pageHeight = doc.internal.pageSize.height;
   const totalPaginas = doc.internal.getNumberOfPages();
   for (let i = 1; i <= totalPaginas; i++) {
@@ -1131,12 +1159,6 @@ export const gerarRelatorioEvolucao = async (
   // um blob: URL não carrega nome de arquivo próprio). É esse título
   // que o visualizador de PDF do navegador usa como sugestão ao salvar
   // o PDF aberto em nova aba (ver window.open(bloburl) logo abaixo).
-  doc.setProperties({
-    title: `${relatorio.paciente?.nome || 'Paciente'} - ${moment
-      .utc(relatorio.dataEmissao)
-      .format('DD-MM-YYYY')} - RELATÓRIO DE INTERVENÇÃO ABA`,
-  });
-
   let y = desenharCabecalho(doc, relatorio);
 
   // Seção null = sem dado daquele protocolo (o backend já decide isso).
@@ -1161,5 +1183,12 @@ export const gerarRelatorioEvolucao = async (
 
   desenharRodape(doc);
 
-  window.open(doc.output('bloburl'));
+  abrirPdf(
+    doc,
+    nomeDoPdf(
+      relatorio.paciente?.nome || paciente.nome,
+      'RELATÓRIO DE INTERVENÇÃO ABA',
+      moment.utc(relatorio.dataEmissao).format('DD-MM-YYYY')
+    )
+  );
 };

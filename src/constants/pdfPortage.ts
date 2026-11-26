@@ -1,128 +1,125 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import logoLg from '../assets/logo-lg.jpg';
-import { buscarDadosClinica } from './pdfRelatorioEvolucao';
+import moment from 'moment';
+import {
+  BLACK,
+  MARGIN_BOTTOM,
+  MARGIN_LEFT,
+  MARGIN_RIGHT,
+  TIMBRE_DIVIDER_Y,
+  abrirPdf,
+  buscarDadosClinica,
+  carregarLogoBase64,
+  desenharNotaConfidencial,
+  desenharRodapePadrao,
+  desenharTimbrePadrao,
+  desenharTituloPadrao,
+  formatarDataPdf,
+  nomeDoPdf,
+} from './pdfRelatorioEvolucao';
 
 // `data`: corpo de POST /protocolo/filtro {type:'pdf'} do Portage —
 // {headers, Socializacao, Cognicao, paciente, numeroEvolucao}.
+// Layout no padrão do Relatório de Evolução (PDF do PEI): timbre com a
+// linha roxa em toda página, título roxo com a data, nota de
+// confidencialidade, rodapé com endereço e número da página.
 const gerarPdf = async (data: any) => {
-  // Item 22 do pedido-frontend-fase2.md: contato/CNPJ/endereço vêm de
-  // GET /clinica/dados — antes fixos aqui (e duplicados nos outros dois
-  // PDFs).
-  const clinica = await buscarDadosClinica();
+  // Contato/CNPJ/endereço de GET /clinica/dados; o logo precisa estar
+  // carregado antes do timbre.
+  const [, clinica] = await Promise.all([carregarLogoBase64(), buscarDadosClinica()]);
 
   const doc: any = new jsPDF();
+  const rightX = doc.internal.pageSize.getWidth() - MARGIN_RIGHT;
+  // Já vem DD/MM/AAAA de alguns cadastros; ISO é formatado.
+  const nascimento = (valor?: string) =>
+    !valor || valor.includes('/') ? valor || '' : formatarDataPdf(valor);
 
-  // Cabeçalho com logotipo e contato
-  const logoURL = logoLg; // Se tiver o logo, insira o URL ou base64 aqui
-  // logo-lg.jpg é JPEG, não PNG — formato errado aqui podia corromper a
-  // decodificação da imagem embutida no PDF.
-  doc.addImage(logoURL, 'JPEG', 15, 10, 50, 20); // Ajuste a posição e o tamanho do logotipo
+  desenharTimbrePadrao(doc, clinica);
 
-  doc.setFontSize(9);
-  doc.text(`Cel: ${clinica.telefone} • E-mail: ${clinica.email}`, 15, 35);
-  doc.text(`CNPJ: ${clinica.cnpj}`, 15, 40);
-
-  // Título principal — número da evolução real (item 18: contagem de
-  // avaliações do paciente no backend), não mais "EVOLUÇÃO 1" fixo.
-  doc.setFontSize(12);
-  doc.setFont('Helvetica', 'bold');
-  doc.text(
+  // Número da evolução real (contagem de avaliações do paciente no backend).
+  const tituloY = desenharTituloPadrao(
+    doc,
     `RELATÓRIO DE INTERVENÇÃO ABA INDIVIDUALIZADO – EVOLUÇÃO ${data.numeroEvolucao}`,
-    15,
-    55
+    moment().format('DD/MM/YYYY')
   );
+  let y = desenharNotaConfidencial(doc, tituloY + 5) + 9;
 
-  // Observação
-  doc.setFontSize(9);
-  doc.setFont('Helvetica', 'normal');
-  doc.text(
-    '* Confidencial conforme ética profissional, não possui fins jurídicos e todos os dados obtidos devem ser considerados relativos ao atual momento desta avaliação e consequentemente do desenvolvimento da criança.',
-    15,
-    60,
-    { maxWidth: 180 }
-  );
-
-  // Informações de Identificação
   doc.setFontSize(10);
   doc.setFont('Helvetica', 'bold');
-  doc.text('Interessados:', 15, 75);
+  doc.setTextColor(...BLACK);
+  doc.text('Interessados:', MARGIN_LEFT, y);
   doc.setFont('Helvetica', 'normal');
-  doc.text('- Aos Pais , aplicadores e médica neuropediatra', 45, 75);
+  doc.text('Aos pais, aplicadores e médica neuropediatra', MARGIN_LEFT + 25, y);
+  y += 8;
 
   doc.setFont('Helvetica', 'bold');
-  doc.text('DADOS DE IDENTIFICAÇÃO:', 15, 85);
+  doc.text('DADOS DE IDENTIFICAÇÃO', MARGIN_LEFT, y);
+  y += 6;
   doc.setFont('Helvetica', 'normal');
-  doc.text(`Nome: ${data.paciente.nome}`, 15, 90);
-  doc.text(`Data de Nascimento: ${data.paciente.dataNascimento}`, 110, 90);
+  doc.text(`Nome: ${data.paciente?.nome || ''}`, MARGIN_LEFT, y);
+  if (data.paciente?.dataNascimento) {
+    doc.text(
+      `Data de Nascimento: ${nascimento(data.paciente.dataNascimento)}`,
+      rightX,
+      y,
+      { align: 'right' }
+    );
+  }
+  y += 10;
 
-  // Título das tabelas de resultados
   doc.setFont('Helvetica', 'bold');
-  doc.text('Resultados das áreas reavaliadas:', 15, 100);
+  doc.text('RESULTADOS DAS ÁREAS REAVALIADAS', MARGIN_LEFT, y);
+  y += 6;
   doc.setFont('Helvetica', 'italic');
   doc.text(
-    '- Desenvolvimento Infantil: Reaplicada a Escala de Desenvolvimento Infantil Portage:',
-    15,
-    105
+    'Desenvolvimento Infantil: reaplicada a Escala de Desenvolvimento Infantil Portage.',
+    MARGIN_LEFT,
+    y,
+    { maxWidth: rightX - MARGIN_LEFT }
   );
+  y += 6;
 
-  // Tabela de Socialização
-  autoTable(doc, {
-    head: [['Socialização']],
-    theme: 'plain',
-    styles: { fontSize: 12, fontStyle: 'bold', halign: 'center' },
-    startY: 115,
-  });
-
-  autoTable(doc, {
-    head: [data.headers],
-    body: data['Socializacao'],
-    startY: doc.lastAutoTable.finalY + 5,
-    styles: { fontSize: 10, halign: 'center' },
-    headStyles: {
-      fillColor: [240, 240, 240],
-      textColor: [0, 0, 0],
-      fontStyle: 'bold',
+  // Página nova que o autoTable abre também ganha o timbre; o conteúdo
+  // começa abaixo da linha roxa e para antes do rodapé.
+  const tabela = {
+    margin: { top: TIMBRE_DIVIDER_Y + 8, bottom: MARGIN_BOTTOM, left: MARGIN_LEFT, right: MARGIN_RIGHT },
+    didDrawPage: (dados: any) => {
+      if (dados.pageNumber > 1) desenharTimbrePadrao(doc, clinica);
     },
-    columnStyles: {
-      0: { halign: 'center' },
-      1: { halign: 'center' },
-      2: { halign: 'center' },
-    },
-  });
+  };
+  const estiloCabecalho = {
+    fillColor: [240, 240, 240] as [number, number, number],
+    textColor: [0, 0, 0] as [number, number, number],
+    fontStyle: 'bold' as const,
+  };
 
-  // Tabela de Cognição
-  autoTable(doc, {
-    head: [['Cognição']],
-    theme: 'plain',
-    styles: { fontSize: 12, fontStyle: 'bold', halign: 'center' },
-    startY: doc.lastAutoTable.finalY + 10,
-  });
+  const area = (titulo: string, linhas: any[], inicio: number) => {
+    autoTable(doc, {
+      ...tabela,
+      head: [[titulo]],
+      theme: 'plain',
+      styles: { fontSize: 11, fontStyle: 'bold', halign: 'center' },
+      startY: inicio,
+    });
+    autoTable(doc, {
+      ...tabela,
+      head: [data.headers],
+      body: linhas,
+      startY: doc.lastAutoTable.finalY + 2,
+      styles: { fontSize: 10, halign: 'center' },
+      headStyles: estiloCabecalho,
+    });
+  };
 
-  autoTable(doc, {
-    head: [data.headers],
-    body: data['Cognicao'],
-    startY: doc.lastAutoTable.finalY + 5,
-    styles: { fontSize: 10 },
-    headStyles: {
-      fillColor: [240, 240, 240],
-      textColor: [0, 0, 0],
-      fontStyle: 'bold',
-    },
-    columnStyles: {
-      0: { halign: 'center' },
-      1: { halign: 'center' },
-      2: { halign: 'center' },
-    },
-  });
+  area('Socialização', data['Socializacao'], y);
+  area('Cognição', data['Cognicao'], doc.lastAutoTable.finalY + 8);
 
-  // Define o rodapé
-  const pageHeight = doc.internal.pageSize.height;
-  doc.text(clinica.endereco, 10, pageHeight - 10); // 10 é o espaço do rodapé a partir do final da página
+  desenharRodapePadrao(doc, clinica);
 
-  // Salvar o PDF
-  // doc.save('relatorio_aba.pdf');
-  window.open(doc.output('bloburl'));
+  abrirPdf(
+    doc,
+    nomeDoPdf(data.paciente?.nome, 'RELATÓRIO PORTAGE', moment().format('DD-MM-YYYY'))
+  );
 };
 
 export default gerarPdf;
