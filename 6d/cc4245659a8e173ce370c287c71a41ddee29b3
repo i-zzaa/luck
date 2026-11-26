@@ -1,0 +1,68 @@
+src/constants/pdfResumoSessoes.ts
+  s_cfb489c0fe400c::t_9c6857a16188f0 88-89
+  s_4a1897bae80b0d::t_808d7a87869b21 69-71,129,131,134-135,158-159,161-163,165-166,169,171,173-185,190,196-204,206,208-209,211,214-218
+  s_4a1897bae80b0d::t_817a21d024b865 38-39,44-46,86,98,223,227-228
+  s_cfb489c0fe400c::t_f7903bff14e01a 229
+  s_cfb489c0fe400c::t_e26570881de663 13,16-17,106,231
+  s_cfb489c0fe400c::t_04c0d87877f3e6 3-12,14-15,18,21-25,49-51,94,96-97,101-105,108-110,112-119,123,125,128,130,133,136-147,149-153,155-157,164,168,170,172,189,191-195,205,207,210,212-213,220-222,224-225,230
+  s_cfb489c0fe400c::t_e887f9aca30496 47,219,226
+src/foms/Protocolo.tsx
+  s_cfb489c0fe400c::t_20834b1bdd5917 12,57-59,67-71
+  s_cfb489c0fe400c::t_6f52faa938a4a3 72
+src/util/pacienteAtual.ts
+  s_cfb489c0fe400c::t_fa131a18d2165b 1-33
+src/pages/Resumos.tsx
+  s_4a1897bae80b0d::t_859212e57f89e2 19,23-25,40,53-54,63,66-67,81-83,85,89,93,109,111-115,119-121,141,165-166,168-169,171-191,193,196,199,202-212,214-216,218-240,243-252
+  s_cfb489c0fe400c::t_ba8018b8208686 13,26-36,41,44-48,97-108,110,116-118,122-140,142-158,167,241-242
+  s_cfb489c0fe400c::t_89ce188ce50b5c 8,161
+  s_cfb489c0fe400c::t_e20777e9319be2 162
+src/constants/pdfPortage.ts
+  s_cfb489c0fe400c::t_fc6c94218331c1 3-19,23-25,27-29,32,37,39-41,45,49-50,52-53,56-57,59-61,63-68,71-72,75-78,80-87,89-122
+  s_cfb489c0fe400c::t_26fdb8d8ea8f0a 33-35,43,62
+src/pages/PrimeiraResposta.tsx
+  s_cfb489c0fe400c::t_87d6089221bda0 13,36-39,49-50,52,54,67,93-95,97,99,101,270-272
+  s_cfb489c0fe400c::t_859cf2acef1326 273
+src/constants/pdfVBMAPP.ts
+  s_cfb489c0fe400c::t_337546fbaa4637 2,5-8,10-11,13-15,17-18,20,51-52,56,59-74,76-78,80-87,94,98-106,181,183
+src/components/seletorMes/index.tsx
+  s_cfb489c0fe400c::t_cfc503d1a6f821 1-128
+src/constants/pdfRelatorioEvolucao.ts
+  s_cfb489c0fe400c::t_e26570881de663 214-215,217-222,225-230,232-267,334-335,337,339,1186-1193
+  s_cfb489c0fe400c::t_e29b018a351190 99,101,105,124-126
+  s_cfb489c0fe400c::t_e58f283224eed5 169,175-181,1097-1101
+  s_cfb489c0fe400c::t_605dd8419557e2 216,223-224
+  s_cfb489c0fe400c::t_83889a54ca66ab 231
+e2e/paciente-atual.spec.ts
+  s_cfb489c0fe400c::t_1fb789d987b9d8 169
+  s_cfb489c0fe400c::t_8239c7a7957f3d 61-62
+  s_cfb489c0fe400c::t_b8d6c9f79233bf 1-47,64-117,149,180
+  s_cfb489c0fe400c::t_137438b25b6477 141
+  s_cfb489c0fe400c::t_391b2c9a0ef1df 48-60,63,118-140,142-148
+  s_cfb489c0fe400c::t_89ce188ce50b5c 150-168,170-179
+src/pages/PEI.tsx
+  s_cfb489c0fe400c::t_7a379fd98793bd 18-19,68-70,254,257-262,378-393,530-537
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "6dcc4245659a8e173ce370c287c71a41ddee29b3",
+  "prompts": {},
+  "sessions": {
+    "s_4a1897bae80b0d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fbca7e5c-e412-4655-89b5-27eef7d9730a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "C1321644 Isa Andressa Novaes Menezes <c1321644@interno.bb.com.br>"
+    },
+    "s_cfb489c0fe400c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f301214b-677c-4476-a839-9f87cc5ce304",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "C1321644 Isa Andressa Novaes Menezes <c1321644@interno.bb.com.br>"
+    }
+  }
+}
