@@ -1,0 +1,99 @@
+src/constants/permissoes.ts
+  s_71bff8282c33fe::t_d2da931559ad54 3,5,18-122,124-236
+  s_71bff8282c33fe::t_6f5777609c6df0 1-2,4,6-17,123
+e2e/permissoes.spec.ts
+  s_71bff8282c33fe::t_6de800ba224000 1-148
+  s_71bff8282c33fe::t_96969a33f66991 149-160
+e2e/agenda.spec.ts
+  s_71bff8282c33fe::t_9c06e9c5032f7a 1
+e2e/bottom-tabbar.spec.ts
+  s_71bff8282c33fe::t_5ce461a5117078 1
+e2e/fixtures.ts
+  s_71bff8282c33fe::t_0a8478e5032352 1-33
+e2e/home.spec.ts
+  s_71bff8282c33fe::t_00d1e76fc7b765 1
+e2e/login.spec.ts
+  s_71bff8282c33fe::t_46976b5802f8ec 1
+e2e/paciente-atual.spec.ts
+  s_71bff8282c33fe::t_63a9b9530b7a1c 1,78
+e2e/pei-metas.spec.ts
+  s_71bff8282c33fe::t_3f229f1d5571bf 1
+e2e/pei.spec.ts
+  s_71bff8282c33fe::t_a20138aa40fe82 1,133
+e2e/primeira-resposta.spec.ts
+  s_71bff8282c33fe::t_ec2606e1591209 1,116
+e2e/protocolo-avaliacao.spec.ts
+  s_71bff8282c33fe::t_6845ff7e5ec86e 1,105
+e2e/push-notification.spec.ts
+  s_71bff8282c33fe::t_435c8cf1c1a1e8 1
+e2e/relatorio-evolucao.spec.ts
+  s_71bff8282c33fe::t_851fde0cbf8fc8 1,310
+e2e/routing.spec.ts
+  s_71bff8282c33fe::t_db0494617b1ba4 1
+e2e/seletor-bottom-sheet.spec.ts
+  s_71bff8282c33fe::t_6af90984644bb0 1,38
+e2e/sessao.spec.ts
+  s_71bff8282c33fe::t_ef44faf74233b0 1
+e2e/session-slots.spec.ts
+  s_71bff8282c33fe::t_6694653420111f 1
+src/components/Nav/useMenuItems.ts
+  s_71bff8282c33fe::t_e504835f7a8af0 3,5-6,8,10-17
+src/components/assinatura/JanelaDeAssinatura.tsx
+  s_71bff8282c33fe::t_8985a0dedb1bdc 7-8,24,58-67,92-103
+src/components/metasBottomSheet/index.tsx
+  s_71bff8282c33fe::t_56587abff85f63 5-6,28,46-49,53-63
+src/constants/formFields.ts
+  s_71bff8282c33fe::t_f6e2c598d8e817 1,79,88,97,105,113
+src/foms/Portage.tsx
+  s_71bff8282c33fe::t_42bbe37ea898ae 2-3,62,400,402-415,437,445,455-457
+src/foms/Protocolo.tsx
+  s_71bff8282c33fe::t_4504f41d93121e 13,35-41,43,138,188,208-213
+src/foms/VBMapp.tsx
+  s_71bff8282c33fe::t_2297e0710abb79 2-3,48,362,364-369,390,404,417-419
+src/foms/pei/MetaCard.tsx
+  s_71bff8282c33fe::t_dd17523fc910e7 2-3,50,167-194,206,236,247,253-262,265-274,283,287
+src/foms/pei/index.tsx
+  s_71bff8282c33fe::t_96ef5c556fbbf3 2-3,14,99-100,151,198-207
+src/foms/protocolo/avaliacao.tsx
+  s_71bff8282c33fe::t_9b90704e3aaaf8 7-8,33,39-40,43-48,345,351,365,377,444,452-471
+src/pages/Home.tsx
+  s_71bff8282c33fe::t_d35f83abcf1032 16-17,49,195,215-233,267-283,341,350,373-377,379-385,387-397,410-418,433
+src/pages/Metas.tsx
+  s_71bff8282c33fe::t_2811fa849a00f0 10-11,19,74,76-89,93
+src/pages/PEI.tsx
+  s_71bff8282c33fe::t_06b67a8ea78e83 2,259-271,278-279,377,392,409,484,493,525-534,546-548,550-555,574,581-591
+src/pages/PrimeiraResposta.tsx
+  s_71bff8282c33fe::t_a3e995c1332501 2,119,177-185
+src/pages/Resumos.tsx
+  s_71bff8282c33fe::t_6b5c69134729d3 2-3,40,111-125,128-139,158-166,170-172,182,213-228
+src/pages/Schedule.tsx
+  s_71bff8282c33fe::t_9265526f1dff40 16-17,40,233-239,332-359,363-373,382
+src/pages/agenda/SessaoCard.tsx
+  s_71bff8282c33fe::t_4553e9f0bcef6f 6-7,80-81,85-86
+src/pages/metas/MetasSelectionFields.tsx
+  s_71bff8282c33fe::t_a73ab27bf58be1 21-23,26,54-58,152
+src/pages/primeiraResposta/ProgramaCard.tsx
+  s_71bff8282c33fe::t_dfadf0a187f9d4 2-3,155-157
+src/pages/session/Session.tsx
+  s_71bff8282c33fe::t_4f24159b5a3eab 19-20,32-34,162-171,181,192,206,212,220,227,260,287-297
+src/routes/OtherRoutes.tsx
+  s_71bff8282c33fe::t_c15aa424e938b6 8-9,50-53,56-57,60-62,66,69-73,75,106-110
+src/routes/RotaPermitida.tsx
+  s_71bff8282c33fe::t_ba4e0cf9818a71 1-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "33ef032cbcd4867e2189ec783b11133e62db2255",
+  "prompts": {},
+  "sessions": {
+    "s_71bff8282c33fe": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8c2d81f5-68ad-4055-84d9-c64c44112f76",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "C1321644 Isa Andressa Novaes Menezes <c1321644@interno.bb.com.br>"
+    }
+  }
+}
