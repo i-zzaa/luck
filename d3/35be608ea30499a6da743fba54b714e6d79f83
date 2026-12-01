@@ -1,0 +1,27 @@
+src/foms/VBMapp.tsx
+  s_f6c19671d4edf4::t_5e55263625f9b1 30-36,265-269,276,303
+  s_f6c19671d4edf4::t_05c974f4361d75 285-289
+src/foms/pei/peiFormat.ts
+  s_f6c19671d4edf4::t_676bb0aca51019 54,56-58
+src/foms/pei/MetaCard.tsx
+  s_f6c19671d4edf4::t_0e83dfcb7cc61b 303
+  s_f6c19671d4edf4::t_d59d67c28b8583 114-120,123-124
+  s_f6c19671d4edf4::t_a273c8fdaaacc1 121-122,214-216,239-288,290-302,315-327,334-340
+  s_f6c19671d4edf4::t_1cd11e11f629dc 227-238
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "d335be608ea30499a6da743fba54b714e6d79f83",
+  "prompts": {},
+  "sessions": {
+    "s_f6c19671d4edf4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4eabcf87-ca7a-4c8a-a0e6-8d9b79299a26",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "C1321644 Isa Andressa Novaes Menezes <c1321644@interno.bb.com.br>"
+    }
+  }
+}
