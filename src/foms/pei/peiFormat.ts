@@ -26,6 +26,9 @@ export function formatPortage(formvalue: any, metas: any[]) {
     faixaEtaria: metas[0].faixaEtaria,
     permiteSubitens: true,
     ...selectedMeta,
+    // Vai junto da meta na árvore do Portage do paciente (salva inteira
+    // em POST protocolo/portage).
+    ...(meta.observacao !== undefined && { observacao: meta.observacao }),
     subitems: meta.subitems.map((item: any) => ({
       nome: item.value,
       id: item.id,
@@ -66,6 +69,7 @@ export function montarSubitensVBMapp(payload: any, metasOriginais: any[]) {
         estimuloDiscriminativo,
         estimuloReforcadorPositivo,
         resposta,
+        observacao: metaForm.observacao ?? original?.observacao ?? null,
         subitems: (metaForm.subitems || []).map((item: any) => ({
           nome: item.value,
           id: item.id,

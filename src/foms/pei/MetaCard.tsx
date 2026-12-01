@@ -16,9 +16,9 @@ interface MetaCardProps {
   control: any;
   open: boolean;
   onToggle: () => void;
-  // Manual (pei): meta em texto livre — descrição editável, observação
-  // e menu (duplicar/excluir). Portage/VB-MAPP reaproveitam o
-  // card só pra editar os itens de uma meta que vem do protocolo.
+  // Manual (pei): meta em texto livre — descrição editável e menu
+  // (duplicar/excluir). Portage/VB-MAPP reaproveitam o card pra editar
+  // os itens e a observação de uma meta que vem do protocolo.
   isPei: boolean;
   invalid: boolean;
   focusId: string | null;
@@ -62,7 +62,11 @@ export function MetaCard({
   const [focusOpcional, setFocusOpcional] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const obsVisivel = isPei && (showObs || !!obs);
+  // Vale pros três protocolos. Atividade do VB-MAPP que não aceita itens
+  // fica fora do salvar (ver montarSubitensVBMapp), então não tem
+  // observação.
+  const aceitaObs = !meta.semItens;
+  const obsVisivel = aceitaObs && (showObs || !!obs);
 
   const itensPreenchidos = itens.filter((v) => `${v ?? ''}`.trim()).length;
   const status = meta.status;
@@ -313,7 +317,7 @@ export function MetaCard({
             />
           )}
           {pode(PERMISSAO.PEI_CADASTRO_META_CAMPO_OBSERVACAO) &&
-            isPei &&
+            aceitaObs &&
             !obsVisivel && (
               <div className="flex flex-wrap gap-2">
                 <ChipOpcional

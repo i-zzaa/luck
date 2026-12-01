@@ -150,6 +150,18 @@ export const usePeiForm = ({
     }
   }, [setDropDownList]);
 
+  // Observação da meta (ver metaObsField.ts) — gravada pelo backend nos
+  // três protocolos (Manual: GET /pei/filtro; Portage: na árvore do
+  // paciente; VB-MAPP: no VBMappResultado). Meta sem ela deixa o campo
+  // do form vazio, exatamente como uma meta nova.
+  const carregarTextosDaMeta = (meta: any) => {
+    Object.entries(META_TEXTO_CAMPOS).forEach(([sufixo, prop]) => {
+      if (meta?.[prop]) {
+        setValue(metaTextoFieldId(meta.id, sufixo as any) as any, meta[prop]);
+      }
+    });
+  };
+
   const formatarDado = (drop: any) => {
     if (tipoProtocolo === TIPO_PROTOCOLO.vbMapp) {
       const {
@@ -186,6 +198,7 @@ export const usePeiForm = ({
 
       metasState.forEach((meta: any) => {
         setValue(meta.id, meta.value);
+        carregarTextosDaMeta(meta);
         meta.subitems?.forEach((subitem: any) =>
           setValue(subitem.id, subitem.value)
         );
@@ -206,6 +219,7 @@ export const usePeiForm = ({
 
       setMetas(metasState);
       setValue(metasState[0].id, metasState[0].value);
+      carregarTextosDaMeta(metasState[0]);
       setValue('pacienteId', paciente);
       setValue('programaId', programaList);
       setValue('procedimentoEnsinoId', procedimentoEnsino);
@@ -249,20 +263,10 @@ export const usePeiForm = ({
 
       metasState.forEach((meta: any) => {
         setValue(meta.id, meta.value);
-        // observação (ver metaObsField.ts): persistida pelo backend e
-        // devolvida em GET /pei/filtro. Meta sem ela deixa o campo do
-        // form vazio, exatamente como uma meta nova.
         // `meta.status` não tem campo aqui — só é exibido no PEI e nos
         // relatórios —, mas continua vindo em `metas` pra ser reenviado
         // em onSubmit.
-        Object.entries(META_TEXTO_CAMPOS).forEach(([sufixo, prop]) => {
-          if (meta[prop]) {
-            setValue(
-              metaTextoFieldId(meta.id, sufixo as any) as any,
-              meta[prop]
-            );
-          }
-        });
+        carregarTextosDaMeta(meta);
 
         meta.subitems?.forEach((subitem: any) =>
           setValue(subitem.id, subitem.value)
@@ -377,10 +381,8 @@ export const usePeiForm = ({
 
       // Segundo passe: observação de cada meta (ver metaObsField.ts) —
       // precisa rodar depois do payload.metas estar montado acima, pra
-      // achar a meta certa pelo id base. Só gera efeito quando o
-      // formulário realmente tem esse campo (protocolo Manual — ver
-      // foms/pei/index.tsx); pra Portage/VB-MAPP não existe, então esse
-      // passe não faz nada.
+      // achar a meta certa pelo id base. Vale pros três protocolos
+      // (formatPortage/montarSubitensVBMapp levam o campo adiante).
       Object.keys(formvalue).forEach((key: any) => {
         if (!isMetaTextoField(key)) return;
         const metaId = baseMetaIdFromField(key);
