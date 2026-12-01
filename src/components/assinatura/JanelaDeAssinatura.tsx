@@ -73,7 +73,7 @@ export function JanelaDeAssinatura({ aberta, aoFechar, aoConfirmar, carimbo, sal
             <Carimbo carimbo={carimbo} />
             {!carimbo.registro && (
               <span className="text-center text-[12px] text-gray-800">
-                Peça à coordenação para cadastrar o seu CRM / registro no conselho.
+                Peça à coordenação para cadastrar a sigla e o código do seu registro.
               </span>
             )}
           </div>
