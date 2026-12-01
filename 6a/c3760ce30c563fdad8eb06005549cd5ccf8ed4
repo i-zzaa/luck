@@ -1,0 +1,23 @@
+src/foms/pei/MetaCard.tsx
+  s_9d364f812d1cbd::t_03ea0921444f03 19-21,65-69,320
+src/foms/pei/usePeiForm.ts
+  s_9d364f812d1cbd::t_03ea0921444f03 153-164,201,222,269,384-385
+src/foms/pei/peiFormat.ts
+  s_9d364f812d1cbd::t_03ea0921444f03 29-31,72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "6ac3760ce30c563fdad8eb06005549cd5ccf8ed4",
+  "prompts": {},
+  "sessions": {
+    "s_9d364f812d1cbd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1386b1ff-5061-40d5-9f07-747143435307",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "C1321644 Isa Andressa Novaes Menezes <c1321644@interno.bb.com.br>"
+    }
+  }
+}
