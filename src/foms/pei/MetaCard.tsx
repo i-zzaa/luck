@@ -111,9 +111,17 @@ export function MetaCard({
                 {desc || 'Sem descrição'}
               </span>
               <span className="flex items-center gap-2.5 text-[12px] font-semibold text-gray-800">
-                <span>
-                  {itensPreenchidos} {itensPreenchidos === 1 ? 'item' : 'itens'}
-                </span>
+                {meta.semItens ? (
+                  <span className="flex items-center gap-1">
+                    <i className="pi pi-lock text-[11px]" />
+                    Não aceita itens
+                  </span>
+                ) : (
+                  <span>
+                    {itensPreenchidos}{' '}
+                    {itensPreenchidos === 1 ? 'item' : 'itens'}
+                  </span>
+                )}
                 {!!obs && (
                   <span className="flex items-center gap-1">
                     <i className="pi pi-pencil text-[11px]" />
@@ -203,7 +211,9 @@ export function MetaCard({
             label="Descrição"
             control={control}
             placeholder="O que a criança deve conseguir fazer?"
-            disabled={!isPei || !pode(PERMISSAO.PEI_CADASTRO_META_CAMPO_DESCRICAO)}
+            disabled={
+              !isPei || !pode(PERMISSAO.PEI_CADASTRO_META_CAMPO_DESCRICAO)
+            }
             autoFocus={focusId === meta.id}
             invalid={invalid}
             onValueChange={onDescChange}
@@ -214,65 +224,83 @@ export function MetaCard({
             </span>
           )}
 
-          <div className="flex flex-col gap-1.5">
-            <span className="text-[13px] font-semibold text-gray-800">
-              Itens
-            </span>
-            {subitems.map((subitem, i) => (
-              <div
-                key={subitem.id}
-                className="flex items-center h-11 border border-gray-300 rounded-[10px] bg-white overflow-hidden focus-within:border-2 focus-within:border-primary"
-              >
-                <span className="w-[34px] shrink-0 text-center text-[13px] font-bold text-primary">
-                  {i + 1}
-                </span>
-                <Controller
-                  name={subitem.id}
-                  control={control}
-                  render={({ field }: any) => (
-                    <input
-                      {...field}
-                      value={field.value ?? ''}
-                      disabled={!pode(PERMISSAO.PEI_CADASTRO_META_CAMPO_ITEM)}
-                      aria-label={`Item ${i + 1}`}
-                      placeholder="Novo item"
-                      autoComplete="off"
-                      autoFocus={focusId === subitem.id}
-                      // Enter cria o próximo item logo abaixo — e não
-                      // submete o <form> de Protocolo.tsx que envolve
-                      // esta tela.
-                      onKeyDown={(e) => {
-                        if (e.key !== 'Enter') return;
-                        e.preventDefault();
-                        if (pode(PERMISSAO.PEI_CADASTRO_META_BOTAO_ADICIONAR_ITEM)) onAddItem(i);
-                      }}
-                      className="flex-1 min-w-0 h-full px-1 border-0 bg-transparent text-[15px] text-[#27272a] outline-none placeholder:text-[#71717a]"
-                    />
+          {meta.semItens ? (
+            <div
+              role="note"
+              className="flex gap-2.5 items-start px-3.5 py-3 rounded-xl bg-[#f4f4f5] text-[#3f3f46] text-[14px] leading-[1.35]"
+            >
+              <i className="pi pi-info-circle mt-0.5 text-primary" />
+              <span>
+                Esta meta não aceita itens. Ela aparece aqui só para manter a
+                ordem do protocolo.
+              </span>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[13px] font-semibold text-gray-800">
+                Itens
+              </span>
+              {subitems.map((subitem, i) => (
+                <div
+                  key={subitem.id}
+                  className="flex items-center h-11 border border-gray-300 rounded-[10px] bg-white overflow-hidden focus-within:border-2 focus-within:border-primary"
+                >
+                  <span className="w-[34px] shrink-0 text-center text-[13px] font-bold text-primary">
+                    {i + 1}
+                  </span>
+                  <Controller
+                    name={subitem.id}
+                    control={control}
+                    render={({ field }: any) => (
+                      <input
+                        {...field}
+                        value={field.value ?? ''}
+                        disabled={!pode(PERMISSAO.PEI_CADASTRO_META_CAMPO_ITEM)}
+                        aria-label={`Item ${i + 1}`}
+                        placeholder="Novo item"
+                        autoComplete="off"
+                        autoFocus={focusId === subitem.id}
+                        // Enter cria o próximo item logo abaixo — e não
+                        // submete o <form> de Protocolo.tsx que envolve
+                        // esta tela.
+                        onKeyDown={(e) => {
+                          if (e.key !== 'Enter') return;
+                          e.preventDefault();
+                          if (
+                            pode(
+                              PERMISSAO.PEI_CADASTRO_META_BOTAO_ADICIONAR_ITEM
+                            )
+                          )
+                            onAddItem(i);
+                        }}
+                        className="flex-1 min-w-0 h-full px-1 border-0 bg-transparent text-[15px] text-[#27272a] outline-none placeholder:text-[#71717a]"
+                      />
+                    )}
+                  />
+                  {pode(PERMISSAO.PEI_CADASTRO_META_BOTAO_EXCLUIR_ITEM) && (
+                    <button
+                      type="button"
+                      onClick={() => onRemoveItem(i)}
+                      aria-label={`Excluir item ${i + 1}`}
+                      className="w-11 h-full shrink-0 flex items-center justify-center text-[#71717a]"
+                    >
+                      <i className="pi pi-times text-[14px]" />
+                    </button>
                   )}
-                />
-                {pode(PERMISSAO.PEI_CADASTRO_META_BOTAO_EXCLUIR_ITEM) && (
-                  <button
-                    type="button"
-                    onClick={() => onRemoveItem(i)}
-                    aria-label={`Excluir item ${i + 1}`}
-                    className="w-11 h-full shrink-0 flex items-center justify-center text-[#71717a]"
-                  >
-                    <i className="pi pi-times text-[14px]" />
-                  </button>
-                )}
-              </div>
-            ))}
-            {pode(PERMISSAO.PEI_CADASTRO_META_BOTAO_ADICIONAR_ITEM) && (
-              <button
-                type="button"
-                onClick={() => onAddItem()}
-                className="self-start h-11 flex items-center gap-2 px-2.5 rounded-[10px] text-[14px] font-bold text-primary"
-              >
-                <i className="pi pi-plus text-[13px]" />
-                Adicionar item
-              </button>
-            )}
-          </div>
+                </div>
+              ))}
+              {pode(PERMISSAO.PEI_CADASTRO_META_BOTAO_ADICIONAR_ITEM) && (
+                <button
+                  type="button"
+                  onClick={() => onAddItem()}
+                  className="self-start h-11 flex items-center gap-2 px-2.5 rounded-[10px] text-[14px] font-bold text-primary"
+                >
+                  <i className="pi pi-plus text-[13px]" />
+                  Adicionar item
+                </button>
+              )}
+            </div>
+          )}
 
           {obsVisivel && (
             <AutoTextarea
@@ -284,24 +312,32 @@ export function MetaCard({
               autoFocus={focusOpcional === 'obs'}
             />
           )}
-          {pode(PERMISSAO.PEI_CADASTRO_META_CAMPO_OBSERVACAO) && isPei && !obsVisivel && (
-            <div className="flex flex-wrap gap-2">
-              <ChipOpcional
-                label="Observação"
-                onClick={() => {
-                  setShowObs(true);
-                  setFocusOpcional('obs');
-                }}
-              />
-            </div>
-          )}
+          {pode(PERMISSAO.PEI_CADASTRO_META_CAMPO_OBSERVACAO) &&
+            isPei &&
+            !obsVisivel && (
+              <div className="flex flex-wrap gap-2">
+                <ChipOpcional
+                  label="Observação"
+                  onClick={() => {
+                    setShowObs(true);
+                    setFocusOpcional('obs');
+                  }}
+                />
+              </div>
+            )}
         </div>
       )}
     </article>
   );
 }
 
-function ChipOpcional({ label, onClick }: { label: string; onClick: () => void }) {
+function ChipOpcional({
+  label,
+  onClick,
+}: {
+  label: string;
+  onClick: () => void;
+}) {
   return (
     <button
       type="button"

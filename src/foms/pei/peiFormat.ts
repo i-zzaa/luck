@@ -51,8 +51,11 @@ export function montarSubitensVBMapp(payload: any, metasOriginais: any[]) {
     metas = [],
   } = payload ?? {};
 
-  return metas.map((metaForm: any) => {
+  return metas.flatMap((metaForm: any) => {
     const original = metasOriginais.find((meta: any) => meta.id === metaForm.id);
+    // Atividade que não aceita itens só aparece na edição pra manter a
+    // ordem do protocolo — não há o que gravar nela.
+    if (original?.semItens) return [];
 
     return {
       vbmappId: original?.vbmappId,

@@ -27,6 +27,13 @@ import {
 
 const RASCUNHO_VBMAPP = 'rascunhoRespostasVBMapp';
 
+// Atividade que aceita itens: o backend já manda `editavel`; o resto é
+// fallback pra resposta sem esse campo.
+const aceitaItens = (item: any): boolean =>
+  Boolean(
+    item?.editavel ?? ((item?.subitems && item.subitems.length) || item?.permiteSubitens)
+  );
+
 const NIVEIS = [
   { valor: VBMAPP.um, label: 'Nível 1' },
   { valor: VBMAPP.dois, label: 'Nível 2' },
@@ -255,21 +262,18 @@ export default function VBMapp({
     });
   };
 
-  const validItensPermiteSubitens = (programaList: any) => {
-    const itensPermiteSubitens = programaList.filter(
-      (item: any) => item.permiteSubitens
-    );
-    return !!itensPermiteSubitens.length;
-  };
+  // Mesma regra pro botão "Editar atividades do programa" e pra montar a
+  // edição: antes o botão olhava só `permiteSubitens`, que a atividade
+  // perdia ao ser respondida/salva — e o botão sumia.
+  const validItensPermiteSubitens = (programaList: any) =>
+    programaList.some(aceitaItens);
 
   const onClickAddSubItem = async (
     programaList: any,
     index: number,
     programa: string
   ) => {
-    const itensPermiteSubitens = programaList.filter((item: any) => {
-      return (item.subitems && item.subitems.length) || item.permiteSubitens;
-    });
+    const itensPermiteSubitens = programaList.filter(aceitaItens);
 
     const {
       estimuloDiscriminativo,
@@ -278,7 +282,11 @@ export default function VBMapp({
       resposta,
     } = itensPermiteSubitens[0];
 
-    const meta = itensPermiteSubitens.map((item: any) => {
+    // Todas as atividades do programa, na ordem do protocolo — as que não
+    // aceitam itens entram só pra numeração bater com o protocolo
+    // (`semItens`: sem "Adicionar item" e fora do salvar — ver MetaCard
+    // e montarSubitensVBMapp).
+    const meta = programaList.map((item: any) => {
       // "N-meta-X" é só a chave de campo que o formulário do PEI
       // (usePeiForm.ts) espera; o id real da atividade vai em `vbmappId`,
       // que é o que o PUT de subitens usa — nada é extraído de volta do
@@ -292,6 +300,7 @@ export default function VBMapp({
         respostaSessao: item?.respostaSessao,
         id,
         vbmappId: item.id,
+        semItens: !aceitaItens(item),
       };
 
       if (item?.subitems) {
