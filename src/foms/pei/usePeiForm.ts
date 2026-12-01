@@ -32,6 +32,17 @@ const ITEM_INDICE = /-sub-item-(\d+)$/;
 
 const vazio = (valor: any) => `${valor ?? ''}`.trim() === '';
 
+// Campos de "Dados do programa". Os selects guardam o objeto da opção.
+const CAMPOS_DO_PROGRAMA = [
+  'procedimentoEnsinoId',
+  'programaId',
+  'estimuloDiscriminativo',
+  'resposta',
+  'estimuloReforcadorPositivo',
+] as const;
+const valorDoCampo = (valor: any) =>
+  valor && typeof valor === 'object' ? valor.id ?? valor.nome : valor;
+
 export interface PeiToast {
   texto: string;
   desfazer?: () => void;
@@ -71,8 +82,10 @@ export const usePeiForm = ({
   const { hasPermition } = permissionAuth();
   const { state } = location;
 
-  // "Dados do programa": aberto num cadastro novo, recolhido (com
-  // resumo) na edição — reabre se faltar algum campo ao salvar.
+  // "Dados do programa": aberto num cadastro novo; na edição, aberto se
+  // faltar algum campo e recolhido (com resumo) se estiver tudo preenchido
+  // — decidido depois de carregar os valores (ver renderDropdown). Também
+  // reabre se faltar algum campo ao salvar.
   const [programaAberto, setProgramaAberto] = useState(!state?.item);
 
   const tipoProtocolo = state?.tipoProtocolo || TIPO_PROTOCOLO.pei;
@@ -130,6 +143,11 @@ export const usePeiForm = ({
     const drop = { programa, procedimentoEnsino, protocolo };
     setDropDownList(drop);
     formatarDado(drop);
+    if (state?.item) {
+      setProgramaAberto(
+        CAMPOS_DO_PROGRAMA.some((campo) => vazio(valorDoCampo(getValues(campo))))
+      );
+    }
   }, [setDropDownList]);
 
   const formatarDado = (drop: any) => {
