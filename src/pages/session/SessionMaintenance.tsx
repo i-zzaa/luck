@@ -50,95 +50,62 @@ export const SessionMaintenance = memo(function SessionMaintenance({
     (Array.isArray(listMaintenance?.vbmapp) && listMaintenance.vbmapp!.length > 0) ||
     (Array.isArray(listMaintenance?.portage) && listMaintenance.portage!.length > 0);
 
-  // Atualiza o slot [children[0]] de META (quando é folha)
-  const updateMetaSlot = (
-    cat: keyof MaintenanceObj,
-    programaIdx: number,
-    metaIdx: number,
-    newValue: any
-  ) => {
-    const current = listMaintenance;
+  // Atualiza o slot [children[0]] da folha em `caminho` (índices a partir
+  // da raiz da categoria).
+  const updateSlot = (cat: keyof MaintenanceObj, caminho: number[], newValue: any) => {
+    const aplicar = (nos: any[], [i, ...resto]: number[]): any[] =>
+      nos.map((no, idx) => {
+        if (idx !== i) return no;
+        if (resto.length) return { ...no, children: aplicar(no.children || [], resto) };
+        const slots = Array.isArray(no?.children) && no.children.length ? [...no.children] : [null];
+        slots[0] = newValue;
+        return { ...no, children: slots };
+      });
 
-    const next: MaintenanceObj = {
-      ...current,
-      [cat]: [...(current[cat] || [])],
-    };
-
-    const programa = { ...(next[cat]![programaIdx] || {}) };
-    const metas = [...(programa.children || [])];
-    const meta = { ...(metas[metaIdx] || {}) };
-
-    const slots = Array.isArray(meta.children) ? [...meta.children] : [null];
-    const prev = slots[0];
-    if (prev === newValue) return;
-
-    slots[0] = newValue;
-    meta.children = slots;
-    metas[metaIdx] = meta;
-    programa.children = metas;
-    next[cat]![programaIdx] = programa;
-
-    setListMaintenance(next);
+    setListMaintenance({
+      ...listMaintenance,
+      [cat]: aplicar(listMaintenance[cat] || [], caminho),
+    });
   };
 
-  // Atualiza o slot [children[0]] de ACT (quando meta tem filhos-objeto)
-  const updateActSlot = (
-    cat: keyof MaintenanceObj,
-    programaIdx: number,
-    metaIdx: number,
-    actIdx: number,
-    newValue: any
-  ) => {
-    const current = listMaintenance;
-
-    const next: MaintenanceObj = {
-      ...current,
-      [cat]: [...(current[cat] || [])],
-    };
-
-    const programa = { ...(next[cat]![programaIdx] || {}) };
-    const metas = [...(programa.children || [])];
-    const meta = { ...(metas[metaIdx] || {}) };
-    const acts = [...(meta.children || [])];
-    const act = { ...(acts[actIdx] || {}) };
-    const slots = Array.isArray(act.children) ? [...act.children] : [null];
-
-    const prev = slots[0];
-    if (prev === newValue) return;
-
-    slots[0] = newValue;
-    act.children = slots;
-    acts[actIdx] = act;
-    meta.children = acts;
-    metas[metaIdx] = meta;
-    programa.children = metas;
-    next[cat]![programaIdx] = programa;
-
-    setListMaintenance(next);
+  // Uma seção por programa. O VB-MAPP tem o nível acima do programa
+  // (nível → programa → meta → subitem); os outros começam no programa.
+  const secoesDe = (cat: keyof MaintenanceObj) => {
+    const raiz: any[] = listMaintenance?.[cat] || [];
+    if (cat !== 'vbmapp') {
+      return raiz.map((programa, i) => ({ titulo: programa?.label, programa, caminho: [i] }));
+    }
+    return raiz.flatMap((nivel: any, n: number) =>
+      (nivel?.children || []).map((programa: any, i: number) => ({
+        titulo: [nivel?.label, programa?.label].filter(Boolean).join(' · '),
+        programa,
+        caminho: [n, i],
+      }))
+    );
   };
 
   const renderCategory = (cat: keyof MaintenanceObj, title: string) => {
-    const data = listMaintenance?.[cat] || [];
-    if (!Array.isArray(data) || data.length === 0) return null;
+    const secoes = secoesDe(cat).filter(({ programa }) => programa?.children?.length);
+    if (!secoes.length) return null;
 
     return (
       <div className="flex flex-col gap-3">
         <h2 className="m-0 px-1 pt-1.5 text-[13px] font-bold tracking-[0.08em] text-gray-800">
           {title}
         </h2>
-        {data.map((programa: any, pIdx: number) => (
+        {secoes.map(({ titulo, programa, caminho }) => (
           <section
-            key={`${String(cat)}-${pIdx}`}
+            key={`${String(cat)}-${caminho.join('-')}`}
             className="bg-white border border-gray-200 rounded-[14px] px-3.5 py-3 flex flex-col gap-3"
           >
-            <span className="text-[15px] font-bold text-[#27272a]">{programa?.label ?? '—'}</span>
+            <span className="text-[15px] font-bold text-[#27272a]">{titulo || '—'}</span>
             {(programa?.children || []).map((meta: any, mIdx: number) => {
               const metaHasActs = hasActs(meta?.children);
               const metaDisabled = !!meta?.disabled || isEdit;
 
               return (
                 <div
-                  key={`${String(cat)}-${pIdx}-meta-${mIdx}`}
+                  key={`${String(cat)}-${caminho.join('-')}-meta-${mIdx}`}
                   className="flex flex-col gap-2 pt-3 border-t border-[#f4f4f5]"
                 >
                   <CabecalhoMeta numero={mIdx + 1} nome={meta?.label ?? '—'} />
@@ -154,7 +121,7 @@ export const SessionMaintenance = memo(function SessionMaintenance({
                             : null
                         }
                         disabled={metaDisabled}
-                        onChange={(newValue: any) => updateMetaSlot(cat, pIdx, mIdx, newValue)}
+                        onChange={(newValue: any) => updateSlot(cat, [...caminho, mIdx], newValue)}
                       />
                       <span className="text-[14px] text-[#27272a]">{meta?.label ?? '—'}</span>
                     </div>
@@ -162,32 +129,31 @@ export const SessionMaintenance = memo(function SessionMaintenance({
 
                   {/* Caso 2: META tem ATOS (filhos-objeto) */}
                   {metaHasActs &&
-                    (meta?.children || [])
-                      .filter((act: any) => isObjNode(act))
-                      .map((act: any, aIdx: number) => {
-                        const disabled = !!act?.disabled || isEdit;
-                        const value =
-                          Array.isArray(act?.children) && act.children.length > 0
-                            ? act.children[0]
-                            : null;
+                    (meta?.children || []).map((act: any, aIdx: number) => {
+                      if (!isObjNode(act)) return null;
+                      const disabled = !!act?.disabled || isEdit;
+                      const value =
+                        Array.isArray(act?.children) && act.children.length > 0
+                          ? act.children[0]
+                          : null;
 
-                        return (
-                          <div
-                            className="flex gap-2.5 items-center min-h-[44px]"
-                            key={`${String(cat)}-${pIdx}-meta-${mIdx}-act-${aIdx}`}
-                          >
-                            <CheckboxSN
-                              key={0}
-                              value={value}
-                              disabled={disabled}
-                              onChange={(newValue: any) =>
-                                updateActSlot(cat, pIdx, mIdx, aIdx, newValue)
-                              }
-                            />
-                            <span className="text-[14px] text-[#27272a]">{act?.label ?? '—'}</span>
-                          </div>
-                        );
-                      })}
+                      return (
+                        <div
+                          className="flex gap-2.5 items-center min-h-[44px]"
+                          key={`${String(cat)}-${caminho.join('-')}-meta-${mIdx}-act-${aIdx}`}
+                        >
+                          <CheckboxSN
+                            key={0}
+                            value={value}
+                            disabled={disabled}
+                            onChange={(newValue: any) =>
+                              updateSlot(cat, [...caminho, mIdx, aIdx], newValue)
+                            }
+                          />
+                          <span className="text-[14px] text-[#27272a]">{act?.label ?? '—'}</span>
+                        </div>
+                      );
+                    })}
                 </div>
               );
             })}

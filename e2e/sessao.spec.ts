@@ -84,7 +84,30 @@ const sessao = (modo: 'nova' | 'leitura') => ({
         children: [{ key: 'mm', label: 'Olhar ao ser chamado', children: [null] }],
       },
     ],
-    vbmapp: [],
+    // nível → programa → meta: com subitens e respondendo na própria meta
+    vbmapp: [
+      {
+        key: 'mn',
+        label: 'Nível 1',
+        children: [
+          {
+            key: 'mvp',
+            label: 'Ouvinte',
+            children: [
+              {
+                key: 'mvm1',
+                label: 'Segue instruções',
+                children: [
+                  { key: 'mvs1', label: 'Senta', children: [null] },
+                  { key: 'mvs2', label: 'Levanta', children: [null] },
+                ],
+              },
+              { key: 'mvm2', label: 'Olha quando chamam', children: [null] },
+            ],
+          },
+        ],
+      },
+    ],
     portage: [],
   },
 });
@@ -166,6 +189,14 @@ test.describe('Sessão', () => {
     await page.locator('.p-multistatecheckbox').first().click();
     await expect(protocolo.getByRole('radio', { name: 'VB-MAPP · 1/1' })).toBeVisible();
 
+    // manutenção do VB-MAPP: cada subitem (e a meta sem subitens) tem o seu
+    const manutencao = page
+      .locator('section')
+      .filter({ has: page.getByText('Nível 1 · Ouvinte', { exact: true }) });
+    await expect(manutencao.locator('.p-multistatecheckbox')).toHaveCount(3);
+    await manutencao.locator('.p-multistatecheckbox').nth(1).click();
+    await manutencao.locator('.p-multistatecheckbox').nth(2).click();
+
     // resumo curto: nem abre a assinatura (validação do hook, com toast)
     await page.getByRole('button', { name: 'Assinar e finalizar' }).click();
     await expect(page.getByTestId('quadro-assinatura')).toHaveCount(0);
@@ -196,6 +227,12 @@ test.describe('Sessão', () => {
     const va1 = salvos[0].respostas.find((r: any) => r.nodeKey === 'va1');
     expect(va1.protocolo).toBe('vbmapp');
     expect(va1.slots[0]).not.toBeNull();
+    const manut = salvos[0].respostas.filter((r: any) => r.nodeKey.startsWith('mv'));
+    expect(manut).toEqual([
+      { nodeKey: 'mvs1', protocolo: 'manutencao', slots: [null] },
+      { nodeKey: 'mvs2', protocolo: 'manutencao', slots: ['S'] },
+      { nodeKey: 'mvm2', protocolo: 'manutencao', slots: ['S'] },
+    ]);
 
     expect(erros).toEqual([]);
   });
