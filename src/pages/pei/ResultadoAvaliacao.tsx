@@ -127,6 +127,29 @@ export const agruparPendentes = (itens: any[] = []) => {
   return grupos;
 };
 
+// Subitens ainda não atingidos. O Portage já vem filtrado do backend; o
+// VB-MAPP traz todos.
+const subitensPendentes = (meta: any): any[] =>
+  (meta?.subitems || []).filter((sub: any) => `${sub?.selected ?? ''}` !== VALOR_PORTAGE.sim);
+
+// Texto + etiqueta da última resposta (meta ou subitem).
+function Pendente({ texto, selected }: { texto: string; selected: any }) {
+  const etiqueta = etiquetaDe(selected);
+  return (
+    <div className="flex items-start justify-between gap-2.5">
+      <span className="text-[14px] leading-[1.35] text-[#27272a]">{texto}</span>
+      <span
+        className={clsx(
+          'shrink-0 rounded-full px-2 py-px text-[11px] font-bold',
+          etiqueta.className
+        )}
+      >
+        {etiqueta.label}
+      </span>
+    </div>
+  );
+}
+
 // "Em aquisição": o que ainda não foi atingido (/pei/filtro com
 // `pendentes`), com a última resposta da avaliação como etiqueta.
 export function PendentesAvaliacao({ grupos }: { grupos: { titulo: string; metas: any[] }[] }) {
@@ -138,25 +161,29 @@ export function PendentesAvaliacao({ grupos }: { grupos: { titulo: string; metas
           className="bg-white border border-gray-200 rounded-[14px] px-3.5 py-3 flex flex-col gap-2"
         >
           <span className="text-[13px] font-bold text-primary">{grupo.titulo}</span>
-          {grupo.metas.map((meta: any, i: number) => {
-            const etiqueta = etiquetaDe(meta?.selected);
-            return (
-              <div
-                key={meta?.id ?? i}
-                className="flex items-start justify-between gap-2.5 pt-2 border-t border-[#f4f4f5]"
-              >
-                <span className="text-[14px] leading-[1.35] text-[#27272a]">{meta?.value}</span>
-                <span
-                  className={clsx(
-                    'shrink-0 rounded-full px-2 py-px text-[11px] font-bold',
-                    etiqueta.className
-                  )}
+          {grupo.metas.map((meta: any, i: number) => (
+            <div
+              key={meta?.id ?? i}
+              className="flex flex-col gap-2 pt-2 border-t border-[#f4f4f5]"
+            >
+              <Pendente texto={meta?.value} selected={meta?.selected} />
+              {subitensPendentes(meta).map((sub: any, j: number) => (
+                <div
+                  key={sub?.id ?? j}
+                  className="ml-2 pl-2.5 border-l-2 border-gray-200"
+                  data-testid="subitem-pendente"
                 >
-                  {etiqueta.label}
-                </span>
-              </div>
-            );
-          })}
+                  <Pendente texto={sub?.value} selected={sub?.selected} />
+                </div>
+              ))}
+              {meta?.observacao && (
+                <p className="m-0 text-[13px] leading-[1.4] text-[#3f3f46] break-words">
+                  <span className="font-bold">Observação: </span>
+                  {meta.observacao}
+                </p>
+              )}
+            </div>
+          ))}
         </section>
       ))}
     </>

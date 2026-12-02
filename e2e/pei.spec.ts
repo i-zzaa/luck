@@ -83,8 +83,33 @@ const PORTAGE = [
         faixaEtaria: '1 a 2',
         procedimentoEnsino: { nome: 'Modelagem' },
         estimuloDiscriminativo: 'Vamos brincar?',
-        subitems: [],
+        observacao: 'Prefere jogos com bola.',
+        // o backend só manda os pendentes no Portage
+        subitems: [{ id: '0-meta-5-sub-item-0', value: 'Bater palmas', selected: '0' }],
       },
+    ],
+  },
+];
+
+// VB-MAPP: o backend manda todos os subitens, inclusive os atingidos.
+const VBMAPP = [
+  {
+    id: 30,
+    programa: { id: 2, nome: 'Tato' },
+    metas: [
+      {
+        id: 6,
+        value: 'Emite 2 tatos com dica ecóica',
+        observacao: 'Responde melhor de manhã.',
+        status: 'aquisicao',
+        selected: '0',
+        subitems: [
+          { id: '1-meta-6-sub-item-0', value: 'Bola', selected: '0.5' },
+          { id: '1-meta-6-sub-item-1', value: 'Carro', selected: '1' },
+          { id: '1-meta-6-sub-item-2', value: 'Copo', selected: null },
+        ],
+      },
+      { id: 7, value: 'Emite tatos para 4 itens', status: 'aquisicao', selected: '0', subitems: null },
     ],
   },
 ];
@@ -110,6 +135,7 @@ const mockApi = (page: Page, excluidos: any[]) =>
     if (url.includes('pei/filtro')) {
       const b = req.postDataJSON() || {};
       if (b.protocoloId?.id === 1) return json({ itens: PORTAGE, tabelaComparativa: TABELA_PORTAGE });
+      if (b.protocoloId?.id === 2) return json({ itens: VBMAPP, tabelaComparativa: null });
       return json({ itens: MANUAL, tabelaComparativa: null });
     }
     if (req.method() === 'DELETE' && /\/pei$/.test(new URL(url).pathname)) {
@@ -210,6 +236,8 @@ test.describe('PEI', () => {
     await expect(page.getByText('Socialização · 1 a 2 anos')).toBeVisible();
     await expect(page.getByText('Imita um adulto num jogo simples')).toBeVisible();
     await expect(page.getByText('Às vezes', { exact: true })).toBeVisible();
+    await expect(page.getByTestId('subitem-pendente')).toHaveText(['Bater palmasNão']);
+    await expect(page.getByText('Observação: Prefere jogos com bola.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Novo programa' })).toHaveCount(0);
 
     // "Avaliar" abre o Protocolo de Avaliação no mesmo paciente e protocolo
@@ -218,5 +246,20 @@ test.describe('PEI', () => {
     await expect(
       page.getByRole('radiogroup', { name: 'Protocolo' }).getByRole('radio', { name: 'Portage' })
     ).toHaveAttribute('aria-checked', 'true');
+  });
+
+  test('VB-MAPP: mostra os subitens ainda não atingidos embaixo da meta', async ({ page }) => {
+    await abrir(page);
+    await page.getByRole('radiogroup', { name: 'Protocolo' }).getByRole('radio', { name: 'VB-MAPP' }).click();
+
+    await expect(page.getByText('EM AQUISIÇÃO · 2')).toBeVisible();
+    await expect(page.getByTestId('subitem-pendente')).toHaveText([
+      'BolaÀs vezes',
+      'CopoNão avaliado',
+    ]);
+    await expect(page.getByText('Carro')).toHaveCount(0);
+    // só a meta que tem observação mostra
+    await expect(page.getByText('Observação: Responde melhor de manhã.')).toBeVisible();
+    await expect(page.getByText('Observação:')).toHaveCount(1);
   });
 });
