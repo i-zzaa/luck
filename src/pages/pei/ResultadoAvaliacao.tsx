@@ -1,5 +1,10 @@
 import clsx from 'clsx';
-import { VALOR_PORTAGE } from '../../constants/protocolo';
+import {
+  STATUS_META,
+  STATUS_META_LABEL_CURTO,
+  STATUS_META_PILL_CLASS,
+  VALOR_PORTAGE,
+} from '../../constants/protocolo';
 import { formatdate } from '../../util/util';
 
 // Portage / VB-MAPP na tela PEI: resultado (primeira × atual) e o que
@@ -132,19 +137,40 @@ export const agruparPendentes = (itens: any[] = []) => {
 const subitensPendentes = (meta: any): any[] =>
   (meta?.subitems || []).filter((sub: any) => `${sub?.selected ?? ''}` !== VALOR_PORTAGE.sim);
 
-// Texto + etiqueta da última resposta (meta ou subitem).
-function Pendente({ texto, selected }: { texto: string; selected: any }) {
+// Texto + etiqueta da última resposta (meta ou subitem). Com 3 sessões a
+// 100%, "Atingida" entra ao lado — a resposta da avaliação continua à vista.
+function Pendente({
+  texto,
+  selected,
+  atingida = false,
+}: {
+  texto: string;
+  selected: any;
+  atingida?: boolean;
+}) {
   const etiqueta = etiquetaDe(selected);
   return (
     <div className="flex items-start justify-between gap-2.5">
       <span className="text-[14px] leading-[1.35] text-[#27272a]">{texto}</span>
-      <span
-        className={clsx(
-          'shrink-0 rounded-full px-2 py-px text-[11px] font-bold',
-          etiqueta.className
+      <span className="shrink-0 flex flex-col items-end gap-1">
+        {atingida && (
+          <span
+            className={clsx(
+              'rounded-full px-2 py-px text-[11px] font-bold',
+              STATUS_META_PILL_CLASS[STATUS_META.atingida]
+            )}
+          >
+            {STATUS_META_LABEL_CURTO[STATUS_META.atingida]}
+          </span>
         )}
-      >
-        {etiqueta.label}
+        <span
+          className={clsx(
+            'rounded-full px-2 py-px text-[11px] font-bold',
+            etiqueta.className
+          )}
+        >
+          {etiqueta.label}
+        </span>
       </span>
     </div>
   );
@@ -166,7 +192,11 @@ export function PendentesAvaliacao({ grupos }: { grupos: { titulo: string; metas
               key={meta?.id ?? i}
               className="flex flex-col gap-2 pt-2 border-t border-[#f4f4f5]"
             >
-              <Pendente texto={meta?.value} selected={meta?.selected} />
+              <Pendente
+                texto={meta?.value}
+                selected={meta?.selected}
+                atingida={meta?.atingidaNasSessoes}
+              />
               {subitensPendentes(meta).map((sub: any, j: number) => (
                 <div
                   key={sub?.id ?? j}

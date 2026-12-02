@@ -8,8 +8,15 @@ import {
 
 const plural = (n: number, um: string, varios: string) => (n === 1 ? um : varios);
 
+// Status exibido: 3 sessões a 100% (`atingidaNasSessoes`, calculado pelo
+// backend) mostra "Atingida" sem mudar o status gravado na meta.
+const statusExibido = (meta: any) =>
+  meta?.atingidaNasSessoes && meta?.status !== STATUS_META.manutencao
+    ? STATUS_META.atingida
+    : meta?.status;
+
 const metaAtingida = (meta: any) =>
-  meta?.status === STATUS_META.atingida || meta?.status === STATUS_META.manutencao;
+  [STATUS_META.atingida, STATUS_META.manutencao].includes(statusExibido(meta));
 
 // SD / Resposta / SR+ — três colunas lado a lado, com rótulo curto (o
 // longo, "SR+ (estímulo reforçador positivo)", quebrava em 4 linhas nas
@@ -72,7 +79,7 @@ function Meta({
   // Portage: procedimento/estímulos vêm em cada meta, não no programa.
   comColunas: boolean;
 }) {
-  const status = meta?.status;
+  const status = statusExibido(meta);
   const itens: any[] = meta?.subitems || [];
 
   return (

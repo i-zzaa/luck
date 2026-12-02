@@ -18,6 +18,7 @@ const MANUAL = [
         id: '7-meta-0',
         value: 'Emite 2 palavras, sinais ou PECS.',
         status: 'aquisicao',
+        atingidaNasSessoes: true, // 3 sessões a 100%
         observacao: 'Melhor com objetos reais.',
         subitems: [
           { id: 'a', value: 'Apontar' },
@@ -80,6 +81,7 @@ const PORTAGE = [
         value: 'Imita um adulto num jogo simples',
         status: 'aquisicao',
         selected: '0.5',
+        atingidaNasSessoes: true,
         faixaEtaria: '1 a 2',
         procedimentoEnsino: { nome: 'Modelagem' },
         estimuloDiscriminativo: 'Vamos brincar?',
@@ -190,12 +192,15 @@ test.describe('PEI', () => {
     await expect(page.getByText('PROGRAMAS · 2')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Novo programa' })).toBeVisible();
     const mando = page.getByRole('button', { name: /^Mando/ }).first();
-    await expect(mando).toContainText('Tentativa discreta · 2 metas, 1 atingida');
+    await expect(mando).toContainText('Tentativa discreta · 2 metas, 2 atingidas');
 
     await mando.click();
     await expect(page.getByTitle('Estímulo discriminativo')).toContainText('O que você quer?');
     await expect(page.getByTitle('Estímulo reforçador positivo')).toContainText('Acesso ao item');
     await expect(page.getByText('META 2')).toBeVisible();
+    // 3 sessões a 100% mostram "Atingida" no lugar do status gravado
+    await expect(page.getByText('Atingida', { exact: true })).toHaveCount(2);
+    await expect(page.getByText('Em aquisição', { exact: true })).toHaveCount(0);
     await expect(page.getByText('Observação:')).toBeVisible();
     await expect(page.getByText('Entregar figura (PECS)')).toBeVisible();
 
@@ -236,6 +241,8 @@ test.describe('PEI', () => {
     await expect(page.getByText('Socialização · 1 a 2 anos')).toBeVisible();
     await expect(page.getByText('Imita um adulto num jogo simples')).toBeVisible();
     await expect(page.getByText('Às vezes', { exact: true })).toBeVisible();
+    // 3 sessões a 100%: "Atingida" ao lado da resposta da avaliação
+    await expect(page.getByText('Atingida', { exact: true })).toBeVisible();
     await expect(page.getByTestId('subitem-pendente')).toHaveText(['Bater palmasNão']);
     await expect(page.getByText('Observação: Prefere jogos com bola.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Novo programa' })).toHaveCount(0);
@@ -258,6 +265,7 @@ test.describe('PEI', () => {
       'CopoNão avaliado',
     ]);
     await expect(page.getByText('Carro')).toHaveCount(0);
+    await expect(page.getByText('Atingida', { exact: true })).toHaveCount(0);
     // só a meta que tem observação mostra
     await expect(page.getByText('Observação: Responde melhor de manhã.')).toBeVisible();
     await expect(page.getByText('Observação:')).toHaveCount(1);
