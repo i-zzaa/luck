@@ -98,6 +98,10 @@ const VBMAPP = [
   {
     id: 30,
     programa: { id: 2, nome: 'Tato' },
+    procedimentoEnsino: { id: 1, nome: 'Tentativa discreta' },
+    estimuloDiscriminativo: 'O que é isso?',
+    resposta: '',
+    estimuloReforcadorPositivo: 'Elogio',
     metas: [
       {
         id: 6,
@@ -245,6 +249,10 @@ test.describe('PEI', () => {
     await expect(page.getByText('Atingida', { exact: true })).toBeVisible();
     await expect(page.getByTestId('subitem-pendente')).toHaveText(['Bater palmasNão']);
     await expect(page.getByText('Observação: Prefere jogos com bola.')).toBeVisible();
+    // procedimento/estímulos da meta, só os preenchidos
+    await expect(page.getByText('Modelagem')).toBeVisible();
+    await expect(page.getByTitle('Estímulo discriminativo')).toContainText('Vamos brincar?');
+    await expect(page.getByTitle('Estímulo reforçador positivo')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Novo programa' })).toHaveCount(0);
 
     // "Avaliar" abre o Protocolo de Avaliação no mesmo paciente e protocolo
@@ -266,6 +274,11 @@ test.describe('PEI', () => {
     ]);
     await expect(page.getByText('Carro')).toHaveCount(0);
     await expect(page.getByText('Atingida', { exact: true })).toHaveCount(0);
+    // procedimento/SD/SR+ do programa, uma vez só; Resposta vazia não aparece
+    await expect(page.getByText('Tentativa discreta')).toHaveCount(1);
+    await expect(page.getByTitle('Estímulo discriminativo')).toContainText('O que é isso?');
+    await expect(page.getByTitle('Estímulo reforçador positivo')).toContainText('Elogio');
+    await expect(page.getByTitle('Resposta')).toHaveCount(0);
     // só a meta que tem observação mostra
     await expect(page.getByText('Observação: Responde melhor de manhã.')).toBeVisible();
     await expect(page.getByText('Observação:')).toHaveCount(1);

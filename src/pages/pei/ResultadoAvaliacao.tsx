@@ -6,6 +6,7 @@ import {
   VALOR_PORTAGE,
 } from '../../constants/protocolo';
 import { formatdate } from '../../util/util';
+import { Colunas } from './ProgramaPeiCard';
 
 // Portage / VB-MAPP na tela PEI: resultado (primeira × atual) e o que
 // está em aquisição — mesmo desenho do protótipo (board, linha PEI).
@@ -116,17 +117,20 @@ const etiquetaDe = (selected: any) =>
   ETIQUETA[selected === null || selected === undefined || selected === '' ? 'nulo' : `${selected}`] ||
   ETIQUETA.nulo;
 
+type GrupoPendentes = { titulo: string; metas: any[]; fonte?: any };
+
 // Agrupa por área · faixa (Portage, quando a meta traz faixaEtaria) ou
-// pelo programa (VB-MAPP).
+// pelo programa (VB-MAPP). Procedimento/SD/Resposta/SR+ são de cada meta no
+// Portage e do programa no VB-MAPP (`fonte` do grupo).
 export const agruparPendentes = (itens: any[] = []) => {
-  const grupos: { titulo: string; metas: any[] }[] = [];
+  const grupos: GrupoPendentes[] = [];
   itens.forEach((item) => {
     const programa = item?.programa?.nome ?? item?.programa ?? '';
     (item?.metas || []).forEach((meta: any) => {
       const titulo = meta?.faixaEtaria ? `${programa} · ${rotuloFaixa(meta.faixaEtaria)}` : programa;
       const grupo = grupos.find((g) => g.titulo === titulo);
       if (grupo) grupo.metas.push(meta);
-      else grupos.push({ titulo, metas: [meta] });
+      else grupos.push({ titulo, metas: [meta], fonte: meta?.faixaEtaria ? null : item });
     });
   });
   return grupos;
@@ -178,7 +182,7 @@ function Pendente({
 
 // "Em aquisição": o que ainda não foi atingido (/pei/filtro com
 // `pendentes`), com a última resposta da avaliação como etiqueta.
-export function PendentesAvaliacao({ grupos }: { grupos: { titulo: string; metas: any[] }[] }) {
+export function PendentesAvaliacao({ grupos }: { grupos: GrupoPendentes[] }) {
   return (
     <>
       {grupos.map((grupo) => (
@@ -187,6 +191,7 @@ export function PendentesAvaliacao({ grupos }: { grupos: { titulo: string; metas
           className="bg-white border border-gray-200 rounded-[14px] px-3.5 py-3 flex flex-col gap-2"
         >
           <span className="text-[13px] font-bold text-primary">{grupo.titulo}</span>
+          <Colunas fonte={grupo.fonte} />
           {grupo.metas.map((meta: any, i: number) => (
             <div
               key={meta?.id ?? i}
@@ -197,6 +202,7 @@ export function PendentesAvaliacao({ grupos }: { grupos: { titulo: string; metas
                 selected={meta?.selected}
                 atingida={meta?.atingidaNasSessoes}
               />
+              {!grupo.fonte && <Colunas fonte={meta} />}
               {subitensPendentes(meta).map((sub: any, j: number) => (
                 <div
                   key={sub?.id ?? j}

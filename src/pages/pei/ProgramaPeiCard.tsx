@@ -21,7 +21,7 @@ const metaAtingida = (meta: any) =>
 // SD / Resposta / SR+ — três colunas lado a lado, com rótulo curto (o
 // longo, "SR+ (estímulo reforçador positivo)", quebrava em 4 linhas nas
 // caixas de antes). O nome completo fica no title. Só as que têm valor.
-function Colunas({ fonte }: { fonte: any }) {
+export function Colunas({ fonte }: { fonte: any }) {
   const colunas = [
     { rotulo: 'SD', completo: 'Estímulo discriminativo', valor: fonte?.estimuloDiscriminativo },
     { rotulo: 'Resposta', completo: 'Resposta', valor: fonte?.resposta },
