@@ -1,0 +1,56 @@
+e2e/permissoes.spec.ts
+  s_bda3cae0470ad6::t_2bd592a698af82 118-119,124-130,132-133
+  s_b95afe1793033c::t_0e94aa69541295 18,115-117,120-123,131
+e2e/pei-metas.spec.ts
+  s_b95afe1793033c::t_0e94aa69541295 39
+e2e/relatorio-evolucao.spec.ts
+  s_b95afe1793033c::t_0e94aa69541295 336
+src/pages/PrimeiraResposta.tsx
+  s_b95afe1793033c::t_0e94aa69541295 88
+e2e/pei.spec.ts
+  s_b95afe1793033c::t_0e94aa69541295 131
+e2e/seletor-bottom-sheet.spec.ts
+  s_b95afe1793033c::t_0e94aa69541295 19
+e2e/ciclo-avaliacao.spec.ts
+  s_b95afe1793033c::t_0e94aa69541295 70
+src/pages/Resumos.tsx
+  s_b95afe1793033c::t_0e94aa69541295 59-60,62
+src/constants/permissoes.ts
+  s_b95afe1793033c::t_e2c1375558763d 134-136
+  s_b95afe1793033c::t_b24ff3dfbef48c 130-132,138,259
+  s_b95afe1793033c::t_0e94aa69541295 127-129,133,137,139-141,257-258,260-262
+e2e/paciente-atual.spec.ts
+  s_b95afe1793033c::t_0e94aa69541295 15
+e2e/protocolo-avaliacao.spec.ts
+  s_b95afe1793033c::t_0e94aa69541295 71
+src/foms/Protocolo.tsx
+  s_b95afe1793033c::t_0e94aa69541295 88
+e2e/primeira-resposta.spec.ts
+  s_b95afe1793033c::t_0e94aa69541295 92
+src/pages/PEI.tsx
+  s_b95afe1793033c::t_0e94aa69541295 250
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "5321fe7c4898f49e2d27811dff2156fa1130ee8e",
+  "prompts": {},
+  "sessions": {
+    "s_b95afe1793033c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8dc6700f-90d5-44ed-b60c-6de758ab1a04",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "C1321644 Isa Andressa Novaes Menezes <c1321644@interno.bb.com.br>"
+    },
+    "s_bda3cae0470ad6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a6805279-413c-4045-9418-3dde85572c10",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "C1321644 Isa Andressa Novaes Menezes <c1321644@interno.bb.com.br>"
+    }
+  }
+}
