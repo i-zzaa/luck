@@ -85,7 +85,7 @@ export default function PrimeiraResposta({ paciente: pacienteFixo }: { paciente?
   };
 
   const renderPacientes = useCallback(async () => {
-    const [lista]: any = await Promise.all([dropDown('paciente')]);
+    const [lista]: any = await Promise.all([dropDown('paciente/app')]);
     setPacientes(lista || []);
   }, []);
 

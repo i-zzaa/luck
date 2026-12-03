@@ -12,7 +12,7 @@ const mockApi = (page: Page, chamadas: string[] = []) =>
     const url = req.url();
     if (url.includes('localhost:')) return route.continue();
     chamadas.push(url);
-    if (url.includes('paciente/dropdown')) {
+    if (url.includes('paciente/app/dropdown')) {
       return route.fulfill(
         json({ data: [{ id: 1, nome: 'Gabriel Luis Guido' }, { id: 2, nome: 'Ana Souza' }] })
       );

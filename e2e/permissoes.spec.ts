@@ -15,7 +15,7 @@ const mockApi = (page: Page) =>
   page.route('**/*', (route) => {
     const url = route.request().url();
     if (url.includes('localhost:')) return route.continue();
-    if (url.includes('paciente/dropdown')) {
+    if (url.includes('paciente/app/dropdown')) {
       return route.fulfill(json({ data: [{ id: 2, nome: 'Ana Souza' }] }));
     }
     if (url.includes('sessao/resumos')) {
@@ -110,6 +110,25 @@ test.describe('Permissões do app', () => {
     await expect(page.locator('.p-dropdown').first()).toBeVisible();
     await expect(page.getByText(/Exportar todos/)).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Exportar PDF de/ })).toHaveCount(0);
+  });
+
+  // O recorte (meus pacientes, especialidade, todos) é feito no servidor
+  // pelo grupo de permissão: o app só pede a lista do app.
+  test('Resumos pede a lista de pacientes do app, com o escopo de resumos', async ({ page }) => {
+    const listas: string[] = [];
+    page.on('request', (req) => {
+      if (req.url().includes('/dropdown') && req.url().includes('paciente')) {
+        const url = new URL(req.url());
+        listas.push(url.pathname + url.search);
+      }
+    });
+    await mockApi(page);
+    await entrarCom(page, [PERMISSAO.RESUMOS, PERMISSAO.RESUMOS_FILTRO_SELECT_PACIENTE]);
+    await page.goto('/resumos');
+    await page.waitForLoadState('networkidle');
+
+    expect(listas.length).toBeGreaterThan(0);
+    expect(listas.every((caminho) => caminho.endsWith('/paciente/app/dropdown?para=resumos'))).toBe(true);
   });
 
   test('Resumos com os códigos de exportar mostra os botões de PDF', async ({ page }) => {

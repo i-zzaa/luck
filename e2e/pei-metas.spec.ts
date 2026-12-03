@@ -36,7 +36,7 @@ const ITEM = {
 };
 
 const DROPDOWNS: Record<string, any[]> = {
-  'paciente/dropdown': [{ id: 1, nome: 'Ana' }],
+  'paciente/app/dropdown': [{ id: 1, nome: 'Ana' }],
   'protocolo/dropdown': [{ id: 3, nome: 'Manual', codigo: 'pei' }],
   'programa/3/dropdown': [{ id: 7, nome: 'Mando' }],
   'pei/procedimento-ensino/dropdown': [{ id: 1, nome: 'Tentativa discreta' }],

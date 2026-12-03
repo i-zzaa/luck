@@ -128,7 +128,7 @@ const mockApi = (page: Page, excluidos: any[]) =>
     const json = (body: any) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
 
-    if (url.includes('paciente/dropdown')) return json({ data: [{ id: 1, nome: 'Gabriel Luis Guido' }] });
+    if (url.includes('paciente/app/dropdown')) return json({ data: [{ id: 1, nome: 'Gabriel Luis Guido' }] });
     if (url.includes('protocolo/dropdown')) {
       return json({
         data: [

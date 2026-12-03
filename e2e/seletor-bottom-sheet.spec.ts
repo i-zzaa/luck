@@ -16,7 +16,7 @@ const mockApi = (page: Page) =>
   page.route('**/*', (route) => {
     const url = route.request().url();
     if (url.includes('localhost:')) return route.continue();
-    const data = url.includes('paciente/dropdown') ? PACIENTES : [];
+    const data = url.includes('paciente/app/dropdown') ? PACIENTES : [];
     return route.fulfill({
       status: 200,
       contentType: 'application/json',

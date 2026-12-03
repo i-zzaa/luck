@@ -89,7 +89,7 @@ const mockApi = (page: Page) =>
         body: JSON.stringify(LISTA),
       });
     }
-    const data = url.includes('paciente/dropdown')
+    const data = url.includes('paciente/app/dropdown')
       ? [
           { id: 1, nome: 'Gabriel Luis Guido' },
           { id: 2, nome: 'Ana Beatriz Souza' },

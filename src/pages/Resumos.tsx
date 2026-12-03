@@ -56,8 +56,10 @@ const Resumos = () => {
   // id do paciente sendo exportado, ou 'todos'.
   const [exportando, setExportando] = useState<number | 'todos' | null>(null);
 
+  // O servidor recorta a lista pelo grupo de permissão de quem está logado
+  // (meus pacientes, da especialidade ou todos).
   useEffect(() => {
-    dropDown('paciente')
+    dropDown('paciente/app', 'para=resumos')
       .then((lista) => setPacientes(lista || []))
       .catch((error) => renderToast(buildErrorToast(error, 'Não foi possível carregar os pacientes.')));
   }, [renderToast]);

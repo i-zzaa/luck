@@ -124,6 +124,21 @@ export const PERMISSAO = {
   RESUMOS_FILTRO_MES: 'APP_RESUMOS_FILTRO_MES',
   RESUMOS_BOTAO_EXPORTAR_TODOS: 'APP_RESUMOS_BOTAO_EXPORTAR_TODOS',
   RESUMOS_BOTAO_EXPORTAR_PDF: 'APP_RESUMOS_BOTAO_EXPORTAR_PDF',
+
+  // Escopo de dados (aplicado no servidor, heron-list-nest
+  // src/auth/escopo-pacientes.ts). "Meus pacientes" = os da agenda do
+  // usuário. A lista de pacientes do app (Protocolo, PEI, Primeira
+  // resposta, Resumos) mostra os meus pacientes; PACIENTES_ESPECIALIDADE
+  // soma os da minha especialidade; PACIENTES_TODOS libera todos. Nos
+  // Resumos, o usuário sempre vê as próprias sessões; cada RESUMOS_ESCOPO_*
+  // soma mais. "Especialidade" = as que o grupo marcou entre as
+  // APP_ESPECIALIDADE_<codigo> (uma por especialidade, criadas no
+  // servidor); sem nenhuma marcada, a do cadastro da própria pessoa.
+  PACIENTES_TODOS: 'APP_PACIENTES_TODOS',
+  PACIENTES_ESPECIALIDADE: 'APP_PACIENTES_ESPECIALIDADE',
+  RESUMOS_ESCOPO_MEUS_PACIENTES: 'APP_RESUMOS_ESCOPO_MEUS_PACIENTES',
+  RESUMOS_ESCOPO_ESPECIALIDADE: 'APP_RESUMOS_ESCOPO_ESPECIALIDADE',
+  RESUMOS_ESCOPO_TODOS: 'APP_RESUMOS_ESCOPO_TODOS',
 } as const;
 
 export type CodigoPermissao = (typeof PERMISSAO)[keyof typeof PERMISSAO];
@@ -239,6 +254,12 @@ export const DESCRICAO_PERMISSAO: Partial<Record<CodigoPermissao, string>> = {
   APP_RESUMOS_FILTRO_MES: 'App Resumos: campo mês',
   APP_RESUMOS_BOTAO_EXPORTAR_TODOS: 'App Resumos: botão exportar PDF de todos',
   APP_RESUMOS_BOTAO_EXPORTAR_PDF: 'App Resumos: botão exportar PDF do paciente',
+
+  APP_PACIENTES_TODOS: 'App: ver todos os pacientes (sem este, só os meus pacientes, os da agenda do usuário)',
+  APP_PACIENTES_ESPECIALIDADE: 'App: ver os pacientes da minha especialidade (atendidos por terapeutas da mesma especialidade)',
+  APP_RESUMOS_ESCOPO_MEUS_PACIENTES: 'App Resumos: ver as sessões de todos os terapeutas dos meus pacientes',
+  APP_RESUMOS_ESCOPO_ESPECIALIDADE: 'App Resumos: ver as sessões dos terapeutas da minha especialidade',
+  APP_RESUMOS_ESCOPO_TODOS: 'App Resumos: ver as sessões de todos os terapeutas',
 };
 
 export const TODOS_OS_CODIGOS: string[] = Object.values(PERMISSAO);

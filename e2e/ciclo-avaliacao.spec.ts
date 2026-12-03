@@ -67,7 +67,7 @@ const mockApi = (page: Page, chamadas: Chamada[]) =>
 
     if (caminho.endsWith('ciclo-avaliacao/1/novo')) return json(CICLOS_DEPOIS);
     if (caminho.endsWith('ciclo-avaliacao/1')) return json(CICLOS);
-    if (url.includes('paciente/dropdown')) return json({ data: [{ id: 1, nome: 'Gabriel Luis Guido' }] });
+    if (url.includes('paciente/app/dropdown')) return json({ data: [{ id: 1, nome: 'Gabriel Luis Guido' }] });
     if (url.includes('protocolo/dropdown')) {
       return json({
         data: [

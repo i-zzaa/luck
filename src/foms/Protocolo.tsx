@@ -85,7 +85,7 @@ export default function Protocolo() {
 
   const renderDropdown = useCallback(async () => {
     const [paciente, protocolo]: any = await Promise.all([
-      dropDown('paciente'),
+      dropDown('paciente/app'),
       dropDown('protocolo'),
     ]);
 

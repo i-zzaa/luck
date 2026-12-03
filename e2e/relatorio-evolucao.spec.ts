@@ -333,7 +333,7 @@ const mockApi = (page: Page) =>
     const method = route.request().method();
     if (url.includes('localhost:3010')) return route.continue();
 
-    if (url.includes('/paciente/dropdown')) {
+    if (url.includes('/paciente/app/dropdown')) {
       return route.fulfill({
         status: 200,
         contentType: 'application/json',

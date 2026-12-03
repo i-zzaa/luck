@@ -247,7 +247,7 @@ const PEI = () => {
 
   const renderPrograma = useCallback(async () => {
     const [paciente, protocolo]: any = await Promise.all([
-      dropDown('paciente'),
+      dropDown('paciente/app'),
       dropDown('protocolo'),
     ]);
 
