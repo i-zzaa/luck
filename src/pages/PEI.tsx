@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { PERMISSAO } from '../constants/permissoes';
 import { api, dropDown, filter } from '../server';
 import { useToast } from '../contexts/toast';
@@ -18,6 +18,7 @@ import { TabelaVBMapp } from './pei/TabelaVBMapp';
 import { ProgramaPeiCard } from './pei/ProgramaPeiCard';
 import PrimeiraResposta from './PrimeiraResposta';
 import { guardarPacienteAtual, lerPacienteAtual } from '../util/pacienteAtual';
+import { AvisoCicloConcluido, FiltroCiclo, useCiclosAvaliacao } from '../components/filtroCiclo';
 import {
   PendentesAvaliacao,
   ResultadoPortage,
@@ -70,6 +71,23 @@ const PEI = () => {
   });
   const pacienteForm = watch('pacienteId');
   const protocoloForm = watch('protocoloId');
+
+  // Ciclo de avaliação do paciente: abre no aberto; concluído é só leitura
+  // (lista vem da foto do ciclo, sem cadastrar, editar nem excluir).
+  const ciclos = useCiclosAvaliacao(pacienteForm?.id);
+  const somenteLeitura = ciclos.somenteLeitura;
+  // A busca é disparada na troca de paciente, antes do hook saber os ciclos
+  // do novo: só manda o ciclo se ele for do paciente da busca.
+  const cicloRef = useRef<{ pacienteId: any; cicloId: number | null }>({
+    pacienteId: null,
+    cicloId: null,
+  });
+  cicloRef.current = {
+    pacienteId: pacienteForm?.id ?? null,
+    cicloId: ciclos.ciclo?.id ?? null,
+  };
+  const cicloDaBusca = (paciente: any) =>
+    cicloRef.current.pacienteId === paciente?.id ? cicloRef.current.cicloId : null;
 
   const [tipoProtocolo, setTipoProtocolo] = useState();
   const [pacienteCurrent, setPacienteCurrent] = useState();
@@ -145,8 +163,9 @@ const PEI = () => {
     setLoading(true);
     try {
       const paciente: any = state?.pacienteId || pacienteCurrent;
+      const cicloId = cicloDaBusca(paciente);
       const { data }: any = await api.delete('pei', {
-        data: { peiIds: item.peiIds, pacienteId: paciente?.id },
+        data: { peiIds: item.peiIds, pacienteId: paciente?.id, ...(cicloId ? { cicloId } : {}) },
       });
 
       setList(data || []);
@@ -200,11 +219,13 @@ const PEI = () => {
     // '1'/'0.5'/'0'. Em erro, limpa as duas coisas — senão a tabela de
     // uma busca anterior ficaria presa na tela.
     try {
+      const cicloId = cicloDaBusca(pacienteId);
       const { data }: any = await filter('pei', {
         paciente: pacienteId,
         protocoloId: protocoloId,
         pendentes: true,
         comTabelaComparativa: true,
+        ...(cicloId ? { cicloId } : {}),
       });
 
       setList(data?.itens || []);
@@ -243,6 +264,21 @@ const PEI = () => {
   useEffect(() => {
     renderPrograma();
   }, []);
+
+  // Trocou de ciclo (ou abriu um novo): busca de novo no ciclo escolhido.
+  // A primeira carga dos ciclos de um paciente não busca: a busca da
+  // troca de paciente já veio do ciclo aberto.
+  const cicloSelecionado = ciclos.ciclo?.id ?? null;
+  const cicloAnterior = useRef<number | null>(null);
+  useEffect(() => {
+    const antes = cicloAnterior.current;
+    cicloAnterior.current = cicloSelecionado;
+    if (antes === null || cicloSelecionado === null || antes === cicloSelecionado) return;
+    if (pacienteForm?.id && protocoloForm?.id) {
+      onSubmitFilter({ pacienteId: pacienteForm, protocoloId: protocoloForm });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cicloSelecionado]);
 
   // O Relatório de Evolução depende só do paciente (junta os 3
   // protocolos), não do protocolo escolhido.
@@ -385,6 +421,15 @@ const PEI = () => {
             )}
           </div>
         )}
+        {temPaciente &&
+          secao === 'programas' &&
+          hasPermition(PERMISSAO.PEI_FILTRO_SELECT_CICLO) && (
+            <FiltroCiclo
+              className="mr-1.5"
+              ciclos={ciclos}
+              podeNovo={hasPermition(PERMISSAO.PEI_CICLO_BOTAO_NOVO)}
+            />
+          )}
         {temPaciente && (
           <div className="mr-1.5">
             <Segmentado
@@ -481,7 +526,10 @@ const PEI = () => {
             {isManual ? 'PROGRAMAS' : 'EM AQUISIÇÃO'} ·{' '}
             {isManual ? itens.length : pendentes.reduce((n, g) => n + g.metas.length, 0)}
           </h2>
-          {hasPermition(PERMISSAO.PEI_LISTA_BOTAO_AVALIAR) && !isManual && itens.length > 0 && (
+          {hasPermition(PERMISSAO.PEI_LISTA_BOTAO_AVALIAR) &&
+            !somenteLeitura &&
+            !isManual &&
+            itens.length > 0 && (
             <button
               type="button"
               onClick={avaliar}
@@ -490,7 +538,7 @@ const PEI = () => {
               Avaliar
             </button>
           )}
-          {isManual && hasPermition(PERMISSAO.PEI_BOTAO_NOVO_PROGRAMA) && (
+          {isManual && !somenteLeitura && hasPermition(PERMISSAO.PEI_BOTAO_NOVO_PROGRAMA) && (
             <button
               type="button"
               onClick={novoPrograma}
@@ -523,12 +571,12 @@ const PEI = () => {
             // registros daquele programa — PeiService.agruparPeiPorPrograma);
             // editar abre o grupo completo, excluir apaga todos (peiIds).
             onEditar={
-              isManual && hasPermition(PERMISSAO.PEI_LISTA_BOTAO_EDITAR)
+              isManual && !somenteLeitura && hasPermition(PERMISSAO.PEI_LISTA_BOTAO_EDITAR)
                 ? () => handleEditPrograma(item)
                 : undefined
             }
             onExcluir={
-              isManual && hasPermition(PERMISSAO.PEI_LISTA_BOTAO_EXCLUIR)
+              isManual && !somenteLeitura && hasPermition(PERMISSAO.PEI_LISTA_BOTAO_EXCLUIR)
                 ? () => setConfirmDeleteItem(item)
                 : undefined
             }
@@ -550,6 +598,7 @@ const PEI = () => {
         hasPermition(PERMISSAO.PEI_SECAO_PROGRAMAS) && (
           <>
             {renderLinhaRelatorio()}
+            {temPaciente && !trocandoPaciente && <AvisoCicloConcluido ciclos={ciclos} />}
             {renderLista()}
           </>
         )
@@ -595,7 +644,7 @@ const PEI = () => {
         open={!!confirmDeleteItem}
         onClose={() => setConfirmDeleteItem(null)}
         titulo={`Excluir “${confirmDeleteItem?.programa?.nome ?? ''}”?`}
-        descricao="Apaga o programa e todas as metas dele. Essa ação não pode ser desfeita."
+        descricao="Apaga o programa e todas as metas dele neste ciclo. Ciclos concluídos não mudam. Essa ação não pode ser desfeita."
       >
         <button
           type="button"

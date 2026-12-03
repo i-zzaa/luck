@@ -51,9 +51,13 @@ export interface PeiToast {
 export const usePeiForm = ({
   paciente,
   param,
+  cicloId,
 }: {
   paciente: any;
   param?: any;
+  // Ciclo de avaliação em que grava (o aberto). A API recusa ciclo
+  // concluído; sem ciclo, grava no aberto.
+  cicloId?: number | null;
 }) => {
   const defaultValues = {
     pacienteId: '',
@@ -281,6 +285,7 @@ export const usePeiForm = ({
 
     try {
       const payload: any = { metas: [], programa: formvalue.programaId };
+      if (cicloId) payload.cicloId = cicloId;
       const [protocoloId] = dropDownList.protocolo.filter(
         (item: any) => item.id == tipoProtocolo
       );
@@ -461,7 +466,10 @@ export const usePeiForm = ({
         const edicoes = montarSubitensVBMapp(payload, metas);
         await Promise.all(
           edicoes.map(({ vbmappId, body }: any) =>
-            update(`protocolo/vbmapp/meta/${vbmappId}/subitens`, body)
+            update(`protocolo/vbmapp/meta/${vbmappId}/subitens`, {
+              ...body,
+              ...(cicloId ? { cicloId } : {}),
+            })
           )
         );
 

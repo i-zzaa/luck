@@ -10,7 +10,15 @@ import { useIsTabRoute } from '../../components/Nav/useIsTabRoute';
 import { ABOVE_TAB_BAR } from '../../components/Nav/bottomTabBarLayout';
 import { MetaCard } from './MetaCard';
 
-export default function PEICADASTRO({ paciente, param }: { paciente: { id: number; nome: string }; param?: any}) {
+export default function PEICADASTRO({
+  paciente,
+  param,
+  cicloId,
+}: {
+  paciente: { id: number; nome: string };
+  param?: any;
+  cicloId?: number | null;
+}) {
   const { hasPermition: pode } = permissionAuth();
   const isTabRoute = useIsTabRoute();
   const {
@@ -37,7 +45,7 @@ export default function PEICADASTRO({ paciente, param }: { paciente: { id: numbe
     programaAberto,
     setProgramaAberto,
     watch,
-  } = usePeiForm({ paciente, param });
+  } = usePeiForm({ paciente, param, cicloId });
 
   useEffect(() => {
     renderDropdown();

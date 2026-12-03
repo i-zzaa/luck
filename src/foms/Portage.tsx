@@ -25,6 +25,7 @@ import {
   itemPendente,
   somarContagens,
 } from './protocolo/avaliacao';
+import type { CicloAvaliacao } from '../components/filtroCiclo';
 
 const AREAS = [TIPO_PORTAGE.socializacao, TIPO_PORTAGE.cognicao];
 
@@ -49,10 +50,13 @@ const porFaixa = (lista: any) => {
 
 export default function PortageCadastro({
   paciente,
+  ciclo,
   onAlteracoesChange,
   salvarRef,
 }: {
   paciente: { id: number; nome: string };
+  // Ciclo de avaliação escolhido no Protocolo. Concluído: só leitura.
+  ciclo?: CicloAvaliacao | null;
   // Protocolo.tsx pergunta (salvar ou descartar) antes de trocar de
   // paciente/protocolo com resposta não salva — e usa salvarRef pra
   // salvar daqui antes da troca.
@@ -60,6 +64,8 @@ export default function PortageCadastro({
   salvarRef?: MutableRefObject<(() => Promise<boolean>) | null>;
 }) {
   const { hasPermition: pode } = permissionAuth();
+  const cicloId = ciclo?.id ?? null;
+  const somenteLeitura = Boolean(ciclo && !ciclo.editavel);
   const [loading, setLoading] = useState(false);
   const [list, setList] = useState<any>({});
   // Última versão salva (ou vinda do servidor) — base do "N respostas não
@@ -87,6 +93,7 @@ export default function PortageCadastro({
     const { data }: any = await filter('protocolo', {
       pacienteId: paciente.id,
       protocoloId: TIPO_PROTOCOLO.portage,
+      cicloId,
       type: 'pdf',
     });
     if (data) await gerarPdf(data);
@@ -140,7 +147,7 @@ export default function PortageCadastro({
   // paciente/protocolo: ele mesmo cuida da navegação depois.
   const onSubmit = async (navegar = true): Promise<boolean> => {
     setLoading(true);
-    const payload = { pacienteId: paciente, portage: list };
+    const payload = { pacienteId: paciente, portage: list, ...(cicloId ? { cicloId } : {}) };
     try {
       await create('protocolo/portage', payload);
       sessionStorage.removeItem('draftSubitems');
@@ -247,6 +254,7 @@ export default function PortageCadastro({
       const { data }: any = await filter('protocolo', {
         pacienteId: paciente.id,
         protocoloId: TIPO_PROTOCOLO.portage,
+        cicloId,
         type: 'local',
       });
 
@@ -259,6 +267,13 @@ export default function PortageCadastro({
         listAtual = JSON.parse(JSON.stringify(atividade));
       }
       setSalvo(JSON.parse(JSON.stringify(listAtual)));
+
+      // Ciclo concluído: só o que foi salvo nele, sem os rascunhos da
+      // edição de subitens (que são do ciclo aberto).
+      if (somenteLeitura) {
+        setList(listAtual);
+        return;
+      }
 
       const prePEIList = JSON.parse(
         sessionStorage.getItem('prePEIList') || '{}'
@@ -385,7 +400,7 @@ export default function PortageCadastro({
     // /protocolo/filtro sempre que o componente pai (Protocolo.tsx, que usa
     // watch() no topo do form) entregava uma nova referência de `paciente`
     // — mesmo sendo o mesmo paciente.id. Mesma causa do fix em VBMapp.tsx.
-  }, [paciente?.id]);
+  }, [paciente?.id, cicloId]);
 
   const contagemGeral = somarContagens(
     Object.values(porFaixa(list)).map((itens) => contarRespostas(itens))
@@ -434,7 +449,7 @@ export default function PortageCadastro({
               <ItemAvaliacao
                 key={item.id ?? metaIndex}
                 item={item}
-                bloqueado={!pode(PERMISSAO.PROTOCOLO_PORTAGE_CAMPO_RESPOSTA)}
+                bloqueado={somenteLeitura || !pode(PERMISSAO.PROTOCOLO_PORTAGE_CAMPO_RESPOSTA)}
                 onResponder={(valor) =>
                   onCheckboxChange(area, faixa, metaIndex, undefined, valor)
                 }
@@ -442,7 +457,9 @@ export default function PortageCadastro({
                   onCheckboxChange(area, faixa, metaIndex, subIndex, valor)
                 }
                 acao={
-                  item?.permiteSubitens && pode(PERMISSAO.PROTOCOLO_PORTAGE_BOTAO_SUBITENS) ? (
+                  !somenteLeitura &&
+                  item?.permiteSubitens &&
+                  pode(PERMISSAO.PROTOCOLO_PORTAGE_BOTAO_SUBITENS) ? (
                     <BotaoEditar texto="Subitens" onClick={() => onClickAddSubItem(item)} />
                   ) : undefined
                 }
@@ -452,7 +469,7 @@ export default function PortageCadastro({
         );
       })}
 
-      {pode(PERMISSAO.PROTOCOLO_PORTAGE_BOTAO_SALVAR) && (
+      {!somenteLeitura && pode(PERMISSAO.PROTOCOLO_PORTAGE_BOTAO_SALVAR) && (
         <BarraSalvar alteracoes={alteracoes} loading={loading} onSalvar={() => onSubmit()} />
       )}
     </div>

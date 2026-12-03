@@ -10,6 +10,7 @@ import { OBJ_ITEM, OBJ_META } from '../util/util';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { CONSTANTES_ROUTERS } from '../routes/OtherRoutes';
 import { buildErrorToast } from '../util/error';
+import type { CicloAvaliacao } from '../components/filtroCiclo';
 import {
   BarraSalvar,
   BotaoEditar,
@@ -42,10 +43,13 @@ const NIVEIS = [
 
 export default function VBMapp({
   paciente,
+  ciclo,
   onAlteracoesChange,
   salvarRef,
 }: {
   paciente: any;
+  // Ciclo de avaliação escolhido no Protocolo. Concluído: só leitura.
+  ciclo?: CicloAvaliacao | null;
   // Protocolo.tsx pergunta (salvar ou descartar) antes de trocar de
   // paciente/protocolo com resposta não salva — e usa salvarRef pra
   // salvar daqui antes da troca.
@@ -53,6 +57,8 @@ export default function VBMapp({
   salvarRef?: MutableRefObject<(() => Promise<boolean>) | null>;
 }) {
   const { hasPermition: pode } = permissionAuth();
+  const cicloId = ciclo?.id ?? null;
+  const somenteLeitura = Boolean(ciclo && !ciclo.editavel);
   const [loading, setLoading] = useState(false);
   const [list, setList] = useState({} as any);
   // Como veio do servidor (antes do rascunho) ou como foi salvo por
@@ -90,6 +96,7 @@ export default function VBMapp({
       const { data } = await filter('protocolo', {
         pacienteId: paciente.id,
         protocoloId: TIPO_PROTOCOLO.vbMapp,
+        cicloId,
         type: 'pdf',
       });
 
@@ -107,7 +114,7 @@ export default function VBMapp({
     } catch (error) {
       console.error('Erro ao gerar PDF', error);
     }
-  }, [paciente.id, renderToast]);
+  }, [paciente.id, cicloId, renderToast]);
 
   const getVBMapp = useCallback(
     async (nivelCurrent = nivel) => {
@@ -115,13 +122,14 @@ export default function VBMapp({
         pacienteId: paciente.id,
         protocoloId: TIPO_PROTOCOLO.vbMapp,
         nivel: nivelCurrent,
+        cicloId,
       });
 
       setSalvo(JSON.parse(JSON.stringify(data.data || {})));
       setList(aplicarRascunho(data.data, nivelCurrent));
       setExiste(data.existeResposta);
     },
-    [nivel, paciente.id]
+    [nivel, paciente.id, cicloId]
   );
 
   // As atividades editadas no formulário do PEI já foram gravadas no
@@ -173,7 +181,7 @@ export default function VBMapp({
   // paciente/protocolo no Protocolo.tsx), que cuida do resto.
   const onSubmit = useCallback(async (navegar = true): Promise<boolean> => {
     setLoading(true);
-    const payload = { pacienteId: paciente.id, vbmapp: list };
+    const payload = { pacienteId: paciente.id, vbmapp: list, ...(cicloId ? { cicloId } : {}) };
 
     try {
       await create('protocolo/vbmapp', payload);
@@ -208,7 +216,7 @@ export default function VBMapp({
     } finally {
       setLoading(false);
     }
-  }, [list, paciente, renderToast]);
+  }, [list, paciente, cicloId, renderToast]);
 
   useEffect(() => {
     if (salvarRef) salvarRef.current = () => onSubmit(false);
@@ -396,7 +404,9 @@ export default function VBMapp({
             }
             vazio={soPendentes && visiveis.length === 0}
             acao={
-              validItensPermiteSubitens(itens) && pode(PERMISSAO.PROTOCOLO_VBMAPP_BOTAO_EDITAR_ATIVIDADES) ? (
+              !somenteLeitura &&
+              validItensPermiteSubitens(itens) &&
+              pode(PERMISSAO.PROTOCOLO_VBMAPP_BOTAO_EDITAR_ATIVIDADES) ? (
                 <div className="pt-2.5">
                   <BotaoEditar
                     texto="Editar atividades do programa"
@@ -410,7 +420,7 @@ export default function VBMapp({
               <ItemAvaliacao
                 key={item.id ?? metaIndex}
                 item={item}
-                bloqueado={!pode(PERMISSAO.PROTOCOLO_VBMAPP_CAMPO_RESPOSTA)}
+                bloqueado={somenteLeitura || !pode(PERMISSAO.PROTOCOLO_VBMAPP_CAMPO_RESPOSTA)}
                 onResponder={(valor) =>
                   onCheckboxChange(programa, metaIndex, undefined, valor)
                 }
@@ -423,7 +433,7 @@ export default function VBMapp({
         );
       })}
 
-      {pode(PERMISSAO.PROTOCOLO_VBMAPP_BOTAO_SALVAR) && (
+      {!somenteLeitura && pode(PERMISSAO.PROTOCOLO_VBMAPP_BOTAO_SALVAR) && (
         <BarraSalvar alteracoes={alteracoes} loading={loading} onSalvar={() => onSubmit()} />
       )}
 

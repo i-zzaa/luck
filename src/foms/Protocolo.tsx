@@ -11,6 +11,8 @@ import PEICADASTRO from './pei';
 import { Segmentado, SheetAlteracoes } from './protocolo/avaliacao';
 import { guardarPacienteAtual, lerPacienteAtual } from '../util/pacienteAtual';
 import { PERMISSAO } from '../constants/permissoes';
+import { AvisoCicloConcluido, FiltroCiclo, useCiclosAvaliacao } from '../components/filtroCiclo';
+import { useToast } from '../contexts/toast';
 
 const OBJ = { id: '', nome: '' };
 
@@ -70,6 +72,10 @@ export default function Protocolo() {
   const protocoloObj = watch('protocoloId');
   const pacienteObj = watch('pacienteId');
   const temPaciente = Boolean(pacienteObj?.id);
+
+  // Ciclo de avaliação do paciente: abre no aberto; concluído é só leitura.
+  const ciclos = useCiclosAvaliacao(pacienteObj?.id);
+  const { renderToast } = useToast();
 
   // Fora da edição de um programa, a escolha vale para as outras abas.
   useEffect(() => {
@@ -135,6 +141,32 @@ export default function Protocolo() {
 
   const codigo = protocoloObj?.codigo;
 
+  const trocarCiclo = (id: number) =>
+    confirmarTroca('trocar de ciclo', () => {
+      setPendentes(0);
+      ciclos.escolher(id);
+    });
+
+  // O ciclo novo começa com o que está salvo: resposta pendente ficaria
+  // para trás, no ciclo que vira só leitura.
+  const abrirNovoCiclo = async () => {
+    if (pendentes > 0) {
+      renderToast({
+        type: 'failure',
+        title: 'Respostas não salvas',
+        message: 'Salve ou descarte as respostas antes de abrir um novo ciclo.',
+        open: true,
+      });
+      return false;
+    }
+    return ciclos.abrirNovo();
+  };
+
+  // Só monta o protocolo depois de saber o ciclo — senão buscava duas
+  // vezes (sem ciclo e com ele).
+  const mostrarProtocolo = !edicao && temPaciente && !trocandoPaciente && ciclos.pronto;
+  const cicloId = ciclos.ciclo?.id ?? null;
+
   const seletorPaciente = pode(PERMISSAO.PROTOCOLO_FILTRO_SELECT_PACIENTE) && (
     <Input
       key="pacienteId"
@@ -198,6 +230,16 @@ export default function Protocolo() {
             )}
           </div>
 
+          {!edicao && pode(PERMISSAO.PROTOCOLO_FILTRO_SELECT_CICLO) && (
+            <FiltroCiclo
+              className="mr-1.5"
+              ciclos={ciclos}
+              podeNovo={pode(PERMISSAO.PROTOCOLO_CICLO_BOTAO_NOVO)}
+              onEscolher={trocarCiclo}
+              onAbrirNovo={abrirNovoCiclo}
+            />
+          )}
+
           {/* Um seletor só, no lugar do dropdown de Protocolo. Na edição
               o protocolo já vem definido (PEI.tsx/Portage/VBMapp). */}
           {!edicao && protocolos.length > 0 && (
@@ -234,24 +276,34 @@ export default function Protocolo() {
         </p>
       )}
 
-      {!edicao && temPaciente && !trocandoPaciente && codigo === 'portage' && (
+      {mostrarProtocolo && codigo && <AvisoCicloConcluido ciclos={ciclos} />}
+
+      {mostrarProtocolo && codigo === 'portage' && (
         <PORTAGECADASTRO
           paciente={pacienteObj}
+          ciclo={ciclos.ciclo}
           onAlteracoesChange={setPendentes}
           salvarRef={salvarRef}
         />
       )}
-      {!edicao && temPaciente && !trocandoPaciente && codigo === 'vbmapp' && (
+      {mostrarProtocolo && codigo === 'vbmapp' && (
         <VBMapp
           paciente={pacienteObj}
+          ciclo={ciclos.ciclo}
           onAlteracoesChange={setPendentes}
           salvarRef={salvarRef}
         />
       )}
-      {!edicao && temPaciente && !trocandoPaciente && codigo === 'pei' && (
-        <PEICADASTRO paciente={pacienteObj} />
+      {mostrarProtocolo && codigo === 'pei' && !ciclos.somenteLeitura && (
+        <PEICADASTRO paciente={pacienteObj} cicloId={cicloId} />
       )}
-      {edicao && <PEICADASTRO paciente={pacienteObj} param={state} />}
+      {mostrarProtocolo && codigo === 'pei' && ciclos.somenteLeitura && (
+        <p className="m-0 px-1 text-[14px] leading-[1.45] text-gray-800">
+          Num ciclo concluído não dá para cadastrar programas. Os programas do ciclo{' '}
+          {ciclos.ciclo?.numero} estão no PEI.
+        </p>
+      )}
+      {edicao && <PEICADASTRO paciente={pacienteObj} param={state} cicloId={cicloId} />}
 
       <SheetAlteracoes
         open={troca !== null}
