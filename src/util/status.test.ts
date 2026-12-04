@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classificarStatus, getStatusClass } from './status';
+import { classificarStatus, getStatusClass, seloDaSessao } from './status';
 
 describe('classificarStatus', () => {
   it('classifica pelo codigo estável do backend', () => {
@@ -29,5 +29,27 @@ describe('getStatusClass', () => {
     expect(atestado).toContain('bg-yellow-400');
     expect(atendido).toContain('bg-gray-300');
     expect(outro).toBe(atendido); // "outro" e "atendido" compartilham a mesma classe hoje
+  });
+});
+
+describe('seloDaSessao', () => {
+  it('sessão gravada de evento cancelado não vira "Atendida"', () => {
+    const selo = seloDaSessao({ codigo: 'cancelado_com_antecedencia', nome: 'Cancelado c/ Antecedência ' }, true);
+    expect(selo?.label).toBe('Cancelado c/ Antecedência');
+  });
+
+  it('falta e atestado prevalecem sobre a sessão gravada', () => {
+    expect(seloDaSessao({ codigo: 'falta', nome: 'Falta' }, true)?.label).toBe('Falta');
+    expect(seloDaSessao({ codigo: 'atestado', nome: 'Atestado' }, true)?.label).toBe('Atestado');
+  });
+
+  it('status atendido ou sessão gravada com status neutro é "Atendida"', () => {
+    expect(seloDaSessao({ codigo: 'atendido', nome: 'Atendido' }, false)?.label).toBe('Atendida');
+    expect(seloDaSessao({ codigo: 'agendado', nome: 'Agendado' }, true)?.label).toBe('Atendida');
+  });
+
+  it('sessão nova mostra o nome do status, ou nada', () => {
+    expect(seloDaSessao({ codigo: 'agendado', nome: 'Agendado' }, false)?.label).toBe('Agendado');
+    expect(seloDaSessao(undefined, false)).toBeNull();
   });
 });

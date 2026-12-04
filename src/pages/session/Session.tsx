@@ -15,6 +15,7 @@ import { Segmentado } from '../../foms/protocolo/avaliacao';
 import { colorsData, firtUpperCase } from '../../util/util';
 import { contarComTentativa } from './sessaoUi';
 import { resolveEspecialidadeCodigo } from '../../util/especialidade';
+import { seloDaSessao } from '../../util/status';
 import { AssinaturaECarimbo, JanelaDeAssinatura } from '../../components/assinatura';
 import { PERMISSAO } from '../../constants/permissoes';
 import { permissionAuth } from '../../contexts/permission';
@@ -103,11 +104,7 @@ export const Session = () => {
       : '';
     const codigo = resolveEspecialidadeCodigo(evento?.especialidade);
     const detalhes = [evento?.modalidadeExibicao, evento?.localExibicao].filter(Boolean).join(' · ');
-    const status = isEdit
-      ? { label: 'Atendida', className: 'bg-[#dcfce7] text-[#15803d]' }
-      : evento?.statusEventos?.nome
-        ? { label: evento.statusEventos.nome, className: 'bg-[#f4f4f5] text-[#3f3f46]' }
-        : null;
+    const status = seloDaSessao(evento?.statusEventos, isEdit);
 
     return (
       <section className="flex items-stretch bg-white border border-gray-200 rounded-[14px] overflow-hidden">
