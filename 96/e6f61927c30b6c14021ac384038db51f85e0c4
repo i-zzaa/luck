@@ -1,0 +1,19 @@
+REGRAS.md
+  s_b95afe1793033c::t_7fd96692336d7d 223-224,227-234
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "96e6f61927c30b6c14021ac384038db51f85e0c4",
+  "prompts": {},
+  "sessions": {
+    "s_b95afe1793033c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8dc6700f-90d5-44ed-b60c-6de758ab1a04",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "C1321644 Isa Andressa Novaes Menezes <c1321644@interno.bb.com.br>"
+    }
+  }
+}
