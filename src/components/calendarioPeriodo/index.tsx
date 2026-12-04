@@ -24,8 +24,10 @@ export function CalendarioPeriodo({
   fim: string;
   onChange: (inicio: string, fim: string) => void;
 }) {
+  // Sem data escolhida, abre no mês atual. moment(undefined, FORMATO) é
+  // data inválida (cabeçalho "Data Inválida" e mês sem dias).
   const [mes, setMes] = useState(() =>
-    moment(inicio || undefined, FORMATO).startOf('month')
+    (inicio ? moment(inicio, FORMATO) : moment()).startOf('month')
   );
 
   const escolher = (dia: string) => {
