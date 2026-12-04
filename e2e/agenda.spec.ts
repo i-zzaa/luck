@@ -2,7 +2,8 @@ import { test, expect, type Page } from './fixtures';
 
 // Agenda (pages/Schedule.tsx + pages/agenda/SessaoCard.tsx): card com
 // status em texto, horário livre leve, resumo numa linha — e a regra de
-// que sessão de dia passado NÃO mostra "Metas", mesmo com podeEditarMetas.
+// do "Metas": só em sessão de hoje ou futura que ainda vai acontecer
+// (some se atendida, passada, falta, atestado, cancelada, férias, feriado).
 
 // Datas locais (não toISOString, que é UTC) pra "ontem"/"hoje" baterem com
 // o fuso do navegador.
@@ -49,6 +50,16 @@ const AGENDA = {
         { id: 90, tipo: 'livre', start: '09:00', end: '09:50', title: 'Horário livre' },
         sessao(4, iso(0), '10:00', 'Laura Hoje Falta', {
           statusEventos: { codigo: 'falta', nome: 'Falta' },
+          podeEditarMetas: false,
+        }),
+        sessao(5, iso(0), '11:00', 'Bia Hoje Cancelada', {
+          statusEventos: { codigo: 'cancelado_clinica', nome: 'Cancelado Clínica' },
+          podeEditarMetas: false,
+        }),
+        // status com "atender" desligado no cadastro: o backend manda
+        // podeEditarMetas false, mas a sessão ainda vai acontecer
+        sessao(6, iso(0), '12:00', 'Caio Hoje Avisar', {
+          statusEventos: { codigo: 'avisar', nome: 'Avisar' },
           podeEditarMetas: false,
         }),
       ],
@@ -104,6 +115,9 @@ test.describe('Agenda', () => {
     await expect(metas).toBeVisible();
     await expect(metas).toHaveText(/Metas/);
     await expect(page.getByRole('button', { name: /Laura Hoje Falta.*Falta/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Metas da sessão de Laura Hoje Falta' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Metas da sessão de Bia Hoje Cancelada' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Metas da sessão de Caio Hoje Avisar' })).toBeVisible();
     await expect(page.getByText('Horário livre')).toBeVisible();
     await expect(page.getByText('Fono', { exact: true })).toBeVisible();
 

@@ -56,7 +56,7 @@ Regras por tela e funcionalidade. **[servidor]** marca as calculadas ou validada
 - Horários livres aparecem, mas não são clicáveis.
 - Status do card, por prioridade: Atendida > Falta/Atestado > Não atendida (dia passado sem atendimento) > status do evento.
 - **[servidor]** Abrir sessão: exige permissão, não ser horário livre, e o status permitir atendimento ou já estar atendida (abre só leitura). O cadastro do status define se permite.
-- Editar metas: exige permissão, dia não passado, sessão não atendida e status que permita atendimento.
+- Botão “Metas”: aparece para quem tem a permissão, em sessão de hoje ou futura. Some se a sessão já foi atendida ou é de dia passado, e com status de falta, atestado, cancelamento, férias do terapeuta ou feriado.
 - Evento de avaliação mostra o progresso em semanas. A cor segue a especialidade.
 
 ## 6. Metas da sessão

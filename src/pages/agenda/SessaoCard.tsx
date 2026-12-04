@@ -30,6 +30,19 @@ const NOME_CURTO: Record<CodigoEspecialidade, string> = {
 export const sessaoPassada = (item: any) =>
   moment().startOf('day').isAfter(moment(item?.date).startOf('day'));
 
+// Status em que não há sessão para planejar: atendida, falta, atestado,
+// qualquer cancelamento, férias do terapeuta e feriado.
+const SEM_METAS = ['atendido', 'falta', 'atestado', 'terapeuta_ferias', 'feriado'];
+
+// "Metas" aparece em sessão de hoje ou futura que ainda vai acontecer.
+// Não depende do campo "atender" do status (podeEditarMetas do backend).
+export const sessaoComMetas = (item: any) => {
+  if (!item || item.tipo === 'livre' || item.isAttended === true) return false;
+  if (sessaoPassada(item)) return false;
+  const codigo = String(item.statusEventos?.codigo || '').toLowerCase();
+  return !SEM_METAS.includes(codigo) && !codigo.startsWith('cancelado');
+};
+
 // Um status só, em texto + cor: atendida > falta/atestado (do backend) >
 // "Não atendida" (dia passado sem atendimento — derivado aqui, o backend
 // não manda campo de situação pra isso) > o status do evento.
@@ -78,15 +91,10 @@ export function SessaoCard({
 }) {
   // Decisões que vêm prontas do backend (item 7 do pedido-frontend-fase2):
   // - podeAbrirSessao: já embute "sessão atendida sempre abre em leitura";
-  // - podeEditarMetas: sessão ainda não atendida e com status que permite
-  //   atendimento.
   const { hasPermition: pode } = permissionAuth();
   const podeAbrir = item?.podeAbrirSessao === true && pode(PERMISSAO.AGENDA_EVENTO_ABRIR_SESSAO);
   const passada = sessaoPassada(item);
-  // Regra da Agenda: sessão de dia passado nunca mostra "Metas", mesmo
-  // que o backend mande podeEditarMetas (não atendida de ontem, p.ex.).
-  const mostrarMetas =
-    item?.podeEditarMetas === true && !passada && pode(PERMISSAO.AGENDA_EVENTO_BOTAO_METAS);
+  const mostrarMetas = sessaoComMetas(item) && pode(PERMISSAO.AGENDA_EVENTO_BOTAO_METAS);
 
   const codigo = resolveEspecialidadeCodigo(item?.especialidade);
   const corBarra = codigo ? colorsData[codigo] : '#d3d3d3';
