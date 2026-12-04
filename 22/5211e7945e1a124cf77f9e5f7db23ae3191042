@@ -1,0 +1,29 @@
+REGRAS.md
+  s_b95afe1793033c::t_569b7868114c16 28,178-179,193-232
+  s_ffc155e558776a::t_ea6d72cef1c532 1-27,29-106,119-121,123-145,147-155,157-177,180-192
+  s_b95afe1793033c::t_aa8b2dd3a18f37 107-118,122,146,156
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "225211e7945e1a124cf77f9e5f7db23ae3191042",
+  "prompts": {},
+  "sessions": {
+    "s_b95afe1793033c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8dc6700f-90d5-44ed-b60c-6de758ab1a04",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "C1321644 Isa Andressa Novaes Menezes <c1321644@interno.bb.com.br>"
+    },
+    "s_ffc155e558776a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "27ff7360-9da3-415a-b3c9-6cc25ba773fb",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "C1321644 Isa Andressa Novaes Menezes <c1321644@interno.bb.com.br>"
+    }
+  }
+}
