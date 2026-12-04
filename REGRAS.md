@@ -220,13 +220,15 @@ Cada usuário pertence a um grupo de permissão. O grupo é montado na Agenda, e
 
 ### Grupos da clínica
 
+- **[servidor]** Os grupos já vêm criados com estas permissões. Dá para ajustar cada um na tela de grupos. Se já existia um grupo com o mesmo nome, ele não foi alterado.
+
 | Grupo | Telas | Pacientes | Resumos |
 |---|---|---|---|
-| Terapeuta (TO, Fono, Psicopedagogia, Musicoterapia, Psicomotricidade, Fisioterapia) | Agenda e Resumos | Meus pacientes | Só as que atendeu |
-| Terapeuta AT | Agenda e Resumos | Meus pacientes | Só as que atendeu |
-| Terapeuta Coordenador (TO, Fono, Psicopedagogia) | Agenda e Resumos | Meus pacientes | + da especialidade |
-| Terapeuta Psicólogo Aplicador | Agenda, Sessão (com manutenção), Metas, PEI, Primeira Resposta, Resumos. Sem Protocolo | Meus pacientes | + dos meus pacientes |
-| Terapeuta Psicólogo Líder | O do Aplicador + Protocolo só com o Portage | Meus pacientes | + dos meus pacientes |
-| Terapeuta Psicólogo Supervisor | App inteiro, todos os protocolos e relatórios | Meus pacientes | + dos meus pacientes |
-| Terapeuta Psicólogo Coordenador | App inteiro, todos os protocolos e relatórios | + da especialidade | + da especialidade |
+| TERAPEUTA (TO, Fono, Psicopedagogia, Musicoterapia, Psicomotricidade, Fisioterapia) | Agenda e Resumos | Meus pacientes | Só as que atendeu |
+| TERAPEUTA AT | Agenda e Resumos | Meus pacientes | Só as que atendeu |
+| TERAPEUTA COORDENADOR (TO, Fono, Psicopedagogia) | Agenda e Resumos | Meus pacientes | + da especialidade |
+| TERAPEUTA PSICÓLOGO APLICADOR | Início, Agenda, Sessão (com manutenção), Metas, PEI sem o Relatório de Evolução, Primeira Resposta, Resumos. Sem Protocolo e sem abrir novo ciclo de avaliação | Meus pacientes | + dos meus pacientes |
+| TERAPEUTA PSICÓLOGO LÍDER | O do Aplicador + Protocolo só com o Portage, sem relatório | Meus pacientes | + dos meus pacientes |
+| TERAPEUTA PSICÓLOGO SUPERVISOR | App inteiro, todos os protocolos e relatórios | Meus pacientes | + dos meus pacientes |
+| TERAPEUTA PSICÓLOGO COORDENADOR | App inteiro, todos os protocolos e relatórios | + da especialidade | + da especialidade |
 | Terapeuta Administradora | Todas as permissões | Todos | Todas |
