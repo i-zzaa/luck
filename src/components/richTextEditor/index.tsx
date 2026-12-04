@@ -81,7 +81,7 @@ export function RichTextEditor({
     editorProps: {
       attributes: {
         class: clsx(
-          'font-inter text-md leading-6 focus:outline-none [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_s]:line-through [&_p]:mb-2',
+          'font-inter text-md leading-6 focus:outline-none break-words [overflow-wrap:anywhere] [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_s]:line-through [&_p]:mb-2',
           compact ? 'min-h-[90px]' : 'min-h-[220px]'
         ),
       },

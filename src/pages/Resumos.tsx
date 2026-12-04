@@ -250,7 +250,7 @@ const Resumos = () => {
                     <b>Hora final:</b> {sessao.horaFim || '—'}
                   </span>
                 </div>
-                <p className="m-0 whitespace-pre-line text-[14px] leading-5 text-black">
+                <p className="m-0 whitespace-pre-line break-words [overflow-wrap:anywhere] text-[14px] leading-5 text-black">
                   {htmlParaTexto(sessao.resumo)}
                 </p>
                 {/* O backend só manda sessões assinadas e carimbadas. */}
