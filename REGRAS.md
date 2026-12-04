@@ -1,43 +1,232 @@
-* Tela Login 
-  ** campo login
-    - o nome precisa ser nome.sobrenome
-    - aceita apenas letras
-  ** campo senha 
-    - minimo de 8 digitos 
-    - aceita apenas números
-  ** checkbox lembrar login
-    - salva seu logn e senha no localstorage da máquina. Se apagar o storage do navegador, os dados serão apagados
-  ** botão Entrar 
-    - valida se o login e senha estão corretos e efetua o login
-    - Senha/Login errado, deve exibir mensagem de erro e não alterar a tela
+# Regras de negócio do app Multialcance
 
-* Tela Home
-  ** texto com nome completo do usuário logado
-  ** login do usuário logado
-  ** campo alterar senha 
-    - altera a senha do usuário logado
+Regras por tela e funcionalidade. **[servidor]** marca as calculadas ou validadas no backend (heron-list-nest).
 
+## 1. Login e acesso
 
-* Tela PEI
+- Login e senha são obrigatórios. O login segue o formato nome.sobrenome: só letras, mínimo de 3 de cada lado. A tela não limita o tamanho da senha.
+- Credencial errada mostra “Login ou senha incorretos.”; sem resposta, “Sem conexão com o servidor.”. A tela não muda: o erro limpa só a senha e some ao digitar.
+- “Lembrar meu login” guarda só o login, na sessão do navegador. Desmarcar apaga.
+- Esqueceu a senha: a tela orienta a pedir à recepção.
+- **[servidor]** Só entra usuário ativo e com permissão para o dispositivo. O perfil Developer é exceção à permissão e recebe todas as permissões.
+- A sessão vale na aba e termina sozinha na expiração.
+- Sair pede confirmação e limpa os dados locais.
 
-* Tela Protocolo 
-  ** campo paciente 
-    - campo de selecao do paciente
-  ** campo protocolo
-    - campo de selecao do protocolo [Portage/PEI/VB Mapp]
+## 2. Troca obrigatória de senha
 
-    *** Portage 
-      **** botao de visualizao/exportar pdf com o relatório do portage realizado
-      **** exbibe lista com grupos de [Socializacao/Cognicacao], com categorias de faixa etárias [0-1/1-2/2-3/3-4/4-5/5-6], cada categoria tem um conjunto de atividades 
-      onde o usuario deverá clicar no checkbox [S(1)/AV(0.5)/N(0)] e marcar se o paciente executa ou não aquela atividades.
-      **** botao de salvar portage
-        - cada vez que salvar, o sistema salvará outro registro (não irá sobrescrever o atual), mas só carregará na lista o último salvo.
-        - os itens marcados como 'S', não serão apresentados na tela de Metas (Agenda > Botão Metas)
+- Quando exigida, bloqueia o app inteiro em uma janela que não fecha.
+- Nova senha e confirmação devem ser iguais. Depois da troca não é preciso novo login.
+- **[servidor]** A senha temporária é aleatória, com 10 caracteres não ambíguos.
+- **[servidor]** Enquanto a troca está pendente, as rotas protegidas por permissão recusam o acesso, inclusive para Developer.
 
-    *** PEI
-    *** VB Mapp
+## 3. Permissões e navegação
 
+- Há um código por tela, botão e campo. Sem ele, a tela ou o botão some e o campo fica bloqueado.
+- Rota sem permissão leva à primeira aba permitida. Sem nenhuma, aparece o aviso “Sem acesso às telas do app”.
+- Abas: Início, Protocolo, Agenda, PEI e Resumos. Aparecem só nas telas raiz; as internas têm “voltar”.
+- O último paciente escolhido vale para Protocolo, PEI, Primeira Resposta e Resumos, até sair.
+- **[servidor]** A lista de pacientes dessas telas segue o escopo do grupo de permissão (seção 16).
 
-* Tela Agenda
+## 4. Início
 
-* Tela Primeira Resposta
+- Saudação: bom dia antes das 12h, boa tarde antes das 18h, depois boa noite.
+
+### Pendências
+
+- **[servidor]** Sessões atendidas na semana (segunda a domingo) com resumo vazio ou sem registro. Só aparecem se houver e ficam no topo.
+
+### Próxima sessão
+
+- A primeira de hoje após o horário atual; se não houver, a primeira de outro dia até o fim da próxima semana. Horários livres não contam.
+- “Iniciar sessão” só se for hoje. “Abrir PEI” só se houver paciente.
+
+### Números da semana
+
+- **[servidor]** Sessões, presença (atendidas ÷ total) e horas somadas de todas as sessões agendadas. Só aparecem com ao menos uma sessão.
+
+### Aviso de notificações
+
+- Só aparece se o aparelho suporta, a permissão não foi decidida e o aviso não foi dispensado. A permissão só é pedida ao tocar em “Ativar”.
+
+## 5. Agenda
+
+- Mostra só a agenda da terapeuta logada, por Hoje, Semana, Mês ou Período.
+- **[servidor]** A semana vai de segunda a domingo; a faixa de dias na tela vai até sábado.
+- Período exige as duas datas, início menor ou igual ao fim, e só busca em “Aplicar”.
+- Horários livres aparecem, mas não são clicáveis.
+- Status do card, por prioridade: Atendida > Falta/Atestado > Não atendida (dia passado sem atendimento) > status do evento.
+- **[servidor]** Abrir sessão: exige permissão, não ser horário livre, e o status permitir atendimento ou já estar atendida (abre só leitura). O cadastro do status define se permite.
+- Editar metas: exige permissão, dia não passado, sessão não atendida e status que permita atendimento.
+- Evento de avaliação mostra o progresso em semanas. A cor segue a especialidade.
+
+## 6. Metas da sessão
+
+- Escolhe o que será trabalhado em Manual, Portage, VB-MAPP e Manutenção.
+- **[servidor]** Não oferece itens “Sim” no Portage e no VB-MAPP nem itens já em manutenção.
+- Galho parcialmente marcado não entra na contagem.
+- **[servidor]** Há um planejamento por agendamento; salvar de novo atualiza. Um planejamento novo herda a manutenção vigente do paciente.
+- Alterar metas dentro da sessão mantém as tentativas já marcadas.
+
+## 7. Sessão
+
+### Abertura
+
+- **[servidor]** Sem registro na ocorrência, abre nova; com registro, abre só leitura. Série recorrente é distinguida pela data.
+
+### Tentativas
+
+- 10 por item: C, DT, DP, DG ou DV.
+- Quatro C seguidos mostram “4 seguidas” (orienta interromper), sem bloquear.
+- O seletor de protocolo só aparece com mais de um com tarefas ou manutenção.
+
+### Manutenção
+
+- Resposta S ou N por meta ou por subitem, agrupada por programa.
+- **[servidor]** Um item vai para manutenção com 100% nas 3 últimas sessões do paciente. É preciso estar presente e a 100% nas três.
+- **[servidor]** Com todos os itens concluídos, a meta inteira sai das ativas; se parcial, saem só os concluídos. Itens novos somam aos que já estavam.
+
+### Resumo e assinatura
+
+- **[servidor]** Resumo obrigatório, mínimo de 200 caracteres de texto.
+- Assinatura obrigatória: ao menos 2 pontos e traço de pelo menos 5% da área. Reabrir a janela limpa.
+- O carimbo (nome, especialidade, registro) é fotografado ao assinar. Sem registro, mostra “Registro não cadastrado”.
+- Sessões antigas mostram “Sessão registrada antes da assinatura digital”.
+
+### Gravação
+
+- **[servidor]** Sem planejamento nem sessão salva, recusa. Item desconhecido ou ambíguo recusa tudo.
+- **[servidor]** Ao salvar, atualiza a manutenção e marca o evento como atendido; em série, só aquele dia. Falha ao marcar o status não desfaz a sessão.
+
+## 8. Protocolo de Avaliação
+
+- Escolhe paciente e protocolo (Portage, VB-MAPP, Manual), cada um com sua permissão.
+- Respostas: Sim = 1, Às vezes = 0,5, Não = 0. Tocar de novo desmarca. Subitens contam no progresso.
+- “Só não avaliados” mostra item ou subitem sem resposta.
+- Sair com alterações pede salvar, descartar ou cancelar.
+
+### Ciclo de avaliação
+
+- A reavaliação é a cada 6 meses. Cada ciclo é do paciente e vale para Portage, VB-MAPP, Manual e PEI.
+- O filtro de ciclo fica junto do paciente no Protocolo e no PEI (aba Programas). Cada tela abre sempre no ciclo aberto.
+- Só o ciclo aberto é editável. Ciclo concluído mostra as respostas da época, com aviso e atalho para o aberto, sem salvar, subitens, cadastrar, editar, excluir ou "Avaliar".
+- No aberto, o filtro mostra o prazo: "Reavaliação em N dias" a partir de 30 dias antes, ou "vencida".
+- “Abrir novo ciclo” pede confirmação e avisa que o atual deixa de ser editável. O novo começa com as respostas do anterior.
+- No Protocolo, com resposta não salva, trocar de ciclo pede salvar ou descartar; abrir novo ciclo pede para salvar ou descartar antes.
+- **[servidor]** Paciente sem ciclo ganha o ciclo 1, aberto, desde o registro de avaliação mais antigo dele.
+- **[servidor]** Abrir novo ciclo guarda a foto do Portage, VB-MAPP e Manual no ciclo que fecha. Se outra pessoa já abriu, recusa.
+- **[servidor]** Gravar com o id de um ciclo concluído é recusado. Sessão, planejamento e manutenção usam sempre o aberto.
+
+### Portage
+
+- Áreas Socialização e Cognição, faixas de 0–1 a 5–6 anos.
+- **[servidor]** No ciclo aberto, a primeira gravação cria a avaliação do ciclo e as seguintes a atualizam.
+- Subitens ficam em rascunho até salvar. Relatório só com avaliação salva.
+
+### VB-MAPP
+
+- Níveis 1 a 3. Subitens são salvos na hora. Relatório só com respostas.
+- **[servidor]** Cada gravação cria um registro e vale o mais recente.
+
+## 9. Cadastro e edição de programa
+
+- Obrigatórios: Procedimento de Ensino, Programa, SD, Resposta, SR+ e descrição da meta. Observação é opcional.
+- É preciso escolher o programa antes das metas. Itens vazios são descartados.
+- Adicionar, duplicar, excluir meta e editar descrição: só no Manual.
+- Excluir meta ou item pode ser desfeito por 5 segundos.
+- Editar mantém o status da meta. Duplicar copia textos, não status.
+- **[servidor]** No Manual, salvar unifica os registros do mesmo programa.
+- Manual volta ao PEI; Portage volta à avaliação para ser salvo lá; VB-MAPP grava na hora.
+
+## 10. PEI
+
+- Escolher paciente ou protocolo já busca. O padrão é Manual.
+- Portage e VB-MAPP listam só itens avaliados que não são “Sim”, com a última resposta, observação, procedimento, SD, Resposta e SR+.
+- **[servidor]** Manual: um card por programa; metas de mesmo texto são unidas.
+- “Novo programa” só no Manual; “Avaliar” só em Portage e VB-MAPP com itens.
+- Excluir programa apaga todas as metas e registros do ciclo aberto, com confirmação e sem volta. Ciclos concluídos não mudam.
+
+### Meta “Atingida”
+
+- **[servidor]** Todos os itens a 100% nas 3 últimas sessões com resposta. Sessão sem resposta não conta e subitem já “Sim” não é exigido.
+- Só exibição: não muda a avaliação. O status de manutenção prevalece.
+
+### Resultados
+
+- **[servidor]** Percentual do Portage: (Sim + metade de Às vezes) ÷ respondidos. Sem resposta, “Não se aplica”. Alto a partir de 80%, Médio a partir de 50%, abaixo Baixo.
+- **[servidor]** Comparativo do Portage: com ciclo concluído, o ciclo 1 contra o ciclo escolhido. Só com o ciclo 1, as 4 avaliações mais recentes: a mais antiga delas (chamada “Primeira”) e a atual.
+- **[servidor]** VB-MAPP: grade de 10 espaços por programa: cheio a partir de 90%, metade a partir de 40%, senão vazio.
+
+## 11. Relatório de Evolução
+
+- Depende só do paciente. Ordem fixa: Portage, VB-MAPP, Manual, Conduta sugerida (opcional).
+- Conduta preenchida é salva; vazia não apaga a anterior.
+- Sem dados e sem conduta, mostra “Sem dados”.
+- O gráfico do Portage exige 2 ou mais avaliações.
+- **[servidor]** O número do relatório é o total de sessões do paciente.
+
+## 12. Primeira Resposta
+
+- **[servidor]** Considera as 3 últimas sessões do paciente.
+- Verde: acerto na primeira tentativa; vermelho: não. O número é o percentual de C entre as respondidas; “—” sem sessão.
+- “Atingido”: 100% nas 3 sessões.
+- Faixa do programa pela média: Alto (80% ou mais), Médio (50% ou mais), Baixo ou “Sem dados”.
+
+## 13. Resumos
+
+- Por mês, até o atual. Sem paciente, mostra todos, em ordem alfabética e uma folha por paciente.
+- **[servidor]** Só sessões assinadas e carimbadas.
+- **[servidor]** Cada pessoa vê as sessões que atendeu, mais o que o grupo libera: as dos meus pacientes, as da especialidade ou todas (seção 16). O filtro por terapeuta vale só dentro disso.
+- A lista de pacientes segue o mesmo escopo.
+- Exporta um paciente ou todos (quando há mais de um).
+
+## 14. PDFs gerados
+
+- Todas as páginas têm cabeçalho da clínica e rodapé com endereço e número da página.
+- Portage, VB-MAPP e Evolução levam nota de confidencialidade.
+- Nome do arquivo: Paciente - TIPO - data. Abrem em nova aba.
+
+## 15. Notificações
+
+- **[servidor]** Avisa a terapeuta sobre cancelamento e paciente aguardando na recepção. Falta e atestado não avisam.
+- **[servidor]** Não avisa se foi a própria terapeuta que alterou nem repete na mesma categoria. Vale 1 hora, e o aviso novo substitui o anterior.
+- Tocar no aviso abre a Agenda. O convite para ativar aparece no Início.
+
+## 16. Permissões
+
+Cada usuário pertence a um grupo de permissão. O grupo é montado na Agenda, em Cadastros › Grupos de permissão, e vale para a Agenda, o Financeiro e o app.
+
+### Como funcionam
+
+- Cada código libera uma tela, um botão, um campo ou uma opção. Sem o código, a tela ou o botão some e o campo fica bloqueado.
+- Na tela do grupo, as colunas Permissões e Selecionados têm filtro por sistema: ABA (códigos `APP_`), Agenda e Financeiro (códigos `FINANCEIRO_`). Mover todas leva só as que estão no filtro.
+- Telas e botões do app mudam no próximo login. Pacientes e resumos mudam na hora.
+- **[servidor]** As gravações do app conferem o código do botão também no servidor.
+- **[servidor]** O perfil Developer tem todas as permissões. No app, quais pacientes e resumos aparecem vem do grupo, não do perfil.
+
+### Tipos de código
+
+- `APP_<TELA>`: abre a tela do app. Ex.: `APP_PROTOCOLO`, `APP_PEI`, `APP_RESUMOS`.
+- `APP_<TELA>_…`: botão, campo ou opção dentro da tela. Ex.: `APP_PROTOCOLO_FILTRO_SELECT_PORTAGE` libera só o Portage no Protocolo; `APP_SESSAO_CAMPO_MANUTENCAO`, o S/N da manutenção.
+- Sem `APP_`: telas e ações da Agenda (`AGENDA_`, `CADASTRO_`, `DASHBOARD_`…) e do Financeiro (`FINANCEIRO_`).
+
+### Pacientes e resumos
+
+- “Meus pacientes” são os que têm atendimento na agenda do usuário.
+- Lista de pacientes do app (Protocolo, PEI, Primeira Resposta, Resumos): os meus pacientes. `APP_PACIENTES_ESPECIALIDADE` soma os atendidos pelos terapeutas da especialidade; `APP_PACIENTES_TODOS` libera todos.
+- Resumos: sempre as sessões que o usuário atendeu. `APP_RESUMOS_ESCOPO_MEUS_PACIENTES` soma as de qualquer terapeuta com os meus pacientes; `APP_RESUMOS_ESCOPO_ESPECIALIDADE`, as dos terapeutas da especialidade; `APP_RESUMOS_ESCOPO_TODOS`, todas. A lista de pacientes dos Resumos acompanha.
+- Especialidade: cada uma tem o código `APP_ESPECIALIDADE_<código>`. O grupo marca quantas quiser, por exemplo Fono e Psicopedagogia. Sem nenhuma marcada, vale a especialidade do cadastro de terapeuta da pessoa: um único grupo serve para as coordenadoras de todas as especialidades.
+- **[servidor]** O recorte é feito no servidor. Especialidade nova ganha o código no cadastro, e renomear atualiza a descrição.
+- **[servidor]** Na implantação, os grupos que já existiam mantiveram o que viam: todos ganharam `APP_PACIENTES_TODOS`, e os sem usuário de perfil Terapeuta ganharam `APP_RESUMOS_ESCOPO_TODOS`. Grupo novo começa só com os meus pacientes e as próprias sessões.
+
+### Grupos da clínica
+
+| Grupo | Telas | Pacientes | Resumos |
+|---|---|---|---|
+| Terapeuta (TO, Fono, Psicopedagogia, Musicoterapia, Psicomotricidade, Fisioterapia) | Agenda e Resumos | Meus pacientes | Só as que atendeu |
+| Terapeuta AT | Agenda e Resumos | Meus pacientes | Só as que atendeu |
+| Terapeuta Coordenador (TO, Fono, Psicopedagogia) | Agenda e Resumos | Meus pacientes | + da especialidade |
+| Terapeuta Psicólogo Aplicador | Agenda, Sessão (com manutenção), Metas, PEI, Primeira Resposta, Resumos. Sem Protocolo | Meus pacientes | + dos meus pacientes |
+| Terapeuta Psicólogo Líder | O do Aplicador + Protocolo só com o Portage | Meus pacientes | + dos meus pacientes |
+| Terapeuta Psicólogo Supervisor | App inteiro, todos os protocolos e relatórios | Meus pacientes | + dos meus pacientes |
+| Terapeuta Psicólogo Coordenador | App inteiro, todos os protocolos e relatórios | + da especialidade | + da especialidade |
+| Terapeuta Administradora | Todas as permissões | Todos | Todas |
