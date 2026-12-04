@@ -1,0 +1,21 @@
+src/components/calendarioPeriodo/index.tsx
+  s_b95afe1793033c::t_a575548fc81753 27-28,30
+src/components/calendarioPeriodo/index.test.tsx
+  s_b95afe1793033c::t_64b17dff68902d 1-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "38b49afefc8e76a61b6d5673730d71a10fb31ec8",
+  "prompts": {},
+  "sessions": {
+    "s_b95afe1793033c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8dc6700f-90d5-44ed-b60c-6de758ab1a04",
+        "model": "unknown"
+      },
+      "human_author": "C1321644 Isa Andressa Novaes Menezes <c1321644@interno.bb.com.br>"
+    }
+  }
+}
