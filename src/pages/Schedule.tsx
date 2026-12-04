@@ -15,6 +15,7 @@ import { Segmentado } from '../foms/protocolo/avaliacao';
 import { HorarioLivre, SessaoCard } from './agenda/SessaoCard';
 import { PERMISSAO } from '../constants/permissoes';
 import { permissionAuth } from '../contexts/permission';
+import { CalendarioPeriodo } from '../components/calendarioPeriodo';
 
 type ViewMode = 'dia' | 'semana' | 'mes' | 'periodo';
 
@@ -52,6 +53,13 @@ export const Schedule = () => {
   const [customEnd, setCustomEnd] = useState('');
 
   const { user } = useAuth();
+
+  // Com APP_AGENDA_ESCOPO_TODOS a agenda abre com as sessões de todos os
+  // terapeutas e o filtro "Meus atendimentos" recorta só as do usuário.
+  // Sem ela, é sempre a agenda do próprio usuário (o servidor garante).
+  const [meusAtendimentos, setMeusAtendimentos] = useState(false);
+  const verTodos = pode(PERMISSAO.AGENDA_ESCOPO_TODOS) && !meusAtendimentos;
+  const filtroTerapeuta = verTodos ? '' : `&terapeutaId=${user.id}`;
 
   // async function handleSubmitCheckEvent(item: any) {
   //   try {
@@ -111,11 +119,11 @@ export const Schedule = () => {
     if (mode === 'periodo') {
       if (!customStart || !customEnd) return; // ainda não aplicou nada no sheet
       return getDayTerapeuta(
-        `/evento/filtro/${customStart}/${customEnd}?terapeutaId=${user.id}&agrupado=true`
+        `/evento/filtro/${customStart}/${customEnd}?agrupado=true${filtroTerapeuta}`
       );
     }
     return getDayTerapeuta(
-      `/evento/filtro?modo=${mode}&data=${formatdateeua(date)}&terapeutaId=${user.id}&agrupado=true`
+      `/evento/filtro?modo=${mode}&data=${formatdateeua(date)}&agrupado=true${filtroTerapeuta}`
     );
   };
 
@@ -124,11 +132,17 @@ export const Schedule = () => {
   // Se customStart/customEnd entrassem nessas deps, cada letra digitada
   // nos campos de data já disparava uma busca sozinha, antes mesmo do
   // clique em Aplicar.
+  // Trocar "Meus atendimentos" rebusca também o período já aplicado.
   useEffect(() => {
     if (viewMode === 'periodo') return;
     buscarPeriodo(viewMode, selectedDate);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [viewMode, selectedDate]);
+  }, [viewMode, selectedDate, verTodos]);
+
+  useEffect(() => {
+    if (viewMode === 'periodo') buscarPeriodo('periodo', selectedDate);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [verTodos]);
 
   const handleAplicarPeriodo = () => {
     if (!customStart || !customEnd) return;
@@ -151,6 +165,7 @@ export const Schedule = () => {
       <SessaoCard
         key={item.id}
         item={item}
+        mostrarTerapeuta={verTodos}
         onAbrir={() => abrirSessao(item)}
         onMetas={() => navigate(`/${CONSTANTES_ROUTERS.METAS}`, { state: item })}
       />
@@ -321,6 +336,24 @@ export const Schedule = () => {
     </div>
   );
 
+  const renderMeusAtendimentos = pode(PERMISSAO.AGENDA_ESCOPO_TODOS) && (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={meusAtendimentos}
+      onClick={() => setMeusAtendimentos((v) => !v)}
+      className={clsx(
+        'self-start h-9 flex items-center gap-1.5 px-3 rounded-full border text-[13px] font-bold duration-200',
+        meusAtendimentos
+          ? 'bg-primary border-primary text-white'
+          : 'bg-white border-gray-300 text-[#3f3f46]'
+      )}
+    >
+      <i aria-hidden className={clsx('pi text-[12px]', meusAtendimentos ? 'pi-check' : 'pi-user')} />
+      Meus atendimentos
+    </button>
+  );
+
   const renderPeriodoSheet = (
     <BottomSheet
       open={sheetOpen}
@@ -328,38 +361,18 @@ export const Schedule = () => {
       titulo="Filtrar por período"
     >
       <div>
-        <div className="grid grid-cols-2 gap-3">
-          {pode(PERMISSAO.AGENDA_FILTRO_DATA_INICIAL) && (
-            <div className="grid gap-1">
-              <label className="text-xs font-inter text-gray-400">
-                Data inicial
-              </label>
-              <input
-                type="date"
-                value={customStart}
-                max={customEnd || undefined}
-                onChange={(e) => setCustomStart(e.target.value)}
-                className="border border-gray-300 rounded-lg px-3 py-2 font-inter text-sm text-gray-800"
-              />
-            </div>
-          )}
-          {pode(PERMISSAO.AGENDA_FILTRO_DATA_FINAL) && (
-            <div className="grid gap-1">
-              <label className="text-xs font-inter text-gray-400">
-                Data final
-              </label>
-              <input
-                type="date"
-                value={customEnd}
-                min={customStart || undefined}
-                onChange={(e) => setCustomEnd(e.target.value)}
-                className="border border-gray-300 rounded-lg px-3 py-2 font-inter text-sm text-gray-800"
-              />
-            </div>
-          )}
-        </div>
+        {(pode(PERMISSAO.AGENDA_FILTRO_DATA_INICIAL) || pode(PERMISSAO.AGENDA_FILTRO_DATA_FINAL)) && (
+          <CalendarioPeriodo
+            inicio={customStart}
+            fim={customEnd}
+            onChange={(inicio, fim) => {
+              setCustomStart(inicio);
+              setCustomEnd(fim);
+            }}
+          />
+        )}
 
-        <div className="mt-6">
+        <div className="mt-4">
           {pode(PERMISSAO.AGENDA_FILTRO_BOTAO_APLICAR) && (
             <ButtonHeron
               text="Aplicar"
@@ -379,6 +392,7 @@ export const Schedule = () => {
   return (
     <div className="mt-2 flex flex-col gap-3">
       {renderTabs}
+      {renderMeusAtendimentos}
       {viewMode !== 'periodo' && pode(PERMISSAO.AGENDA_FILTRO_DIA_SEMANA) && renderDiaStrip}
       {renderResumo}
       {renderPeriodoSheet}

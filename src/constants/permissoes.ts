@@ -38,6 +38,9 @@ export const PERMISSAO = {
   AGENDA_FILTRO_BOTAO_APLICAR: 'APP_AGENDA_FILTRO_BOTAO_APLICAR',
   AGENDA_EVENTO_ABRIR_SESSAO: 'APP_AGENDA_EVENTO_ABRIR_SESSAO',
   AGENDA_EVENTO_BOTAO_METAS: 'APP_AGENDA_EVENTO_BOTAO_METAS',
+  // Escopo: agenda de todos os terapeutas + filtro "Meus atendimentos"
+  // (aplicado no servidor, heron-list-nest agenda.controller).
+  AGENDA_ESCOPO_TODOS: 'APP_AGENDA_ESCOPO_TODOS',
 
   // Sessão
   SESSAO_BOTAO_ADICIONAR_METAS: 'APP_SESSAO_BOTAO_ADICIONAR_METAS',
@@ -178,6 +181,7 @@ export const DESCRICAO_PERMISSAO: Partial<Record<CodigoPermissao, string>> = {
   APP_AGENDA_FILTRO_BOTAO_APLICAR: 'App Agenda: botão aplicar período',
   APP_AGENDA_EVENTO_ABRIR_SESSAO: 'App Agenda: card do evento que abre a sessão',
   APP_AGENDA_EVENTO_BOTAO_METAS: 'App Agenda: botão metas do evento',
+  APP_AGENDA_ESCOPO_TODOS: 'App Agenda: ver a agenda de todos os terapeutas (filtro Meus atendimentos)',
 
   APP_SESSAO_BOTAO_ADICIONAR_METAS: 'App Sessão: botão metas da sessão',
   APP_SESSAO_METAS_CAMPO_ARVORE: 'App Sessão: campo de seleção de metas',

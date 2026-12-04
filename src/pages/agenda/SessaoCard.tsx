@@ -68,8 +68,11 @@ export function SessaoCard({
   item,
   onAbrir,
   onMetas,
+  mostrarTerapeuta = false,
 }: {
   item: any;
+  // Agenda de todos os terapeutas: diz de quem é a sessão.
+  mostrarTerapeuta?: boolean;
   onAbrir: () => void;
   onMetas: () => void;
 }) {
@@ -117,6 +120,12 @@ export function SessaoCard({
         </span>
         <span className="flex-1 min-w-0 flex flex-col gap-1">
           <span className="text-[15px] font-bold text-[#27272a] truncate">{item?.title}</span>
+          {mostrarTerapeuta && item?.terapeuta?.usuario?.nome && (
+            <span className="text-[12px] text-gray-800 truncate">
+              <i aria-hidden className="pi pi-user text-[10px] mr-1" />
+              {item.terapeuta.usuario.nome}
+            </span>
+          )}
           <span className="text-[12px] text-gray-800">
             {especialidade && (
               <span className="font-bold" style={{ color: corTexto }}>
