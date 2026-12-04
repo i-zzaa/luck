@@ -1,0 +1,26 @@
+src/pages/session/Session.tsx
+  s_75a0ffce196d1d::t_6d26b4268b13d0 107
+  s_75a0ffce196d1d::t_56c6857da9c130 18
+src/util/status.ts
+  s_75a0ffce196d1d::t_8de817250ac8d1 33-66
+src/util/status.test.ts
+  s_75a0ffce196d1d::t_d782d3b989d137 37
+  s_75a0ffce196d1d::t_8de817250ac8d1 2,34-36,38-54
+  s_75a0ffce196d1d::t_767a8b28da1b22 55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "3d0435666cb8a2feec9b904b0365b47537a07787",
+  "prompts": {},
+  "sessions": {
+    "s_75a0ffce196d1d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "79b7177b-21ef-4f4a-b9bd-1949578a5347",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "C1321644 Isa Andressa Novaes Menezes <c1321644@interno.bb.com.br>"
+    }
+  }
+}
