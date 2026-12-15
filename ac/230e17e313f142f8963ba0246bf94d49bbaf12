@@ -1,0 +1,24 @@
+e2e/pei.spec.ts
+  s_a8c688b1d7ed5b::t_0d7c6aa1bd5eed 273
+  s_a8c688b1d7ed5b::t_a35fad4859fd8c 238-239
+REGRAS.md
+  s_a8c688b1d7ed5b::t_a35fad4859fd8c 169
+src/pages/PEI.tsx
+  s_a8c688b1d7ed5b::t_a35fad4859fd8c 455-456,458
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "ac230e17e313f142f8963ba0246bf94d49bbaf12",
+  "prompts": {},
+  "sessions": {
+    "s_a8c688b1d7ed5b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "66416ba3-f7d4-4476-9056-df661b75258a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "C1321644 Isa Andressa Novaes Menezes <c1321644@interno.bb.com.br>"
+    }
+  }
+}
