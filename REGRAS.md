@@ -25,6 +25,7 @@ Regras por tela e funcionalidade. **[servidor]** marca as calculadas ou validada
 - Rota sem permissão leva à primeira aba permitida. Sem nenhuma, aparece o aviso “Sem acesso às telas do app”.
 - Abas: Início, Protocolo, Agenda, PEI e Resumos. Aparecem só nas telas raiz; as internas têm “voltar”.
 - No computador (tela a partir de 1024 px), um menu lateral substitui a barra do topo e as abas: só ícones, abre ao passar o mouse. Tem as mesmas telas permitidas e o Sair, com confirmação.
+- As janelas que sobem da base no celular (seletores, filtros, confirmações, metas) abrem no meio da tela no computador.
 - O último paciente escolhido vale para Protocolo, PEI, Primeira Resposta e Resumos, até sair.
 - **[servidor]** A lista de pacientes dessas telas segue o escopo do grupo de permissão (seção 16).
 

@@ -60,7 +60,8 @@
   overflow: hidden;
 }
 
-/* Tablet/desktop: sheet centralizado em vez da largura inteira. */
+/* Tablet: sheet centralizado em vez da largura inteira (no desktop vira
+   modal, no fim do arquivo). */
 @media (min-width: 768px) {
   .p-sidebar.seletor-sheet {
     width: 36rem;
@@ -332,4 +333,53 @@
 .bottom-sheet-corpo.bottom-sheet-corpo-cheia {
   overflow: hidden;
   gap: 0;
+}
+
+/* ---------- Desktop: modal ----------
+   Todo bottom sheet do celular vira janela no meio da tela no mesmo corte
+   do menu lateral (useIsDesktop). Fica no fim do arquivo e com
+   .p-sidebar-bottom na frente para vencer as regras acima e as de posição
+   e animação do PrimeReact. */
+@media (min-width: 1024px) {
+  .p-sidebar-bottom .p-sidebar.seletor-sheet {
+    align-self: center;
+    /* repete aqui: o width: 100% do PrimeReact vence o 36rem do tablet */
+    width: 36rem;
+    border-radius: 1.25rem;
+  }
+
+  /* Lista longa: altura fixa (a busca não pula), sem ocupar o monitor todo. */
+  .p-sidebar-bottom .p-sidebar.seletor-sheet.seletor-sheet-cheia {
+    height: min(85vh, 42rem);
+  }
+
+  /* A alça é de arrastar: não faz sentido em janela. */
+  .seletor-sheet .seletor-alca {
+    display: none;
+  }
+
+  .seletor-sheet .seletor-topo {
+    padding-top: 1.25rem;
+  }
+
+  .seletor-sheet .seletor-opcao:hover:not(.marcada) {
+    background: #f4f4f5;
+  }
+
+  /* Surge no lugar, em vez de subir da base. */
+  .p-sidebar-bottom .p-sidebar.seletor-sheet.p-sidebar-enter,
+  .p-sidebar-bottom .p-sidebar.seletor-sheet.p-sidebar-exit-active {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+
+  .p-sidebar-bottom .p-sidebar.seletor-sheet.p-sidebar-enter-active {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .p-sidebar-bottom .p-sidebar.seletor-sheet.p-sidebar-enter-active,
+  .p-sidebar-bottom .p-sidebar.seletor-sheet.p-sidebar-exit-active {
+    transition: opacity 0.2s, transform 0.2s;
+  }
 }

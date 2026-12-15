@@ -1,5 +1,6 @@
 import clsx from 'clsx';
 import { useCallback, useEffect, useRef } from 'react';
+import { useIsDesktop } from '../Nav/useIsDesktop';
 import {
   deveGuardarPonto,
   pontoNoQuadro,
@@ -33,6 +34,7 @@ const ALTURA_DA_LINHA = 0.78;
  * picotado.
  */
 export function QuadroDeAssinatura({ traco, onChange, desabilitado, convite, className }: Props) {
+  const isDesktop = useIsDesktop();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const tracoRef = useRef<TracoAssinatura>(traco);
   const desenhandoRef = useRef(false);
@@ -164,7 +166,7 @@ export function QuadroDeAssinatura({ traco, onChange, desabilitado, convite, cla
       />
       {vazio && (
         <span className="pointer-events-none absolute inset-x-0 bottom-[18px] text-center text-[13px] text-gray-800">
-          {convite ?? 'Assine aqui com o dedo'}
+          {convite ?? (isDesktop ? 'Assine aqui com o mouse' : 'Assine aqui com o dedo')}
         </span>
       )}
     </div>

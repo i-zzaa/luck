@@ -283,3 +283,53 @@ test.describe('Desktop: telas em colunas', () => {
     await page.getByRole('button', { name: 'Voltar' }).click();
   });
 });
+
+test.describe('Desktop: bottom sheet vira modal', () => {
+  const centralizado = async (page: Page) => {
+    const sheet = page.locator('.p-sidebar.seletor-sheet.p-sidebar-enter-done');
+    await expect(sheet).toBeVisible();
+    const caixa = (await sheet.boundingBox())!;
+    expect(caixa.width).toBe(576);
+    expect(Math.abs(caixa.x + caixa.width / 2 - 720)).toBeLessThan(2);
+    expect(Math.abs(caixa.y + caixa.height / 2 - 450)).toBeLessThan(2);
+    await expect(sheet.locator('.seletor-alca')).toBeHidden();
+    return sheet;
+  };
+
+  test('filtro de período da Agenda; Esc fecha', async ({ page }) => {
+    await abrir(page, '/agenda');
+    await page.getByRole('radio', { name: 'Período' }).click();
+    const sheet = await centralizado(page);
+    await page.keyboard.press('Escape');
+    await expect(sheet).toHaveCount(0);
+  });
+
+  test('seletor de paciente', async ({ page }) => {
+    await abrir(page, '/pei');
+    await page.locator('.p-dropdown').first().click();
+    await centralizado(page);
+    await page.getByRole('option', { name: 'Davi Lacerda', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Trocar' })).toBeVisible();
+  });
+
+  test('assinatura: desenha com o mouse', async ({ page }) => {
+    await abrir(page, '/session/4?data=2026-12-15');
+    await page.locator('.ProseMirror').fill('Sessão tranquila, com boa evolução do paciente.');
+    await page.getByRole('heading', { name: 'Sessão' }).click();
+    await page.getByRole('button', { name: /Assinar e finalizar/ }).click();
+    const sheet = await centralizado(page);
+    await expect(sheet.getByText('Assine aqui com o mouse')).toBeVisible();
+    const quadro = (await page.getByTestId('quadro-assinatura').boundingBox())!;
+    await page.mouse.move(quadro.x + 60, quadro.y + 40);
+    await page.mouse.down();
+    await page.mouse.move(quadro.x + 300, quadro.y + 90, { steps: 8 });
+    await page.mouse.up();
+    await expect(sheet.getByText('Assine aqui com o mouse')).toHaveCount(0);
+  });
+
+  test('metas dentro da sessão', async ({ page }) => {
+    await abrir(page, '/session/4?data=2026-12-15');
+    await page.getByRole('button', { name: 'Metas' }).click();
+    await centralizado(page);
+  });
+});

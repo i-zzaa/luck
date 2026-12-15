@@ -10,6 +10,7 @@ import '../seletorBottomSheet/styles.css';
 // animação, fundo escurecido, alça, título em roxo com a linha de apoio,
 // X em círculo e largura centralizada no tablet. Usado nas confirmações
 // e ações (Protocolo, PEI), filtro da Agenda e seleção de metas.
+// No desktop (a partir de 1024px) vira modal centralizado, só por CSS.
 //
 // `altura`:
 // - "conteudo" (padrão): o sheet tem a altura do que está dentro, até
