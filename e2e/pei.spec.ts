@@ -235,6 +235,8 @@ test.describe('PEI', () => {
     await page.getByRole('radiogroup', { name: 'Protocolo' }).getByRole('radio', { name: 'Portage' }).click();
 
     await expect(page.getByText('Resultado do Portage')).toBeVisible();
+    // o relatório é um só por paciente: fica só no Manual
+    await expect(page.getByRole('button', { name: /Relatório de Evolução/ })).toHaveCount(0);
     await expect(page.getByText('Primeira avaliação (01/08) × atual (20/09)')).toBeVisible();
     await expect(page.getByText('Socialização · 0 a 1 ano')).toBeVisible();
     await expect(page.getByText('50% → 88%')).toBeVisible();
@@ -268,6 +270,7 @@ test.describe('PEI', () => {
     await page.getByRole('radiogroup', { name: 'Protocolo' }).getByRole('radio', { name: 'VB-MAPP' }).click();
 
     await expect(page.getByText('EM AQUISIÇÃO · 2')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Relatório de Evolução/ })).toHaveCount(0);
     await expect(page.getByTestId('subitem-pendente')).toHaveText([
       'BolaÀs vezes',
       'CopoNão avaliado',

@@ -452,9 +452,10 @@ const PEI = () => {
 
   // Uma linha que abre o sheet com a conduta + "Gerar PDF" — antes era um
   // bloco com editor de texto grande que dominava a tela antes de
-  // qualquer programa aparecer.
+  // qualquer programa aparecer. Só no Manual: o relatório é um só por
+  // paciente, e repetir a linha no Portage/VB-MAPP parecia um por protocolo.
   const renderLinhaRelatorio = () =>
-    hasPermition(PERMISSAO.PEI_RELATORIO_EVOLUCAO) && pacienteSelecionado?.id && !trocandoPaciente && (
+    protocoloForm?.codigo === 'pei' && hasPermition(PERMISSAO.PEI_RELATORIO_EVOLUCAO) && pacienteSelecionado?.id && !trocandoPaciente && (
       <button
         type="button"
         onClick={() => setRelatorioAberto(true)}

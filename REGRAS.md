@@ -166,6 +166,7 @@ Regras por tela e funcionalidade. **[servidor]** marca as calculadas ou validada
 
 ## 11. Relatório de Evolução
 
+- Aberto só na aba Manual do PEI (não aparece em Portage nem VB-MAPP): é um relatório só por paciente, preenchido uma vez.
 - Depende só do paciente. Ordem fixa: Portage, VB-MAPP, Manual, Conduta sugerida (opcional).
 - Conduta preenchida é salva; vazia não apaga a anterior.
 - Sem dados e sem conduta, mostra “Sem dados”.
