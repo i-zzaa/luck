@@ -149,7 +149,7 @@ Regras por tela e funcionalidade. **[servidor]** marca as calculadas ou validada
 ## 10. PEI
 
 - Escolher paciente ou protocolo já busca. O padrão é Manual.
-- Portage e VB-MAPP listam só itens avaliados que não são “Sim”, com a última resposta, observação, procedimento, SD, Resposta e SR+.
+- Portage e VB-MAPP listam só metas e subitens avaliados que não são “Sim”, com observação, procedimento, SD, Resposta e SR+. A resposta da avaliação (“Não”, “Às vezes”) não aparece e o que não foi avaliado fica de fora.
 - **[servidor]** Manual: um card por programa; metas de mesmo texto são unidas.
 - “Novo programa” só no Manual; “Avaliar” só em Portage e VB-MAPP com itens.
 - Excluir programa apaga todas as metas e registros do ciclo aberto, com confirmação e sem volta. Ciclos concluídos não mudam.
@@ -163,12 +163,16 @@ Regras por tela e funcionalidade. **[servidor]** marca as calculadas ou validada
 
 - **[servidor]** Percentual do Portage: (Sim + metade de Às vezes) ÷ respondidos. Sem resposta, “Não se aplica”. Alto a partir de 80%, Médio a partir de 50%, abaixo Baixo.
 - **[servidor]** Comparativo do Portage: com ciclo concluído, o ciclo 1 contra o ciclo escolhido. Só com o ciclo 1, as 4 avaliações mais recentes: a mais antiga delas (chamada “Primeira”) e a atual.
-- **[servidor]** VB-MAPP: grade de 10 espaços por programa: cheio a partir de 90%, metade a partir de 40%, senão vazio.
+- VB-MAPP: grade de 5 marcos por programa em cada nível, cada um dividido em duas metades. O marco 1 fica embaixo e os níveis descem 3, 2, 1, como na folha do protocolo. Meta parcial pinta só a metade de baixo. O gráfico aparece só nos relatórios, não no PEI.
+- **[servidor]** Programas do VB-MAPP na ordem da folha (Mando, Tato, Ouvinte, MTS, Brincar, Social...), no PEI e no gráfico.
+- **[servidor]** VB-MAPP: marco cheio a partir de 90%, metade a partir de 40%, senão vazio.
 
 ## 11. Relatório de Evolução
 
 - Aberto só na aba Manual do PEI (não aparece em Portage nem VB-MAPP): é um relatório só por paciente, preenchido uma vez.
-- Depende só do paciente. Ordem fixa: Portage, VB-MAPP, Manual, Conduta sugerida (opcional).
+- Depende só do paciente. Ordem fixa: resultado do Portage, gráfico do VB-MAPP, metas (Portage, VB-MAPP, Manual), Conduta sugerida (opcional).
+- **[servidor]** As metas são as mesmas do PEI. No primeiro ciclo saem sem status.
+- **[servidor]** Com ciclo concluído (reavaliação), entram as metas pendentes do ciclo anterior e as de agora, como “Atingida” (virou “Sim”) ou “Em aquisição”. No Manual vale o status gravado ou as 3 sessões a 100%.
 - Conduta preenchida é salva; vazia não apaga a anterior.
 - Sem dados e sem conduta, mostra “Sem dados”.
 - O gráfico do Portage exige 2 ou mais avaliações.

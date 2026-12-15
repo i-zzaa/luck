@@ -3,6 +3,8 @@ import autoTable from 'jspdf-autotable';
 import moment from 'moment';
 import logoLg from '../assets/logo-lg.jpg';
 import { api, update } from '../server';
+import { agruparPendentes } from '../util/metasPendentes';
+import { colunaVbmapp, linhasDaGrade } from '../util/marcosVbmapp';
 import { STATUS_META_COLOR_RGB, STATUS_META_LABEL_CURTO } from './protocolo';
 
 // Relatório de Evolução — unifica num PDF só Portage, VB-MAPP e Manual,
@@ -69,6 +71,9 @@ type RelatorioEvolucao = {
   portage: PortageRelatorio | null;
   vbmapp: VbmappRelatorio | null;
   manual: any[] | null;
+  // Metas do PEI (ausentes em servidor antigo).
+  metasPortage?: any[];
+  metasVbmapp?: any[];
   condutaSugerida: string | null;
 };
 
@@ -111,13 +116,12 @@ const RED: [number, number, number] = [239, 68, 68];
 // Cor por `classificacao` — a classificação em si (corte 80/50) vem
 // pronta do backend (item 17); aqui é só a paleta, a mesma que a tela
 // usa pra "% de acertos" (ver corPorcentagem em PrimeiraResposta.tsx).
-const COR_POR_CLASSIFICACAO: Record<Classificacao, [number, number, number]> =
-  {
-    na: GRAY_TEXT,
-    alto: GREEN,
-    medio: YELLOW,
-    baixo: RED,
-  };
+const COR_POR_CLASSIFICACAO: Record<Classificacao, [number, number, number]> = {
+  na: GRAY_TEXT,
+  alto: GREEN,
+  medio: YELLOW,
+  baixo: RED,
+};
 
 const NAO_SE_APLICA = 'Não se aplica';
 
@@ -177,7 +181,10 @@ const desenharTimbre = (doc: any) => desenharTimbrePadrao(doc, clinicaAtual);
 // Padrão dos PDFs do app (Relatório de Evolução, Resumos de sessão): o
 // mesmo timbre e o mesmo rodapé. O logo precisa ter sido carregado antes
 // (carregarLogoBase64).
-export const desenharTimbrePadrao = (doc: any, clinica: DadosClinica | null) => {
+export const desenharTimbrePadrao = (
+  doc: any,
+  clinica: DadosClinica | null
+) => {
   const clinicaAtual = clinica;
   const pageWidth = doc.internal.pageSize.getWidth();
   const rightX = pageWidth - MARGIN_RIGHT;
@@ -214,13 +221,20 @@ export const desenharTimbrePadrao = (doc: any, clinica: DadosClinica | null) => 
 // Título do documento na cor de marca, à esquerda, logo abaixo do timbre,
 // com o texto da direita (data de emissão, mês) em cinza na mesma linha.
 // Título longo quebra em mais linhas; devolve o Y da última.
-export const desenharTituloPadrao = (doc: any, titulo: string, textoDireita: string) => {
+export const desenharTituloPadrao = (
+  doc: any,
+  titulo: string,
+  textoDireita: string
+) => {
   const rightX = doc.internal.pageSize.getWidth() - MARGIN_RIGHT;
   const tituloY = TIMBRE_DIVIDER_Y + 8;
   doc.setFontSize(13);
   doc.setFont('Helvetica', 'bold');
   doc.setTextColor(...BRAND_PURPLE);
-  const linhas: string[] = doc.splitTextToSize(titulo, rightX - MARGIN_LEFT - 30);
+  const linhas: string[] = doc.splitTextToSize(
+    titulo,
+    rightX - MARGIN_LEFT - 30
+  );
   doc.text(linhas, MARGIN_LEFT, tituloY);
 
   doc.setFontSize(9);
@@ -242,7 +256,15 @@ export const desenharNotaConfidencial = (doc: any, notaY: number) => {
   );
   const notaAltura = notaTexto.length * 3.4 + 4;
   doc.setFillColor(...NOTE_BG);
-  doc.roundedRect(MARGIN_LEFT, notaY, rightX - MARGIN_LEFT, notaAltura, 1, 1, 'F');
+  doc.roundedRect(
+    MARGIN_LEFT,
+    notaY,
+    rightX - MARGIN_LEFT,
+    notaAltura,
+    1,
+    1,
+    'F'
+  );
   doc.setFontSize(7.5);
   doc.setFont('Helvetica', 'italic');
   doc.setTextColor(...GRAY_TEXT);
@@ -256,8 +278,11 @@ export const desenharNotaConfidencial = (doc: any, notaY: number) => {
 // /Title do PDF — é o que o visualizador do navegador sugere ao salvar o
 // PDF aberto em nova aba. `data` sem barras (DD-MM-AAAA, ou MM-AAAA para
 // relatório de um mês), que barra não pode em nome de arquivo.
-export const nomeDoPdf = (paciente: string | undefined, tipo: string, data: string) =>
-  `${(paciente || 'Paciente').trim()} - ${tipo} - ${data}`;
+export const nomeDoPdf = (
+  paciente: string | undefined,
+  tipo: string,
+  data: string
+) => `${(paciente || 'Paciente').trim()} - ${tipo} - ${data}`;
 
 // Abre o PDF pronto em nova aba, com o nome padrão.
 export const abrirPdf = (doc: any, nome: string) => {
@@ -663,7 +688,7 @@ const desenharPortage = (
 };
 
 // ------------------ VB-MAPP (grade colorida por nível) ------------------
-// Exportado — pages/pei/TabelaVBMapp.tsx e pdfVBMAPP.ts usam a mesma
+// Exportado — pdfVBMAPP.ts usa a mesma
 // cor por nível. O backend (item 19) não devolve cor, só nível — a
 // paleta continua sendo decisão visual do front.
 export const NIVEL_COR: Record<number, string> = {
@@ -672,9 +697,9 @@ export const NIVEL_COR: Record<number, string> = {
   3: '#0071bd',
 };
 
-// Desenha um slot da grade conforme `preenchimento` (item 19 — antes o
-// front convertia percentual 100/50 nisso). null = slot sem atividade,
-// sai em branco igual "vazio".
+// Desenha um marco da grade como na folha do protocolo: contorno forte em
+// volta do marco e uma linha fina no meio. Meta completa pinta as duas
+// metades; parcial, só a de baixo. null = sem marco, sai em branco.
 export const desenharSlotVbmapp = (
   doc: any,
   slot: { preenchimento: Preenchimento } | null,
@@ -684,174 +709,146 @@ export const desenharSlotVbmapp = (
   largura: number,
   altura: number
 ) => {
+  const meio = y + altura / 2;
+
+  doc.setFillColor('#ffffff');
+  doc.rect(x, y, largura, altura, 'F');
   if (slot?.preenchimento === 'cheio') {
     doc.setFillColor(cor);
     doc.rect(x, y, largura, altura, 'F');
   } else if (slot?.preenchimento === 'metade') {
-    // Metade inferior com a cor do nível, metade superior em branco.
     doc.setFillColor(cor);
-    doc.rect(x, y + altura / 2, largura, altura / 2, 'F');
-    doc.setFillColor('#ffffff');
-    doc.rect(x, y, largura, altura / 2, 'F');
-  } else {
-    doc.setFillColor('#ffffff');
-    doc.rect(x, y, largura, altura, 'F');
+    doc.rect(x, meio, largura, altura / 2, 'F');
   }
+
   doc.setDrawColor(0);
-  doc.setLineWidth(0.2);
+  doc.setLineWidth(0.08);
+  doc.line(x, meio, x + largura, meio);
+  doc.setLineWidth(0.35);
   doc.rect(x, y, largura, altura);
 };
 
-const desenharVBMapp = (
-  doc: any,
-  vbmapp: VbmappRelatorio,
-  startY: number
-) => {
+const desenharVBMapp = (doc: any, vbmapp: VbmappRelatorio, startY: number) => {
   let y = startY;
   const pageWidth = doc.internal.pageSize.getWidth();
   const rightX = pageWidth - MARGIN_RIGHT;
   const contentWidth = rightX - MARGIN_LEFT;
   const cellWidth = 6;
   const headerCellHeight = 3;
-  const activityCellHeight = 2.5;
-  // `slots` já chega com tamanho fixo (SLOT_COUNT_ATIVIDADE no backend),
-  // igual em todo programa — lê do próprio dado pra altura da grade em
-  // vez de repetir o 10 aqui.
-  const quantidadeSlots =
-    vbmapp.niveis[0]?.sessoes[0]?.programas[0]?.slots.length || 0;
+  // Um marco inteiro (duas metades de 2,5 mm).
+  const activityCellHeight = 5;
+  const quantidadeSlots = linhasDaGrade(vbmapp.niveis);
   // Título "Nível X" + data da sessão, antes da grade em si começar.
   const topoAteGrade = 7;
   const alturaGrade = headerCellHeight + quantidadeSlots * activityCellHeight;
-  const alturaBloco = topoAteGrade + alturaGrade + 4;
-  const espacamentoEntreNiveis = 8;
+  const alturaBloco = topoAteGrade + alturaGrade + 9;
+  const espacamentoEntreDatas = 5;
 
+  // O título vai junto da primeira grade.
+  y = ensureSpace(doc, y, 10 + alturaBloco);
   doc.setFontSize(12);
   doc.setFont('Helvetica', 'bold');
   doc.setTextColor(...BLACK);
   doc.text('Marcos do Desenvolvimento Infantil', MARGIN_LEFT, y);
   y += 10;
 
-  type Nivel = VbmappRelatorio['niveis'][number];
+  type Sessao = VbmappRelatorio['niveis'][number]['sessoes'][number];
+  const larguraSessao = (sessao: Sessao) => sessao.programas.length * cellWidth;
 
-  // Largura do bloco inteiro de um nível — todas as suas sessões lado a
-  // lado. Precisa saber isso ANTES de desenhar: tanto pra decidir se
-  // cabe na linha atual quanto pra centralizar a linha inteira depois.
-  const larguraNivel = (nivel: Nivel) =>
-    nivel.sessoes.reduce(
-      (width, sessao) => width + sessao.programas.length * cellWidth + 5,
-      -5
-    );
-
-  // 1ª passada: agrupa os níveis (já ordenados pelo backend) em linhas
-  // só pela largura (nunca quebra um nível no meio — cada um é uma
-  // unidade única, ou entra inteiro numa linha ou vai pra próxima). Sem
-  // desenhar nada ainda, porque a centralização de cada linha só dá pra
-  // calcular depois de saber TODOS os níveis que cabem nela.
-  const linhas: { nivel: Nivel; largura: number }[][] = [[]];
-  let larguraLinhaAtual = 0;
-  vbmapp.niveis.forEach((nivel) => {
-    const largura = larguraNivel(nivel);
-    const proximaLargura =
-      larguraLinhaAtual === 0
-        ? largura
-        : larguraLinhaAtual + espacamentoEntreNiveis + largura;
-
-    if (larguraLinhaAtual > 0 && proximaLargura > contentWidth) {
-      linhas.push([]);
-      larguraLinhaAtual = largura;
-    } else {
-      larguraLinhaAtual = proximaLargura;
-    }
-    linhas[linhas.length - 1].push({ nivel, largura });
+  // Como na folha do protocolo: um nível embaixo do outro (3, 2, 1) e as
+  // datas lado a lado. Data que não cabe na largura desce para outra linha.
+  const linhas: { nivel: number; sessoes: Sessao[]; largura: number }[] = [];
+  vbmapp.niveis.forEach(({ nivel, sessoes }) => {
+    let linha: (typeof linhas)[number] | null = null;
+    sessoes.forEach((sessao) => {
+      const largura = larguraSessao(sessao);
+      if (
+        linha &&
+        linha.largura + espacamentoEntreDatas + largura <= contentWidth
+      ) {
+        linha.sessoes.push(sessao);
+        linha.largura += espacamentoEntreDatas + largura;
+      } else {
+        linha = { nivel, sessoes: [sessao], largura };
+        linhas.push(linha);
+      }
+    });
   });
 
-  // 2ª passada: desenha cada linha já centralizada na largura útil da
-  // página.
-  linhas.forEach((linha) => {
-    if (!linha.length) return;
-
-    const larguraLinha =
-      linha.reduce((soma, item) => soma + item.largura, 0) +
-      espacamentoEntreNiveis * (linha.length - 1);
-
+  linhas.forEach(({ nivel, sessoes, largura }) => {
     y = ensureSpace(doc, y, alturaBloco);
-
-    let currentX = MARGIN_LEFT + (contentWidth - larguraLinha) / 2;
+    const inicioX = MARGIN_LEFT + (contentWidth - largura) / 2;
     const rowY = y;
 
-    linha.forEach(({ nivel, largura }) => {
-      doc.setFontSize(9);
-      doc.setFont('Helvetica', 'bold');
+    doc.setFontSize(9);
+    doc.setFont('Helvetica', 'bold');
+    doc.setTextColor(...BLACK);
+    doc.text(`Nível ${nivel}`, inicioX + largura / 2, rowY, {
+      align: 'center',
+    });
+
+    const cor = NIVEL_COR[nivel] || '#ffffff';
+    let offsetX = inicioX;
+
+    sessoes.forEach((sessao) => {
+      const { programas } = sessao;
+
+      // Data da sessão — era o maior texto perto da grade (7pt contra
+      // as células de ~2-3mm), destoando do resto; menor aqui fica
+      // proporcional ao tamanho real da grade abaixo.
+      doc.setFontSize(5);
+      doc.setFont('Helvetica', 'normal');
       doc.setTextColor(...BLACK);
-      doc.text(`Nível ${nivel.nivel}`, currentX + largura / 2, rowY, {
-        align: 'center',
-      });
+      doc.text(
+        formatarDataPdf(sessao.data),
+        offsetX + (programas.length * cellWidth) / 2,
+        rowY + topoAteGrade - 2,
+        { align: 'center' }
+      );
+      const headerY = rowY + topoAteGrade;
 
-      const cor = NIVEL_COR[nivel.nivel] || '#ffffff';
-      let offsetX = currentX;
-
-      nivel.sessoes.forEach((sessao) => {
-        const { programas } = sessao;
-
-        // Data da sessão — era o maior texto perto da grade (7pt contra
-        // as células de ~2-3mm), destoando do resto; menor aqui fica
-        // proporcional ao tamanho real da grade abaixo.
-        doc.setFontSize(5);
-        doc.setFont('Helvetica', 'normal');
-        doc.setTextColor(...BLACK);
+      programas.forEach((programa, colIndex) => {
+        const x = offsetX + colIndex * cellWidth;
+        doc.setFillColor(GRAY_HEADER[0], GRAY_HEADER[1], GRAY_HEADER[2]);
+        doc.rect(x, headerY, cellWidth, headerCellHeight, 'F');
+        doc.setDrawColor(0);
+        doc.setLineWidth(0.2);
+        doc.rect(x, headerY, cellWidth, headerCellHeight);
+        doc.setFontSize(3);
+        doc.setTextColor(0);
+        // programa pode vir maior que a célula (6mm) — em vez de
+        // estourar/cortar sem aviso, encolhe o texto pra caber (mesma
+        // ideia do fitContent do jsPDF, feita na mão porque addImage/
+        // text não tem isso pra fonte).
+        const rotulo = String(programa.nome || '').toUpperCase();
+        let larguraTexto = doc.getTextWidth(rotulo);
+        let tamanhoFonte = 3;
+        while (larguraTexto > cellWidth - 0.5 && tamanhoFonte > 1.5) {
+          tamanhoFonte -= 0.25;
+          doc.setFontSize(tamanhoFonte);
+          larguraTexto = doc.getTextWidth(rotulo);
+        }
         doc.text(
-          formatarDataPdf(sessao.data),
-          offsetX + (programas.length * cellWidth) / 2,
-          rowY + topoAteGrade - 2,
+          rotulo,
+          x + cellWidth / 2,
+          headerY + headerCellHeight / 2 + 0.5,
           { align: 'center' }
         );
-        const headerY = rowY + topoAteGrade;
 
-        programas.forEach((programa, colIndex) => {
-          const x = offsetX + colIndex * cellWidth;
-          doc.setFillColor(GRAY_HEADER[0], GRAY_HEADER[1], GRAY_HEADER[2]);
-          doc.rect(x, headerY, cellWidth, headerCellHeight, 'F');
-          doc.setDrawColor(0);
-          doc.setLineWidth(0.2);
-          doc.rect(x, headerY, cellWidth, headerCellHeight);
-          doc.setFontSize(3);
-          doc.setTextColor(0);
-          // programa pode vir maior que a célula (6mm) — em vez de
-          // estourar/cortar sem aviso, encolhe o texto pra caber (mesma
-          // ideia do fitContent do jsPDF, feita na mão porque addImage/
-          // text não tem isso pra fonte).
-          const rotulo = String(programa.nome || '').toUpperCase();
-          let larguraTexto = doc.getTextWidth(rotulo);
-          let tamanhoFonte = 3;
-          while (larguraTexto > cellWidth - 0.5 && tamanhoFonte > 1.5) {
-            tamanhoFonte -= 0.25;
-            doc.setFontSize(tamanhoFonte);
-            larguraTexto = doc.getTextWidth(rotulo);
-          }
-          doc.text(
-            rotulo,
-            x + cellWidth / 2,
-            headerY + headerCellHeight / 2 + 0.5,
-            { align: 'center' }
+        colunaVbmapp(programa.slots, quantidadeSlots).forEach((slot, i) => {
+          desenharSlotVbmapp(
+            doc,
+            slot,
+            cor,
+            x,
+            headerY + headerCellHeight + i * activityCellHeight,
+            cellWidth,
+            activityCellHeight
           );
-
-          programa.slots.forEach((slot, i) => {
-            desenharSlotVbmapp(
-              doc,
-              slot,
-              cor,
-              x,
-              headerY + headerCellHeight + i * activityCellHeight,
-              cellWidth,
-              activityCellHeight
-            );
-          });
         });
-
-        offsetX += programas.length * cellWidth + 5;
       });
 
-      currentX += largura + espacamentoEntreNiveis;
+      offsetX += larguraSessao(sessao) + espacamentoEntreDatas;
     });
 
     y = rowY + alturaBloco;
@@ -872,7 +869,40 @@ const STATUS_META_BG_RGB: Record<string, [number, number, number]> = {
   aquisicao: [254, 226, 226],
 };
 
-const desenharPei = (doc: any, sections: any[], startY: number) => {
+// Procedimento/SD/Resposta/SR+ de uma meta do Portage, só os preenchidos.
+const cabecalhoDaMeta = (meta: any) =>
+  [
+    [
+      'Procedimento',
+      meta?.procedimentoEnsino?.nome?.replace(
+        /^PROCEDIMENTO DE ENSINO:\s*/i,
+        ''
+      ),
+    ],
+    ['SD', meta?.estimuloDiscriminativo],
+    ['Resposta', meta?.resposta],
+    ['SR+', meta?.estimuloReforcadorPositivo],
+  ]
+    .filter(([, valor]) => valor)
+    .map(([rotulo, valor]) => `${rotulo}: ${valor}`)
+    .join(' · ');
+
+// Portage e VB-MAPP no formato de seção do Manual, agrupados como na tela do
+// PEI. No Portage o procedimento e os estímulos são de cada meta.
+const secoesDaAvaliacao = (itens: any[] = []) =>
+  agruparPendentes(itens).map(({ titulo, metas, fonte }) => ({
+    ...(fonte || {}),
+    programa: { nome: titulo },
+    metas: fonte
+      ? metas
+      : metas.map((meta) => ({ ...meta, cabecalho: cabecalhoDaMeta(meta) })),
+  }));
+
+const desenharPei = (
+  doc: any,
+  protocolos: { nome: string; sections: any[] }[],
+  startY: number
+) => {
   let y = startY;
   const pageWidth = doc.internal.pageSize.getWidth();
   const contentWidth = pageWidth - MARGIN_LEFT - MARGIN_RIGHT;
@@ -882,176 +912,209 @@ const desenharPei = (doc: any, sections: any[], startY: number) => {
   doc.text('Programas ABA (metas) para serem trabalhadas', MARGIN_LEFT, y);
   y += 8;
 
-  sections.forEach((section) => {
-    // 40 (não só a altura do título) — reserva espaço suficiente pra
-    // pelo menos o começo do primeiro procedimento também, senão o
-    // título do programa ficava sozinho no fim da página, órfão, com
-    // todo o conteúdo dele começando já na página seguinte.
-    y = ensureSpace(doc, y, 40);
-    doc.setFontSize(11);
-    doc.setFont('Helvetica', 'bold');
-    doc.text(section.programa?.nome || '', MARGIN_LEFT, y);
-    y += 5;
-
-    // PROCEDIMENTO DE ENSINO + SD/Resposta/SR+ vivem no nível da SEÇÃO
-    // (do programa), não em cada meta — o backend mescla vários
-    // registros Pei num programa só (ver PeiService.agruparPeiPorPrograma/
-    // mesclarMetas), e só o PRIMEIRO registro mesclado empresta esses
-    // campos pro grupo; nenhuma meta individual carrega isso.
-    {
-      y = ensureSpace(doc, y, 14);
-      if (section?.procedimentoEnsino?.nome) {
-        doc.setFontSize(9);
-        doc.setFont('Helvetica', 'bold');
-        // O catálogo (PROCEDIMENTO_ENSINO no heron-list-nest) já grava o
-        // nome COM o prefixo "PROCEDIMENTO DE ENSINO:" embutido — prefixar
-        // de novo aqui duplicava o texto.
-        const linhas = doc.splitTextToSize(
-          section.procedimentoEnsino.nome,
-          contentWidth
-        );
-        doc.text(linhas, MARGIN_LEFT, y);
-        y += linhas.length * 4 + 2;
-      }
-
-      const sd = section?.estimuloDiscriminativo;
-      const resposta = section?.resposta;
-      const sr = section?.estimuloReforcadorPositivo;
-      if (sd || resposta || sr) {
-        autoTable(doc, {
-          head: [
-            ['SD (estímulo discriminativo)', 'Resposta', 'SR+ (reforçador)'],
-          ],
-          body: [[sd || '', resposta || '', sr || '']],
-          startY: y,
-          styles: { fontSize: 8, halign: 'center' },
-          headStyles: {
-            fillColor: GRAY_HEADER,
-            textColor: BLACK,
-            fontStyle: 'bold',
-          },
-          margin: { left: MARGIN_LEFT, right: MARGIN_RIGHT },
-        });
-        // 6 (não 3) — a última linha da tabela e o "Meta 1:" ficavam
-        // colados, sem respiro nenhum entre o fim de uma coisa e o
-        // começo da outra.
-        y = doc.lastAutoTable.finalY + 6;
-      }
-
-      (section.metas || []).forEach((meta: any, indexMeta: number) => {
-        y = ensureSpace(doc, y, 10);
-
-        // Pílula do status ao lado da descrição, na mesma linha — não
-        // embaixo. Mede a largura dela ANTES de quebrar o texto da
-        // meta, reservando esse espaço só na primeira linha (onde a
-        // pílula de fato fica); as linhas seguintes (se a descrição
-        // for longa o bastante pra quebrar) usam a largura cheia.
-        //
-        // `meta.status` vem resolvido do backend (item 12) — sem mais
-        // derivar de `selected` aqui (statusMetaExibicao). null = meta
-        // sem status, não mostra pílula.
-        const status: string | null = meta.status ?? null;
-        const pilulaTexto = status ? STATUS_META_LABEL_CURTO[status] : null;
-        let pilulaLargura = 0;
-        if (status && pilulaTexto) {
-          doc.setFontSize(7.5);
-          doc.setFont('Helvetica', 'bold');
-          pilulaLargura = doc.getTextWidth(pilulaTexto) + 6;
-        }
-
-        doc.setFontSize(9);
-        doc.setFont('Helvetica', 'normal');
-        doc.setTextColor(...BLACK);
-
-        const textoMeta = `Meta ${indexMeta + 1}: ${meta.value || ''}`;
-        const primeiraLinhaLargura = pilulaTexto
-          ? contentWidth - pilulaLargura - 3
-          : contentWidth;
-        const primeiraLinha = doc.splitTextToSize(
-          textoMeta,
-          primeiraLinhaLargura
-        )[0];
-        const resto = textoMeta.slice(primeiraLinha.length).trim();
-        const linhasResto = resto
-          ? doc.splitTextToSize(resto, contentWidth)
-          : [];
-        const linhasMeta = [primeiraLinha, ...linhasResto];
-
-        doc.text(linhasMeta, MARGIN_LEFT, y);
-
-        if (status && pilulaTexto) {
-          // Logo depois do texto (medido de verdade, não fixa na
-          // margem direita) — com descrição curta, ficava um vão
-          // enorme entre o fim do texto e a pílula lá na ponta.
-          doc.setFontSize(9);
-          doc.setFont('Helvetica', 'normal');
-          const larguraTextoLinha1 = doc.getTextWidth(primeiraLinha);
-
-          const pilulaAltura = 4.2;
-          const pilulaX = MARGIN_LEFT + larguraTextoLinha1 + 3;
-          const pilulaY = y - 3.4;
-          doc.setFillColor(...STATUS_META_BG_RGB[status]);
-          doc.roundedRect(
-            pilulaX,
-            pilulaY,
-            pilulaLargura,
-            pilulaAltura,
-            pilulaAltura / 2,
-            pilulaAltura / 2,
-            'F'
-          );
-          doc.setFontSize(7.5);
-          doc.setFont('Helvetica', 'bold');
-          doc.setTextColor(...STATUS_META_COLOR_RGB[status]);
-          // Centralizada dentro da pílula nos dois eixos — horizontal
-          // via align:'center', vertical calculando o baseline a partir
-          // do centro da caixa (texto ficava puxado pro topo antes).
-          doc.text(
-            pilulaTexto,
-            pilulaX + pilulaLargura / 2,
-            pilulaY + pilulaAltura / 2 + 1,
-            { align: 'center' }
-          );
-          doc.setTextColor(...BLACK);
-          doc.setFont('Helvetica', 'normal');
-          doc.setFontSize(9);
-        }
-
-        y += linhasMeta.length * 4;
-
-        if (meta.observacao) {
-          doc.setFont('Helvetica', 'italic');
-          doc.setFontSize(8);
-          doc.setTextColor(...GRAY_TEXT);
-          const linhasObs = doc.splitTextToSize(
-            meta.observacao,
-            contentWidth - 4
-          );
-          y = ensureSpace(doc, y, linhasObs.length * 3.5 + 2);
-          doc.text(linhasObs, MARGIN_LEFT + 4, y);
-          y += linhasObs.length * 3.5 + 1;
-          doc.setTextColor(...BLACK);
-          doc.setFont('Helvetica', 'normal');
-          doc.setFontSize(9);
-        }
-
-        (meta.subitems || []).forEach((subitem: any) => {
-          y = ensureSpace(doc, y, 5);
-          const linhasSub = doc.splitTextToSize(
-            `- ${subitem.value}`,
-            contentWidth - 8
-          );
-          doc.text(linhasSub, MARGIN_LEFT + 6, y);
-          y += linhasSub.length * 4;
-        });
-
-        y += 1;
-      });
-
-      y += 3;
+  protocolos.forEach(({ nome, sections }) => {
+    // Com um protocolo só, o nome dele não diz nada a mais.
+    if (protocolos.length > 1) {
+      y = ensureSpace(doc, y, 48);
+      doc.setFontSize(12);
+      doc.setFont('Helvetica', 'bold');
+      doc.setTextColor(...BRAND_PURPLE);
+      doc.text(nome, MARGIN_LEFT, y);
+      doc.setTextColor(...BLACK);
+      y += 7;
     }
 
-    y += 3;
+    sections.forEach((section) => {
+      // 40 (não só a altura do título) — reserva espaço suficiente pra
+      // pelo menos o começo do primeiro procedimento também, senão o
+      // título do programa ficava sozinho no fim da página, órfão, com
+      // todo o conteúdo dele começando já na página seguinte.
+      y = ensureSpace(doc, y, 40);
+      doc.setFontSize(11);
+      doc.setFont('Helvetica', 'bold');
+      doc.text(section.programa?.nome || '', MARGIN_LEFT, y);
+      y += 5;
+
+      // PROCEDIMENTO DE ENSINO + SD/Resposta/SR+ vivem no nível da SEÇÃO
+      // (do programa), não em cada meta — o backend mescla vários
+      // registros Pei num programa só (ver PeiService.agruparPeiPorPrograma/
+      // mesclarMetas), e só o PRIMEIRO registro mesclado empresta esses
+      // campos pro grupo; nenhuma meta individual carrega isso.
+      {
+        y = ensureSpace(doc, y, 14);
+        if (section?.procedimentoEnsino?.nome) {
+          doc.setFontSize(9);
+          doc.setFont('Helvetica', 'bold');
+          // O catálogo (PROCEDIMENTO_ENSINO no heron-list-nest) já grava o
+          // nome COM o prefixo "PROCEDIMENTO DE ENSINO:" embutido — prefixar
+          // de novo aqui duplicava o texto.
+          const linhas = doc.splitTextToSize(
+            section.procedimentoEnsino.nome,
+            contentWidth
+          );
+          doc.text(linhas, MARGIN_LEFT, y);
+          y += linhas.length * 4 + 2;
+        }
+
+        const sd = section?.estimuloDiscriminativo;
+        const resposta = section?.resposta;
+        const sr = section?.estimuloReforcadorPositivo;
+        if (sd || resposta || sr) {
+          autoTable(doc, {
+            head: [
+              ['SD (estímulo discriminativo)', 'Resposta', 'SR+ (reforçador)'],
+            ],
+            body: [[sd || '', resposta || '', sr || '']],
+            startY: y,
+            styles: { fontSize: 8, halign: 'center' },
+            headStyles: {
+              fillColor: GRAY_HEADER,
+              textColor: BLACK,
+              fontStyle: 'bold',
+            },
+            margin: { left: MARGIN_LEFT, right: MARGIN_RIGHT },
+          });
+          // 6 (não 3) — a última linha da tabela e o "Meta 1:" ficavam
+          // colados, sem respiro nenhum entre o fim de uma coisa e o
+          // começo da outra.
+          y = doc.lastAutoTable.finalY + 6;
+        }
+
+        (section.metas || []).forEach((meta: any, indexMeta: number) => {
+          y = ensureSpace(doc, y, 10);
+
+          // Pílula do status ao lado da descrição, na mesma linha — não
+          // embaixo. Mede a largura dela ANTES de quebrar o texto da
+          // meta, reservando esse espaço só na primeira linha (onde a
+          // pílula de fato fica); as linhas seguintes (se a descrição
+          // for longa o bastante pra quebrar) usam a largura cheia.
+          //
+          // `meta.status` vem resolvido do backend (item 12) — sem mais
+          // derivar de `selected` aqui (statusMetaExibicao). null = meta
+          // sem status, não mostra pílula.
+          const status: string | null = meta.status ?? null;
+          const pilulaTexto = status ? STATUS_META_LABEL_CURTO[status] : null;
+          let pilulaLargura = 0;
+          if (status && pilulaTexto) {
+            doc.setFontSize(7.5);
+            doc.setFont('Helvetica', 'bold');
+            pilulaLargura = doc.getTextWidth(pilulaTexto) + 6;
+          }
+
+          doc.setFontSize(9);
+          doc.setFont('Helvetica', 'normal');
+          doc.setTextColor(...BLACK);
+
+          const textoMeta = `Meta ${indexMeta + 1}: ${meta.value || ''}`;
+          const primeiraLinhaLargura = pilulaTexto
+            ? contentWidth - pilulaLargura - 3
+            : contentWidth;
+          const primeiraLinha = doc.splitTextToSize(
+            textoMeta,
+            primeiraLinhaLargura
+          )[0];
+          const resto = textoMeta.slice(primeiraLinha.length).trim();
+          const linhasResto = resto
+            ? doc.splitTextToSize(resto, contentWidth)
+            : [];
+          const linhasMeta = [primeiraLinha, ...linhasResto];
+
+          doc.text(linhasMeta, MARGIN_LEFT, y);
+
+          if (status && pilulaTexto) {
+            // Logo depois do texto (medido de verdade, não fixa na
+            // margem direita) — com descrição curta, ficava um vão
+            // enorme entre o fim do texto e a pílula lá na ponta.
+            doc.setFontSize(9);
+            doc.setFont('Helvetica', 'normal');
+            const larguraTextoLinha1 = doc.getTextWidth(primeiraLinha);
+
+            const pilulaAltura = 4.2;
+            const pilulaX = MARGIN_LEFT + larguraTextoLinha1 + 3;
+            const pilulaY = y - 3.4;
+            doc.setFillColor(...STATUS_META_BG_RGB[status]);
+            doc.roundedRect(
+              pilulaX,
+              pilulaY,
+              pilulaLargura,
+              pilulaAltura,
+              pilulaAltura / 2,
+              pilulaAltura / 2,
+              'F'
+            );
+            doc.setFontSize(7.5);
+            doc.setFont('Helvetica', 'bold');
+            doc.setTextColor(...STATUS_META_COLOR_RGB[status]);
+            // Centralizada dentro da pílula nos dois eixos — horizontal
+            // via align:'center', vertical calculando o baseline a partir
+            // do centro da caixa (texto ficava puxado pro topo antes).
+            doc.text(
+              pilulaTexto,
+              pilulaX + pilulaLargura / 2,
+              pilulaY + pilulaAltura / 2 + 1,
+              { align: 'center' }
+            );
+            doc.setTextColor(...BLACK);
+            doc.setFont('Helvetica', 'normal');
+            doc.setFontSize(9);
+          }
+
+          y += linhasMeta.length * 4;
+
+          if (meta.cabecalho) {
+            doc.setFontSize(8);
+            const linhasCabecalho = doc.splitTextToSize(
+              meta.cabecalho,
+              contentWidth - 4
+            );
+            y = ensureSpace(doc, y, linhasCabecalho.length * 3.5 + 2);
+            doc.setFontSize(8);
+            doc.setTextColor(...GRAY_TEXT);
+            doc.text(linhasCabecalho, MARGIN_LEFT + 4, y);
+            y += linhasCabecalho.length * 3.5 + 1;
+            doc.setTextColor(...BLACK);
+            doc.setFontSize(9);
+          }
+
+          if (meta.observacao) {
+            doc.setFont('Helvetica', 'italic');
+            doc.setFontSize(8);
+            doc.setTextColor(...GRAY_TEXT);
+            const linhasObs = doc.splitTextToSize(
+              meta.observacao,
+              contentWidth - 4
+            );
+            y = ensureSpace(doc, y, linhasObs.length * 3.5 + 2);
+            // O timbre de uma página nova troca a fonte.
+            doc.setFont('Helvetica', 'italic');
+            doc.setFontSize(8);
+            doc.setTextColor(...GRAY_TEXT);
+            doc.text(linhasObs, MARGIN_LEFT + 4, y);
+            y += linhasObs.length * 3.5 + 1;
+            doc.setTextColor(...BLACK);
+            doc.setFont('Helvetica', 'normal');
+            doc.setFontSize(9);
+          }
+
+          (meta.subitems || []).forEach((subitem: any) => {
+            y = ensureSpace(doc, y, 5);
+            doc.setFontSize(9);
+            const linhasSub = doc.splitTextToSize(
+              `- ${subitem.value}`,
+              contentWidth - 8
+            );
+            doc.text(linhasSub, MARGIN_LEFT + 6, y);
+            y += linhasSub.length * 4;
+          });
+
+          y += 1;
+        });
+
+        y += 3;
+      }
+
+      y += 3;
+    });
   });
 
   return y;
@@ -1061,11 +1124,7 @@ const desenharPei = (doc: any, sections: any[], startY: number) => {
 // Portage/VB-MAPP/Manual, nessa ordem fixa. O texto já chega sanitizado
 // (sem HTML/&nbsp;) do backend (item 21) — sem conversão HTML->texto
 // por regex aqui; só respeita as quebras de linha que vierem.
-const desenharCondutaSugerida = (
-  doc: any,
-  texto: string,
-  startY: number
-) => {
+const desenharCondutaSugerida = (doc: any, texto: string, startY: number) => {
   let y = startY;
   const pageWidth = doc.internal.pageSize.getWidth();
   const contentWidth = pageWidth - MARGIN_LEFT - MARGIN_RIGHT;
@@ -1098,7 +1157,10 @@ const desenharRodape = (doc: any) => desenharRodapePadrao(doc, clinicaAtual);
 
 // Endereço da clínica à esquerda e número da página à direita, em todas
 // as páginas — chamar uma vez, no fim, com o documento pronto.
-export const desenharRodapePadrao = (doc: any, clinicaAtual: DadosClinica | null) => {
+export const desenharRodapePadrao = (
+  doc: any,
+  clinicaAtual: DadosClinica | null
+) => {
   const pageHeight = doc.internal.pageSize.height;
   const totalPaginas = doc.internal.getNumberOfPages();
   for (let i = 1; i <= totalPaginas; i++) {
@@ -1171,9 +1233,16 @@ export const gerarRelatorioEvolucao = async (
     y = desenharVBMapp(doc, relatorio.vbmapp, y);
   }
 
-  if (relatorio.manual) {
+  // As mesmas metas do PEI. O status vem do servidor, só na reavaliação.
+  const protocolos = [
+    { nome: 'Portage', sections: secoesDaAvaliacao(relatorio.metasPortage) },
+    { nome: 'VB-MAPP', sections: secoesDaAvaliacao(relatorio.metasVbmapp) },
+    { nome: 'Manual', sections: relatorio.manual || [] },
+  ].filter(({ sections }) => sections.length);
+
+  if (protocolos.length) {
     y = iniciarNovaSecao(doc, y);
-    y = desenharPei(doc, relatorio.manual, y);
+    y = desenharPei(doc, protocolos, y);
   }
 
   if (relatorio.condutaSugerida) {

@@ -1,6 +1,7 @@
 import jsPDF from 'jspdf';
 import moment from 'moment';
 import { api } from '../server';
+import { colunaVbmapp, linhasDaGrade } from '../util/marcosVbmapp';
 import {
   BLACK as PRETO,
   MARGIN_BOTTOM,
@@ -89,15 +90,14 @@ const gerarGraficoPDF = async ({ paciente }: any): Promise<void> => {
   const pageWidth = doc.internal.pageSize.getWidth();
   const cellWidth = 6;
   const headerCellHeight = 2; // Altura do cabeçalho
-  const activityCellHeight = 2; // Altura menor das atividades
-  const spacing = 1; // Espaço menor entre os gráficos
+  const activityCellHeight = 4; // Um marco inteiro (duas metades de 2 mm)
+  const linhas = linhasDaGrade(dados.niveis);
   let startY = identY;
 
   // Níveis já vêm ordenados (decrescente) e só com dado — itera direto.
   dados.niveis.forEach(({ nivel, sessoes }) => {
     // Nível que não cabe vai inteiro para uma página nova, com timbre.
-    const slots = sessoes[0]?.programas[0]?.slots.length ?? 10;
-    const alturaNivel = 15 + 5 + 2 + headerCellHeight + slots * activityCellHeight + 2;
+    const alturaNivel = 15 + 5 + 2 + headerCellHeight + linhas * activityCellHeight + 2;
     if (startY + alturaNivel > pageHeight - MARGIN_BOTTOM) {
       doc.addPage();
       desenharTimbrePadrao(doc, clinica);
@@ -119,7 +119,6 @@ const gerarGraficoPDF = async ({ paciente }: any): Promise<void> => {
     let graficoOffsetX = (pageWidth - totalWidth) / 2; // Centraliza o conjunto de gráficos
     // Mesma cor por nível da tela e do Relatório de Evolução (NIVEL_COR).
     const color = NIVEL_COR[nivel] || '#ffffff';
-    let quantidadeSlots = 0;
 
     sessoes.forEach((sessao) => {
       const { programas } = sessao;
@@ -153,8 +152,8 @@ const gerarGraficoPDF = async ({ paciente }: any): Promise<void> => {
           { align: 'center' }
         );
 
-        // Slots já com tamanho fixo e `preenchimento` pronto.
-        programa.slots.forEach((slot, i) => {
+        // Marco 1 embaixo, como na folha do protocolo.
+        colunaVbmapp(programa.slots, linhas).forEach((slot, i) => {
           desenharSlotVbmapp(
             doc,
             slot,
@@ -165,17 +164,15 @@ const gerarGraficoPDF = async ({ paciente }: any): Promise<void> => {
             activityCellHeight
           );
         });
-        quantidadeSlots = programa.slots.length;
       });
 
       // Move o próximo gráfico para a direita
       graficoOffsetX += programas.length * cellWidth + 5; // Ajuste do espaçamento entre gráficos
     });
 
-    // Ajusta a posição inicial para o próximo nível — mesmo espaçamento
-    // de sempre, só que com a quantidade de slots que o backend manda
-    // (tamanho fixo) em vez do 10 repetido aqui.
-    startY += headerCellHeight + quantidadeSlots * spacing + 1;
+    // Próximo nível: 13 mm do fim desta grade até o título dele (os 15 mm
+    // somados no começo de cada nível já contam).
+    startY += 2 + headerCellHeight + linhas * activityCellHeight + 13 - 15;
   });
 
   desenharRodapePadrao(doc, clinica);

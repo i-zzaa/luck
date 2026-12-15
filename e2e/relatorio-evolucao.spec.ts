@@ -60,7 +60,7 @@ const construirNivel = (programas: string[]) => ({
     programas.map((nome, indice) => [
       nome,
       itensPrograma(
-        [100, 100, 100, 50, 50, 0, 0, 100, 50, 0].slice(0, 10 - indice)
+        indice % 2 ? [100, 50, 0, 0, 0] : [100, 100, 100, 50, 0]
       ),
     ])
   ),
@@ -256,9 +256,9 @@ const PREENCHIMENTO: Record<number, 'cheio' | 'metade' | 'vazio'> = {
   0: 'vazio',
 };
 
-// Grade de 10 slots por programa (null = slot sem atividade).
+// 10 slots por programa, como o servidor manda (null = sem atividade).
 const vbmappRelatorio = () => ({
-  niveis: Object.entries(VBMAPP_RESPONSE.data).map(([nivel, porData]) => ({
+  niveis: Object.entries(VBMAPP_RESPONSE.data).reverse().map(([nivel, porData]) => ({
     nivel: Number(nivel),
     sessoes: Object.entries(porData).map(([data, programas]) => ({
       data: paraIso(data),
@@ -282,6 +282,40 @@ const RELATORIO_RESPONSE = {
   portage: portageRelatorio(),
   vbmapp: vbmappRelatorio(),
   manual: PEI_RESPONSE,
+  reavaliacao: true,
+  metasPortage: [
+    {
+      programa: { id: 25, nome: 'Socialização' },
+      metas: [
+        {
+          id: 1,
+          value: 'Imita um adulto num jogo simples',
+          faixaEtaria: '1 a 2',
+          selected: '1',
+          status: 'atingida',
+          procedimentoEnsino: { nome: 'PROCEDIMENTO DE ENSINO: ENSINO NATURALISTA' },
+          estimuloDiscriminativo: 'Vamos brincar?',
+          subitems: [{ id: 1, value: 'Bater palmas', selected: '0' }],
+        },
+        ...Array.from({ length: 25 }, (_, i) => ({
+          id: 10 + i,
+          value: `Meta de socialização ${i + 1}`,
+          faixaEtaria: '2 a 3',
+          selected: '0.5',
+          status: 'aquisicao',
+          subitems: [{ id: i, value: `Subitem ${i + 1}`, selected: '0' }],
+        })),
+      ],
+    },
+  ],
+  metasVbmapp: [
+    {
+      programa: { id: 18, nome: 'Mando' },
+      procedimentoEnsino: { nome: 'PROCEDIMENTO DE ENSINO: ENSINO NATURALISTA' },
+      estimuloDiscriminativo: 'Presença do item',
+      metas: [{ id: 1, value: 'Emite 2 palavras, sinais ou PECS', selected: '0', status: 'aquisicao', subitems: [] }],
+    },
+  ],
   condutaSugerida: null,
 };
 

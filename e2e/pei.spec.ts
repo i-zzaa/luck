@@ -116,6 +116,7 @@ const VBMAPP = [
         ],
       },
       { id: 7, value: 'Emite tatos para 4 itens', status: 'aquisicao', selected: '0', subitems: null },
+      { id: 8, value: 'Meta nunca avaliada', status: null, selected: '', subitems: null },
     ],
   },
 ];
@@ -246,10 +247,11 @@ test.describe('PEI', () => {
     await expect(page.getByText('EM AQUISIÇÃO · 1')).toBeVisible();
     await expect(page.getByText('Socialização · 1 a 2 anos')).toBeVisible();
     await expect(page.getByText('Imita um adulto num jogo simples')).toBeVisible();
-    await expect(page.getByText('Às vezes', { exact: true })).toBeVisible();
-    // 3 sessões a 100%: "Atingida" ao lado da resposta da avaliação
+    // a resposta da avaliação não aparece
+    await expect(page.getByText(/^(Às vezes|Não|Não avaliado)$/)).toHaveCount(0);
+    // 3 sessões a 100%: "Atingida" ao lado da meta
     await expect(page.getByText('Atingida', { exact: true })).toBeVisible();
-    await expect(page.getByTestId('subitem-pendente')).toHaveText(['Bater palmasNão']);
+    await expect(page.getByTestId('subitem-pendente')).toHaveText(['Bater palmas']);
     await expect(page.getByText('Observação: Prefere jogos com bola.')).toBeVisible();
     // procedimento/estímulos da meta, só os preenchidos
     await expect(page.getByText('Modelagem')).toBeVisible();
@@ -270,11 +272,14 @@ test.describe('PEI', () => {
     await page.getByRole('radiogroup', { name: 'Protocolo' }).getByRole('radio', { name: 'VB-MAPP' }).click();
 
     await expect(page.getByText('EM AQUISIÇÃO · 2')).toBeVisible();
+    // o gráfico fica só nos relatórios
+    await expect(page.getByText('Resultado do VB-MAPP')).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Relatório de Evolução/ })).toHaveCount(0);
-    await expect(page.getByTestId('subitem-pendente')).toHaveText([
-      'BolaÀs vezes',
-      'CopoNão avaliado',
-    ]);
+    await expect(page.getByTestId('subitem-pendente')).toHaveText(['Bola']);
+    // sem avaliação não entra: nem o subitem, nem a meta
+    await expect(page.getByText('Copo')).toHaveCount(0);
+    await expect(page.getByText('Meta nunca avaliada')).toHaveCount(0);
+    await expect(page.getByText(/^(Às vezes|Não|Não avaliado)$/)).toHaveCount(0);
     await expect(page.getByText('Carro')).toHaveCount(0);
     await expect(page.getByText('Atingida', { exact: true })).toHaveCount(0);
     // procedimento/SD/SR+ do programa, uma vez só; Resposta vazia não aparece

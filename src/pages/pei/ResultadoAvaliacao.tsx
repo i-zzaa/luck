@@ -3,9 +3,9 @@ import {
   STATUS_META,
   STATUS_META_LABEL_CURTO,
   STATUS_META_PILL_CLASS,
-  VALOR_PORTAGE,
 } from '../../constants/protocolo';
 import { formatdate } from '../../util/util';
+import { GrupoPendentes, rotuloFaixa, subitensPendentes } from '../../util/metasPendentes';
 import { Colunas } from './ProgramaPeiCard';
 
 // Portage / VB-MAPP na tela PEI: resultado (primeira × atual) e o que
@@ -13,13 +13,6 @@ import { Colunas } from './ProgramaPeiCard';
 
 const formatarData = (data?: string | null) =>
   data ? formatdate(data).slice(0, 5) : '';
-
-// "0 a 1" → "0 a 1 ano"; "1 a 2" → "1 a 2 anos".
-const rotuloFaixa = (faixa?: string) => {
-  const m = /^\s*(\d+)\s*a\s*(\d+)\s*$/.exec(faixa || '');
-  if (!m) return faixa || '';
-  return `${m[1]} a ${m[2]} ${m[2] === '1' ? 'ano' : 'anos'}`;
-};
 
 // Portage: duas barras por área · faixa — primeira avaliação (clara) e
 // atual (roxa). Os percentuais vêm prontos de tabelaComparativa
@@ -107,81 +100,28 @@ export function ResultadoPortage({ dados }: { dados: any }) {
   );
 }
 
-const ETIQUETA: Record<string, { label: string; className: string }> = {
-  [VALOR_PORTAGE.asVezes]: { label: 'Às vezes', className: 'bg-[#fef3c7] text-[#92400e]' },
-  [VALOR_PORTAGE.nao]: { label: 'Não', className: 'bg-[#fee2e2] text-[#b91c1c]' },
-  nulo: { label: 'Não avaliado', className: 'bg-[#f4f4f5] text-gray-800' },
-};
-
-const etiquetaDe = (selected: any) =>
-  ETIQUETA[selected === null || selected === undefined || selected === '' ? 'nulo' : `${selected}`] ||
-  ETIQUETA.nulo;
-
-type GrupoPendentes = { titulo: string; metas: any[]; fonte?: any };
-
-// Agrupa por área · faixa (Portage, quando a meta traz faixaEtaria) ou
-// pelo programa (VB-MAPP). Procedimento/SD/Resposta/SR+ são de cada meta no
-// Portage e do programa no VB-MAPP (`fonte` do grupo).
-export const agruparPendentes = (itens: any[] = []) => {
-  const grupos: GrupoPendentes[] = [];
-  itens.forEach((item) => {
-    const programa = item?.programa?.nome ?? item?.programa ?? '';
-    (item?.metas || []).forEach((meta: any) => {
-      const titulo = meta?.faixaEtaria ? `${programa} · ${rotuloFaixa(meta.faixaEtaria)}` : programa;
-      const grupo = grupos.find((g) => g.titulo === titulo);
-      if (grupo) grupo.metas.push(meta);
-      else grupos.push({ titulo, metas: [meta], fonte: meta?.faixaEtaria ? null : item });
-    });
-  });
-  return grupos;
-};
-
-// Subitens ainda não atingidos. O Portage já vem filtrado do backend; o
-// VB-MAPP traz todos.
-const subitensPendentes = (meta: any): any[] =>
-  (meta?.subitems || []).filter((sub: any) => `${sub?.selected ?? ''}` !== VALOR_PORTAGE.sim);
-
-// Texto + etiqueta da última resposta (meta ou subitem). Com 3 sessões a
-// 100%, "Atingida" entra ao lado — a resposta da avaliação continua à vista.
-function Pendente({
-  texto,
-  selected,
-  atingida = false,
-}: {
-  texto: string;
-  selected: any;
-  atingida?: boolean;
-}) {
-  const etiqueta = etiquetaDe(selected);
+// Só o texto, sem a resposta da avaliação ("Não"/"Às vezes"). Com 3 sessões
+// a 100%, "Atingida" entra ao lado.
+function Pendente({ texto, atingida = false }: { texto: string; atingida?: boolean }) {
   return (
     <div className="flex items-start justify-between gap-2.5">
       <span className="text-[14px] leading-[1.35] text-[#27272a]">{texto}</span>
-      <span className="shrink-0 flex flex-col items-end gap-1">
-        {atingida && (
-          <span
-            className={clsx(
-              'rounded-full px-2 py-px text-[11px] font-bold',
-              STATUS_META_PILL_CLASS[STATUS_META.atingida]
-            )}
-          >
-            {STATUS_META_LABEL_CURTO[STATUS_META.atingida]}
-          </span>
-        )}
+      {atingida && (
         <span
           className={clsx(
-            'rounded-full px-2 py-px text-[11px] font-bold',
-            etiqueta.className
+            'shrink-0 rounded-full px-2 py-px text-[11px] font-bold',
+            STATUS_META_PILL_CLASS[STATUS_META.atingida]
           )}
         >
-          {etiqueta.label}
+          {STATUS_META_LABEL_CURTO[STATUS_META.atingida]}
         </span>
-      </span>
+      )}
     </div>
   );
 }
 
-// "Em aquisição": o que ainda não foi atingido (/pei/filtro com
-// `pendentes`), com a última resposta da avaliação como etiqueta.
+// "Em aquisição": o que foi avaliado e ainda não foi atingido (/pei/filtro
+// com `pendentes`).
 export function PendentesAvaliacao({ grupos }: { grupos: GrupoPendentes[] }) {
   return (
     <>
@@ -197,11 +137,7 @@ export function PendentesAvaliacao({ grupos }: { grupos: GrupoPendentes[] }) {
               key={meta?.id ?? i}
               className="flex flex-col gap-2 pt-2 border-t border-[#f4f4f5]"
             >
-              <Pendente
-                texto={meta?.value}
-                selected={meta?.selected}
-                atingida={meta?.atingidaNasSessoes}
-              />
+              <Pendente texto={meta?.value} atingida={meta?.atingidaNasSessoes} />
               {!grupo.fonte && <Colunas fonte={meta} />}
               {subitensPendentes(meta).map((sub: any, j: number) => (
                 <div
@@ -209,7 +145,7 @@ export function PendentesAvaliacao({ grupos }: { grupos: GrupoPendentes[] }) {
                   className="ml-2 pl-2.5 border-l-2 border-gray-200"
                   data-testid="subitem-pendente"
                 >
-                  <Pendente texto={sub?.value} selected={sub?.selected} />
+                  <Pendente texto={sub?.value} />
                 </div>
               ))}
               {meta?.observacao && (

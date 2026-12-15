@@ -15,7 +15,6 @@ import { gerarRelatorioEvolucao } from '../constants/pdfRelatorioEvolucao';
 import { RichTextEditor } from '../components/richTextEditor';
 import { Segmentado } from '../foms/protocolo/avaliacao';
 import { TabelaPortage } from './pei/TabelaPortage';
-import { TabelaVBMapp } from './pei/TabelaVBMapp';
 import { ProgramaPeiCard, resumoPrograma } from './pei/ProgramaPeiCard';
 import PrimeiraResposta from './PrimeiraResposta';
 import { useIsDesktop } from '../components/Nav/useIsDesktop';
@@ -24,8 +23,8 @@ import { AvisoCicloConcluido, FiltroCiclo, useCiclosAvaliacao } from '../compone
 import {
   PendentesAvaliacao,
   ResultadoPortage,
-  agruparPendentes,
 } from './pei/ResultadoAvaliacao';
+import { agruparPendentes } from '../util/metasPendentes';
 
 
 // Ordem fixa no seletor, pelo `codigo` estável de protocolo/dropdown.
@@ -115,7 +114,7 @@ const PEI = () => {
   // heron-list-nest/docs/pedido-frontend-fase2.md) — vem na mesma
   // resposta dos itens, já no formato pronto de Portage (item 17) ou
   // VB-MAPP (item 19), e null pro Manual. Alimenta a tabela comparativa
-  // (TabelaPortage/TabelaVBMapp) logo acima da árvore de itens.
+  // (TabelaPortage) logo acima da árvore de itens.
   const [tabelaProtocolo, setTabelaProtocolo] = useState<any>(null);
 
   const handleGerarRelatorioEvolucao = async () => {
@@ -191,16 +190,13 @@ const PEI = () => {
   };
 
   // Tabela comparativa por sessão, igual à do Relatório de Evolução em
-  // PDF (ver constants/pdfRelatorioEvolucao.ts/desenharPortage e
-  // desenharVBMapp).
+  // PDF (ver constants/pdfRelatorioEvolucao.ts/desenharPortage).
   const renderTabelaProtocolo = () => {
     if (!tabelaProtocolo) return null;
     if (tipoProtocolo === TIPO_PROTOCOLO.portage) {
       return <TabelaPortage data={tabelaProtocolo} />;
     }
-    if (tipoProtocolo === TIPO_PROTOCOLO.vbMapp) {
-      return <TabelaVBMapp dados={tabelaProtocolo} />;
-    }
+    // VB-MAPP: o gráfico fica só nos relatórios, o PEI mostra as metas.
     return null;
   };
 
@@ -579,7 +575,7 @@ const PEI = () => {
           )}
         </div>
 
-        {!itens.length && (
+        {!(isManual ? itens : pendentes).length && (
           <p className="m-0 px-1 text-[14px] text-gray-800">
             {isManual
               ? 'Nenhum programa cadastrado para este paciente.'
