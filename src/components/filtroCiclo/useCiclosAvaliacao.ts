@@ -32,6 +32,7 @@ export function useCiclosAvaliacao(pacienteId?: number | string | null) {
   // telas esperam isso para não buscar o protocolo duas vezes.
   const [pronto, setPronto] = useState(false);
   const [abrindo, setAbrindo] = useState(false);
+  const [ajustando, setAjustando] = useState(false);
 
   useEffect(() => {
     setCiclos([]);
@@ -92,17 +93,47 @@ export function useCiclosAvaliacao(pacienteId?: number | string | null) {
     }
   }, [pacienteId, aberto, renderToast]);
 
+  // Data da avaliação do ciclo aberto (YYYY-MM-DD): a reavaliação conta dela.
+  const ajustarInicio = useCallback(
+    async (inicio: string): Promise<boolean> => {
+      if (!pacienteId || !aberto) return false;
+      setAjustando(true);
+      try {
+        const { data } = await api.put(`ciclo-avaliacao/${pacienteId}/inicio`, {
+          cicloId: aberto.id,
+          inicio,
+        });
+        setCiclos(lista(data));
+        renderToast({
+          type: 'success',
+          title: 'Data da avaliação ajustada',
+          message: `A reavaliação do ciclo ${aberto.numero} foi recalculada.`,
+          open: true,
+        });
+        return true;
+      } catch (error) {
+        renderToast(buildErrorToast(error, 'Não foi possível ajustar a data da avaliação.'));
+        return false;
+      } finally {
+        setAjustando(false);
+      }
+    },
+    [pacienteId, aberto, renderToast]
+  );
+
   return {
     ciclos,
     ciclo,
     aberto,
     pronto,
     abrindo,
+    ajustando,
     // Sem ciclo carregado, a tela se comporta como antes (editável).
     somenteLeitura: Boolean(ciclo && !ciclo.editavel),
     escolher: setSelecionadoId,
     irParaAberto: () => setSelecionadoId(aberto?.id ?? null),
     abrirNovo,
+    ajustarInicio,
   };
 }
 

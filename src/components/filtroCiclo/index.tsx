@@ -1,10 +1,15 @@
 import { useState } from 'react';
 import clsx from 'clsx';
+import moment from 'moment';
 import { BottomSheet } from '../bottomSheet';
+import { CalendarioData } from '../calendarioData';
 import type { CicloAvaliacao, CiclosAvaliacao } from './useCiclosAvaliacao';
 
 export { useCiclosAvaliacao } from './useCiclosAvaliacao';
 export type { CicloAvaliacao, CiclosAvaliacao } from './useCiclosAvaliacao';
+
+// Mesmo prazo do servidor (MESES_ATE_REAVALIACAO), só para a prévia.
+const MESES_ATE_REAVALIACAO = 6;
 
 // "2026-06-12" → "12/06/2026"
 export const dataCiclo = (iso?: string | null) => {
@@ -54,7 +59,8 @@ function Selo({ aberto }: { aberto: boolean }) {
  * Filtro de ciclo de avaliação do paciente, junto do paciente no topo do
  * Protocolo e do PEI. Abre no ciclo aberto; os concluídos são só leitura.
  * "Abrir novo ciclo" pede confirmação, avisando que o atual deixa de ser
- * editável.
+ * editável. "Ajustar data da avaliação" corrige a data do ciclo aberto (PEI
+ * feito antes de ser cadastrado); usa a mesma permissão (`podeNovo`).
  */
 export function FiltroCiclo({
   ciclos: estado,
@@ -71,9 +77,11 @@ export function FiltroCiclo({
   onAbrirNovo?: () => Promise<boolean>;
   className?: string;
 }) {
-  const { ciclos, ciclo, aberto, abrindo } = estado;
+  const { ciclos, ciclo, aberto, abrindo, ajustando } = estado;
   const [lista, setLista] = useState(false);
   const [confirmar, setConfirmar] = useState(false);
+  const [ajustar, setAjustar] = useState(false);
+  const [novaData, setNovaData] = useState('');
 
   if (!ciclo) return null;
 
@@ -89,6 +97,24 @@ export function FiltroCiclo({
   const abrirNovo = async () => {
     const abriu = await (onAbrirNovo ?? estado.abrirNovo)();
     if (abriu) setConfirmar(false);
+  };
+
+  const hoje = moment().format('YYYY-MM-DD');
+  // O ciclo aberto não começa antes do fim do anterior.
+  const fimAnterior = ciclos.find((c) => !c.aberto)?.fim ?? undefined;
+  const novaReavaliacao = novaData
+    ? moment(novaData, 'YYYY-MM-DD').add(MESES_ATE_REAVALIACAO, 'months').format('YYYY-MM-DD')
+    : '';
+  const novaVencida = Boolean(novaReavaliacao && novaReavaliacao < hoje);
+
+  const abrirAjuste = () => {
+    setNovaData(aberto?.inicio ?? hoje);
+    setLista(false);
+    setAjustar(true);
+  };
+
+  const salvarAjuste = async () => {
+    if (await estado.ajustarInicio(novaData)) setAjustar(false);
   };
 
   return (
@@ -169,6 +195,14 @@ export function FiltroCiclo({
           <>
             <button
               type="button"
+              onClick={abrirAjuste}
+              className="h-12 mt-1 flex items-center justify-center gap-2 rounded-xl border border-primary bg-white text-[15px] font-bold text-primary"
+            >
+              <i className="pi pi-calendar text-[13px]" aria-hidden />
+              Ajustar data da avaliação
+            </button>
+            <button
+              type="button"
               onClick={() => {
                 setLista(false);
                 setConfirmar(true);
@@ -183,6 +217,42 @@ export function FiltroCiclo({
             </p>
           </>
         )}
+      </BottomSheet>
+
+      <BottomSheet
+        open={ajustar}
+        onClose={() => !ajustando && setAjustar(false)}
+        titulo="Data da avaliação"
+        descricao={`Ciclo ${aberto?.numero ?? ''}: escolha o dia em que a última avaliação foi feita.`}
+      >
+        <CalendarioData valor={novaData} min={fimAnterior} max={hoje} onChange={setNovaData} />
+        <p
+          role="status"
+          className="m-0 p-3 rounded-xl bg-[#faf5fc] text-[15px] leading-[1.5] text-[#27272a]"
+        >
+          Avaliação em <strong>{dataCiclo(novaData)}</strong>.{' '}
+          {novaVencida ? 'Reavaliação vencida desde' : 'Reavaliação prevista para'}{' '}
+          <strong className={clsx(novaVencida && 'text-[#9a3412]')}>
+            {dataCiclo(novaReavaliacao)}
+          </strong>
+          .
+        </p>
+        <button
+          type="button"
+          onClick={salvarAjuste}
+          disabled={ajustando || !novaData || novaData === aberto?.inicio}
+          className="h-12 mt-1 rounded-xl bg-primary text-white text-[15px] font-bold disabled:opacity-60"
+        >
+          {ajustando ? 'Salvando…' : 'Salvar data'}
+        </button>
+        <button
+          type="button"
+          onClick={() => setAjustar(false)}
+          disabled={ajustando}
+          className="h-12 rounded-xl text-[15px] font-bold text-primary disabled:opacity-60"
+        >
+          Cancelar
+        </button>
       </BottomSheet>
 
       <BottomSheet

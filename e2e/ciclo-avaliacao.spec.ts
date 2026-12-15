@@ -66,6 +66,12 @@ const mockApi = (page: Page, chamadas: Chamada[]) =>
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
 
     if (caminho.endsWith('ciclo-avaliacao/1/novo')) return json(CICLOS_DEPOIS);
+    if (caminho.endsWith('ciclo-avaliacao/1/inicio')) {
+      return json([
+        { ...CICLOS[0], inicio: corpo.inicio, reavaliacaoEm: '2027-01-20', diasParaReavaliacao: 60 },
+        CICLOS[1],
+      ]);
+    }
     if (caminho.endsWith('ciclo-avaliacao/1')) return json(CICLOS);
     if (url.includes('paciente/app/dropdown')) return json({ data: [{ id: 1, nome: 'Gabriel Luis Guido' }] });
     if (url.includes('protocolo/dropdown')) {
@@ -169,6 +175,34 @@ test.describe('Ciclo de avaliação', () => {
     const novo = chamadas.find((c) => c.caminho.endsWith('ciclo-avaliacao/1/novo'));
     expect(novo?.metodo).toBe('POST');
     expect(novo?.corpo).toEqual({ cicloAtualId: 12 });
+  });
+
+  test('ajustar a data da avaliação recalcula a reavaliação', async ({ page }) => {
+    const chamadas: Chamada[] = [];
+    await page.clock.setFixedTime(new Date('2026-12-15T12:00:00'));
+    await mockApi(page, chamadas);
+    await authInit(page);
+    await page.goto('/pei');
+
+    await filtroCiclo(page).click();
+    await page.getByRole('button', { name: 'Ajustar data da avaliação' }).click();
+
+    const sheet = page.getByRole('dialog', { name: 'Data da avaliação' });
+    await expect(sheet.getByRole('button', { name: 'Salvar data' })).toBeDisabled();
+    // não passa do fim do ciclo anterior (12/06/2026)
+    await expect(sheet.getByRole('button', { name: 'Mês anterior' })).toBeDisabled();
+    await expect(sheet.getByRole('button', { name: '11 de junho' })).toBeDisabled();
+
+    await sheet.getByRole('button', { name: 'Próximo mês' }).click();
+    await sheet.getByRole('button', { name: '20 de julho' }).click();
+    await expect(sheet.getByRole('status')).toContainText('Reavaliação prevista para 20/01/2027');
+    await page.screenshot({ path: 'test-results/ajustar-data.png' });
+    await sheet.getByRole('button', { name: 'Salvar data' }).click();
+
+    await expect(filtroCiclo(page)).toContainText('Reavaliação prevista para 20/01/2027');
+    const ajuste = chamadas.find((c) => c.caminho.endsWith('ciclo-avaliacao/1/inicio'));
+    expect(ajuste?.metodo).toBe('PUT');
+    expect(ajuste?.corpo).toEqual({ cicloId: 12, inicio: '2026-07-20' });
   });
 
   test('PEI usa o mesmo filtro e esconde cadastro e edição no ciclo concluído', async ({ page }) => {

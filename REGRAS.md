@@ -111,6 +111,8 @@ Regras por tela e funcionalidade. **[servidor]** marca as calculadas ou validada
 - Só o ciclo aberto é editável. Ciclo concluído mostra as respostas da época, com aviso e atalho para o aberto, sem salvar, subitens, cadastrar, editar, excluir ou "Avaliar".
 - No aberto, o filtro mostra o prazo: "Reavaliação em N dias" a partir de 30 dias antes, ou "vencida".
 - “Abrir novo ciclo” pede confirmação e avisa que o atual deixa de ser editável. O novo começa com as respostas do anterior.
+- “Ajustar data da avaliação” corrige a data do ciclo aberto, para avaliação ou PEI feito antes de ser cadastrado. A reavaliação passa a contar 6 meses dela. Aparece para quem pode abrir novo ciclo.
+- **[servidor]** A data ajustada não pode ser futura nem anterior ao fim do ciclo anterior. Ciclo concluído não muda de data. As respostas salvas continuam no ciclo.
 - No Protocolo, com resposta não salva, trocar de ciclo pede salvar ou descartar; abrir novo ciclo pede para salvar ou descartar antes.
 - **[servidor]** Paciente sem ciclo ganha o ciclo 1, aberto, desde o registro de avaliação mais antigo dele.
 - **[servidor]** Abrir novo ciclo guarda a foto do Portage, VB-MAPP e Manual no ciclo que fecha. Se outra pessoa já abriu, recusa.
