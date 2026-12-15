@@ -1,0 +1,44 @@
+e2e/pei.spec.ts
+  s_903e5b0313eb24::t_2b6eae432ada81 119,250-252,254,278-282
+  s_903e5b0313eb24::t_fc1cf94c49d844 275-276
+src/constants/pdfVBMAPP.ts
+  s_903e5b0313eb24::t_2b6eae432ada81 4,93-94,100,155-156,173-175
+e2e/relatorio-evolucao.spec.ts
+  s_903e5b0313eb24::t_fc1cf94c49d844 63,259,261,285-318
+src/util/marcosVbmapp.test.ts
+  s_903e5b0313eb24::t_2b6eae432ada81 1-32
+src/util/marcosVbmapp.ts
+  s_903e5b0313eb24::t_2b6eae432ada81 1-36
+src/pages/pei/ResultadoAvaliacao.tsx
+  s_903e5b0313eb24::t_2b6eae432ada81 103-105,109,112-113,116,118,123-124,140,148
+  s_903e5b0313eb24::t_de867c7e65de17 8
+src/constants/pdfRelatorioEvolucao.ts
+  s_903e5b0313eb24::t_fc1cf94c49d844 6,74-76,119-124,184-187,224-228,234-237,259-267,281-285,691,731,745,747,755-775,778,780,783-788,790-791,793-794,796-830,832-834,838-847,851,872-905,915-925,927-946,948-956,959-1003,1008-1060,1062,1064-1110,1113-1114,1117,1127,1160-1163,1236-1243,1245
+  s_903e5b0313eb24::t_66befd06936d65 748
+  s_903e5b0313eb24::t_88f1b3ab0f6e69 744
+  s_903e5b0313eb24::t_2b6eae432ada81 7,700-702,712-715,721,723,725-727,738-740
+src/util/metasPendentes.ts
+  s_903e5b0313eb24::t_de867c7e65de17 1-40
+src/pages/PEI.tsx
+  s_903e5b0313eb24::t_2b6eae432ada81 578
+  s_903e5b0313eb24::t_de867c7e65de17 27,117,193,199
+REGRAS.md
+  s_903e5b0313eb24::t_2b6eae432ada81 152,168
+  s_903e5b0313eb24::t_fc1cf94c49d844 166-167,173-175
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "e4210b7d175e6734b54f860ba9b3071c526bdfe1",
+  "prompts": {},
+  "sessions": {
+    "s_903e5b0313eb24": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cf5d63d9-ebb7-46bb-895e-9c568ae4d6c6",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "C1321644 Isa Andressa Novaes Menezes <c1321644@interno.bb.com.br>"
+    }
+  }
+}
