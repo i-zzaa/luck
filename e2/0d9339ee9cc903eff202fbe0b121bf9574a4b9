@@ -1,0 +1,59 @@
+src/foms/pei/MetaCard.tsx
+  s_4333748ce7da49::t_cbcd1b10b0cf61 73-74,239-240
+e2e/pei-metas.spec.ts
+  s_1ee9678f7ce542::t_5f13e5546d43da 194-196
+e2e/protocolo-avaliacao.spec.ts
+  s_4333748ce7da49::t_cbcd1b10b0cf61 60-63,252-278,284-291,293,301-304,310,319,322,327,333
+  s_1ee9678f7ce542::t_5f13e5546d43da 65-66,279-283,292,320
+  s_4c89a3a42aef7a::t_65d2adc76972d4 34-35
+  s_4333748ce7da49::t_d4f3e6a3fa276c 27-32,294-300,305-309,311-318,321,323-326,328-332,334
+src/foms/pei/peiFormat.test.ts
+  s_4333748ce7da49::t_cbcd1b10b0cf61 1-30
+src/foms/pei/usePeiForm.ts
+  s_1ee9678f7ce542::t_5f13e5546d43da 4,11,33-35,429-433,531-534,548,553,606
+  s_4333748ce7da49::t_cbcd1b10b0cf61 599-602
+  s_4333748ce7da49::t_03a3df78f1a130 598
+src/foms/pei/peiFormat.ts
+  s_1ee9678f7ce542::t_5f13e5546d43da 27-28
+  s_4333748ce7da49::t_cbcd1b10b0cf61 18-22,99-106
+  s_4333748ce7da49::t_7f8286a658c63e 1-17,23,55-62
+src/foms/VBMapp.tsx
+  s_4333748ce7da49::t_cbcd1b10b0cf61 276-277,279,287,294-306,321
+  s_4333748ce7da49::t_4f55f163b11229 13,338
+REGRAS.md
+  s_4333748ce7da49::t_81ad87a12d5510 126,131-132,140
+src/foms/Portage.tsx
+  s_4333748ce7da49::t_3dacf6a473191b 15,231-236,468
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "e20d9339ee9cc903eff202fbe0b121bf9574a4b9",
+  "prompts": {},
+  "sessions": {
+    "s_1ee9678f7ce542": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f8ab0f15-8a92-4709-9e36-e13ecfa99be7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "C1321644 Isa Andressa Novaes Menezes <c1321644@interno.bb.com.br>"
+    },
+    "s_4333748ce7da49": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a4c0d103-2e64-4239-8642-46fe56d90d68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "C1321644 Isa Andressa Novaes Menezes <c1321644@interno.bb.com.br>"
+    },
+    "s_4c89a3a42aef7a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "018feb3d-7621-4fa0-b967-3ef8f671f411",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Isa Andressa Novaes Menezes <c1321644@interno.bb.com.br>"
+    }
+  }
+}
