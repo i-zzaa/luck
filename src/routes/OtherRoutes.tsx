@@ -1,7 +1,9 @@
-import { lazy, Suspense } from 'react';
+import { CSSProperties, lazy, Suspense, useState } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import { LayoutDefault } from '../components/layoutDefault';
 import { Nav } from '../components/Nav';
+import { LARGURA_MENU } from '../components/Nav/MenuLateral';
+import { useIsDesktop } from '../components/Nav/useIsDesktop';
 import { LoadingHeron } from '../components/loading';
 import { MustChangePasswordModal } from '../components/mustChangePasswordModal';
 import { useAuth } from '../contexts/auth';
@@ -51,25 +53,28 @@ export interface RoutesProps {
   // não aparece na barra e quem abre pelo link vai para a primeira tela
   // permitida.
   permission?: string;
+  // Desktop: a tela usa a largura toda (colunas). As outras ficam numa
+  // coluna central (ver LayoutDefault).
+  larga?: boolean;
 }
 
 export const ROUTES: RoutesProps[] = [
-  { path: '*', componentRoute: Home, icon: '', menu: false, title: 'Início', permission: PERMISSAO.INICIO },
+  { path: '*', componentRoute: Home, icon: '', menu: false, title: 'Início', permission: PERMISSAO.INICIO, larga: true },
   // Sessão aberta pelo id do calendário na URL (sobrevive a F5/link direto
   // — o evento vem de GET /sessao/calendario/:id).
-  { path: `${CONSTANTES_ROUTERS.SESSION}/:calendarioId`, componentRoute: Session, icon: '', menu: false, title: 'Sessão', permission: PERMISSAO.SESSAO },
+  { path: `${CONSTANTES_ROUTERS.SESSION}/:calendarioId`, componentRoute: Session, icon: '', menu: false, title: 'Sessão', permission: PERMISSAO.SESSAO, larga: true },
   { path: CONSTANTES_ROUTERS.DTT, componentRoute: DTT, icon: '', menu: false, title: 'DTT', permission: PERMISSAO.DTT },
   { path: CONSTANTES_ROUTERS.METAS, componentRoute: Metas, icon: '', menu: false, title: 'Metas', permission: PERMISSAO.METAS },
   // Tab bar: Início, Protocolo, Agenda (botão central), PEI e Resumos — a
   // ordem aqui é a ordem na barra. A 1ª resposta virou uma aba dentro do
   // PEI; a rota continua valendo por link direto, fora da barra.
-  { path: CONSTANTES_ROUTERS.HOME, componentRoute: Home, icon: 'pi pi-home', menu: true, title: 'Início', permission: PERMISSAO.INICIO },
+  { path: CONSTANTES_ROUTERS.HOME, componentRoute: Home, icon: 'pi pi-home', menu: true, title: 'Início', permission: PERMISSAO.INICIO, larga: true },
   // pi-verified (não pi-book, o mesmo do PEI) de propósito: lado a lado
   // na tab bar, o mesmo ícone ficava ambíguo.
   { path: CONSTANTES_ROUTERS.PROTOCOLO, componentRoute: PROTOCOLO, icon: 'pi pi-verified', menu: true, title: 'Protocolo de Avaliação', permission: PERMISSAO.PROTOCOLO },
   { path: CONSTANTES_ROUTERS.PEICADASTRO, componentRoute: PEICADASTRO, icon: '', menu: false, title: 'Cadastro de PEI', permission: PERMISSAO.PEI_CADASTRO },
-  { path: CONSTANTES_ROUTERS.CALENDAR, componentRoute: Schedule, icon: 'pi pi-calendar', menu: true, title: 'Agenda', permission: PERMISSAO.AGENDA },
-  { path: CONSTANTES_ROUTERS.PEI, componentRoute: PEI, icon: 'pi pi-book', menu: true, title: 'PEI', permission: PERMISSAO.PEI },
+  { path: CONSTANTES_ROUTERS.CALENDAR, componentRoute: Schedule, icon: 'pi pi-calendar', menu: true, title: 'Agenda', permission: PERMISSAO.AGENDA, larga: true },
+  { path: CONSTANTES_ROUTERS.PEI, componentRoute: PEI, icon: 'pi pi-book', menu: true, title: 'PEI', permission: PERMISSAO.PEI, larga: true },
   { path: CONSTANTES_ROUTERS.PRIMEIRARESPOSTA, componentRoute: PrimeiraResposta, icon: 'pi pi-check-square', menu: false, title: 'Primeira Resposta', permission: PERMISSAO.PRIMEIRA_RESPOSTA },
   // Folha de "Relatório evolutivo de sessão": resumos assinados do mês.
   { path: CONSTANTES_ROUTERS.RESUMOS, componentRoute: Resumos, icon: 'pi pi-file-edit', menu: true, title: 'Resumos de Sessão', permission: PERMISSAO.RESUMOS },
@@ -79,6 +84,15 @@ const OtherRoutes = () => {
 
   const routes: RoutesProps[] = ROUTES;
   const { mustChangePassword } = useAuth();
+  const isDesktop = useIsDesktop();
+  const [menuAberto, setMenuAberto] = useState(false);
+  // Largura ocupada pelo menu lateral: lida pelo conteúdo e pelos rodapés
+  // fixos (Salvar), que se deslocam juntos quando ele abre.
+  const larguraMenu = !isDesktop
+    ? '0px'
+    : menuAberto
+    ? LARGURA_MENU.aberto
+    : LARGURA_MENU.fechado;
 
   return (
     // 100dvh = altura visível de verdade (h-screen/100vh no iOS inclui a
@@ -87,9 +101,12 @@ const OtherRoutes = () => {
     // ele tinha h-screen inteiro empurrado 3,5rem pra baixo, então o fim
     // de toda tela (incluindo a reserva da tab bar) ficava fora da tela.
     // A reserva de espaço da tab bar fica no LayoutDefault.
-    <div className="flex flex-col overflow-hidden bg-background h-[100dvh] w-full">
-      <Nav />
-      <main className="flex-1 min-h-0 mt-14">
+    <div
+      className="flex flex-col overflow-hidden bg-background h-[100dvh] w-full"
+      style={{ '--menu-lateral': larguraMenu } as CSSProperties}
+    >
+      <Nav menuAberto={menuAberto} setMenuAberto={setMenuAberto} />
+      <main className="flex-1 min-h-0 mt-14 lg:mt-0 lg:pl-[var(--menu-lateral)] duration-700">
         {/* Enquanto a troca de senha obrigatória estiver pendente, as
             páginas não são montadas: evita que telas por trás do modal
             disparem requisições que o backend vai bloquear (e encher a
@@ -104,7 +121,7 @@ const OtherRoutes = () => {
                   path={route.path}
                   element={
                     <RotaPermitida permission={route.permission}>
-                      <LayoutDefault>
+                      <LayoutDefault larga={route.larga}>
                         <route.componentRoute />
                       </LayoutDefault>
                     </RotaPermitida>

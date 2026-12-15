@@ -102,3 +102,19 @@ tr {
   pointer-events: none;
   color: var(--gray-400);
 }
+
+/* Exceção à barra escondida: caixa que rola na horizontal no desktop (grade
+   da Agenda), onde quem usa mouse precisa da barra para arrastar. */
+.barra-visivel {
+  scrollbar-width: thin;
+}
+
+.barra-visivel::-webkit-scrollbar {
+  display: block;
+  height: 10px;
+}
+
+.barra-visivel::-webkit-scrollbar-thumb {
+  background: var(--gray-400);
+  border-radius: 5px;
+}

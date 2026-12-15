@@ -91,7 +91,7 @@ export default function Metas() {
       />
 
       {pode(PERMISSAO.METAS_BOTAO_SALVAR) && selection.hasAnyContent && (
-        <div className="fixed inset-x-0 bottom-0 z-10 px-4 pt-3 bg-background border-t border-gray-300 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+        <div className="fixed inset-x-0 lg:left-[var(--menu-lateral)] lg:px-[max(1.5rem,calc((100%-960px)/2))] bottom-0 z-10 px-4 pt-3 bg-background border-t border-gray-300 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
           <ButtonHeron
             text="Salvar"
             type="primary"

@@ -169,7 +169,7 @@ export default function PEICADASTRO({
 
       <div
         className={clsx(
-          'fixed inset-x-0 z-10 px-4 pt-3 bg-background border-t border-gray-300 pb-[calc(0.75rem+env(safe-area-inset-bottom))]',
+          'fixed inset-x-0 lg:left-[var(--menu-lateral)] lg:bottom-0 lg:px-[max(1.5rem,calc((100%-960px)/2))] z-10 px-4 pt-3 bg-background border-t border-gray-300 pb-[calc(0.75rem+env(safe-area-inset-bottom))]',
           // acima da tab bar flutuante quando ela está visível na mesma
           // tela (cadastro novo em /protocolo-av; na edição ela some —
           // ver Nav/useIsTabRoute.ts e Nav/bottomTabBarLayout.ts)

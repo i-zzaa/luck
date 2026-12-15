@@ -6,17 +6,55 @@ import { Confirm } from '../confirm';
 import { usePageTitle } from './usePageTitle';
 import { useIsTabRoute } from './useIsTabRoute';
 import { BottomTabBar } from './BottomTabBar';
+import { MenuLateral } from './MenuLateral';
+import { useIsDesktop } from './useIsDesktop';
 import { CONSTANTES_ROUTERS } from '../../routes/OtherRoutes';
 
-export const Nav = () => {
+interface NavProps {
+  // Menu lateral aberto (desktop): quem empurra o conteúdo é OtherRoutes.
+  menuAberto: boolean;
+  setMenuAberto: (aberto: boolean) => void;
+}
+
+export const Nav = ({ menuAberto, setMenuAberto }: NavProps) => {
   const navigate = useNavigate();
   const { Logout } = useContext(AuthContext);
   const pageTitle = usePageTitle();
   const isTabRoute = useIsTabRoute();
+  const isDesktop = useIsDesktop();
   const { pathname } = useLocation();
   // No Início a saudação já diz onde a pessoa está — o título repetia.
   const isInicio = pathname === '/' || pathname === `/${CONSTANTES_ROUTERS.HOME}`;
   const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false);
+
+  const confirmarSaida = (
+    <Confirm
+      open={confirmLogoutOpen}
+      title="Sair"
+      message="Deseja realmente sair da sua conta?"
+      icon="pi pi-sign-out"
+      acceptLabel="Sair"
+      rejectLabel="Cancelar"
+      onAccept={Logout}
+      onReject={() => setConfirmLogoutOpen(false)}
+      onClose={() => setConfirmLogoutOpen(false)}
+    />
+  );
+
+  // Desktop: menu lateral no lugar da barra do topo e da tab bar. O título
+  // e o voltar ficam no conteúdo (TituloPagina).
+  if (isDesktop) {
+    return (
+      <>
+        <MenuLateral
+          open={menuAberto}
+          setOpen={setMenuAberto}
+          onSair={() => setConfirmLogoutOpen(true)}
+        />
+        {confirmarSaida}
+      </>
+    );
+  }
 
   return (
     <>
@@ -62,17 +100,7 @@ export const Nav = () => {
         </aside>
       </nav>
       {isTabRoute && <BottomTabBar />}
-      <Confirm
-        open={confirmLogoutOpen}
-        title="Sair"
-        message="Deseja realmente sair da sua conta?"
-        icon="pi pi-sign-out"
-        acceptLabel="Sair"
-        rejectLabel="Cancelar"
-        onAccept={Logout}
-        onReject={() => setConfirmLogoutOpen(false)}
-        onClose={() => setConfirmLogoutOpen(false)}
-      />
+      {confirmarSaida}
     </>
   );
 };

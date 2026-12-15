@@ -13,6 +13,9 @@ import { isSlotLivre } from '../util/evento';
 import { BottomSheet } from '../components/bottomSheet';
 import { Segmentado } from '../foms/protocolo/avaliacao';
 import { HorarioLivre, SessaoCard } from './agenda/SessaoCard';
+import { ColunaGrade, GradeHorarios, chaveDaSessao } from './agenda/GradeHorarios';
+import { DetalheSessao } from './agenda/DetalheSessao';
+import { useIsDesktop } from '../components/Nav/useIsDesktop';
 import { PERMISSAO } from '../constants/permissoes';
 import { permissionAuth } from '../contexts/permission';
 import { CalendarioPeriodo } from '../components/calendarioPeriodo';
@@ -44,7 +47,15 @@ export const Schedule = () => {
 
   const [agenda, setAgenda] = useState<AgendaAgrupada>(AGENDA_VAZIA);
   const [loading, setLoading] = useState<boolean>(false);
-  const [viewMode, setViewMode] = useState<ViewMode>('dia');
+  const isDesktop = useIsDesktop();
+  // Desktop abre na semana (grade de horários). Na agenda de todos os
+  // terapeutas, no dia: uma coluna por terapeuta.
+  const [viewMode, setViewMode] = useState<ViewMode>(() =>
+    isDesktop && pode(PERMISSAO.AGENDA_FILTRO_PERIODO_SEMANA) && !pode(PERMISSAO.AGENDA_ESCOPO_TODOS)
+      ? 'semana'
+      : 'dia'
+  );
+  const [sessaoEscolhida, setSessaoEscolhida] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
 
   // filtro de período customizado (aba "Período" -> bottom sheet)
@@ -158,6 +169,8 @@ export const Schedule = () => {
     // inteira — é ela que diz qual dia foi atendido.
     navigate(`/${CONSTANTES_ROUTERS.SESSION}/${item.id}?data=${item.date}`);
 
+  const abrirMetas = (item: any) => navigate(`/${CONSTANTES_ROUTERS.METAS}`, { state: item });
+
   const formatItem = (item: any) =>
     isSlotLivre(item) ? (
       <HorarioLivre key={item.id} item={item} />
@@ -167,7 +180,7 @@ export const Schedule = () => {
         item={item}
         mostrarTerapeuta={verTodos}
         onAbrir={() => abrirSessao(item)}
-        onMetas={() => navigate(`/${CONSTANTES_ROUTERS.METAS}`, { state: item })}
+        onMetas={() => abrirMetas(item)}
       />
     );
 
@@ -188,7 +201,132 @@ export const Schedule = () => {
     return mapa;
   }, [dias]);
 
-  const rotuloPeriodo =
+  // Grade do desktop: a própria semana, ou o dia de todos os terapeutas. Os
+  // outros modos continuam em lista.
+  const emGrade = isDesktop && (verTodos ? viewMode === 'dia' : viewMode === 'semana');
+
+  const colunasDaSemana = (): ColunaGrade[] => {
+    const inicio = getInicioSemana(selectedDate);
+    return Array.from({ length: 7 }, (_, i) => {
+      const dia = moment(inicio).add(i, 'days');
+      const chave = dia.format('YYYY-MM-DD');
+      const itens = dias.find((d) => moment(d.data).format('YYYY-MM-DD') === chave)?.itens ?? [];
+      const hoje = dia.isSame(new Date(), 'day');
+      return {
+        chave,
+        itens,
+        titulo: (
+          <span
+            className={clsx(
+              'flex items-center gap-1.5 text-[13px] font-bold',
+              hoje ? 'text-primary' : 'text-gray-800'
+            )}
+          >
+            {DIAS_SEMANA[i] ?? 'DOM'}
+            <span
+              className={clsx(
+                'min-w-[28px] h-7 px-1 flex items-center justify-center rounded-full text-[15px]',
+                hoje ? 'bg-primary text-white' : 'text-[#27272a]'
+              )}
+            >
+              {dia.format('D')}
+            </span>
+          </span>
+        ),
+      };
+      // domingo só aparece se tiver sessão
+    }).filter((coluna, i) => i < 6 || coluna.itens.length > 0);
+  };
+
+  const colunasPorTerapeuta = (): ColunaGrade[] => {
+    const grupos = new Map<string, { nome: string; itens: any[] }>();
+    const itensDoDia: any[] = dias.flatMap((dia) => dia.itens ?? []);
+    itensDoDia.forEach((item: any) => {
+        const nome = item?.terapeuta?.usuario?.nome || 'Sem terapeuta';
+        const chave = String(item?.terapeuta?.usuarioId ?? item?.terapeuta?.id ?? nome);
+        const grupo = grupos.get(chave) ?? { nome, itens: [] as any[] };
+        grupo.itens.push(item);
+        grupos.set(chave, grupo);
+      });
+    return [...grupos.entries()]
+      .sort(([, a], [, b]) => a.nome.localeCompare(b.nome))
+      .map(([chave, { nome, itens }]) => ({
+        chave,
+        itens,
+        titulo: (
+          <span title={nome} className="truncate text-[13px] font-bold text-[#27272a]">
+            {nome}
+          </span>
+        ),
+      }));
+  };
+
+  const renderGrade = () => (
+    <div className="grid grid-cols-[minmax(0,1fr)_240px] items-start gap-4 xl:grid-cols-[minmax(0,1fr)_300px] xl:gap-6">
+      <GradeHorarios
+        colunas={verTodos ? colunasPorTerapeuta() : colunasDaSemana()}
+        // seg–sáb cabe inteira em 1024px; terapeutas rolam para o lado
+        larguraMinima={verTodos ? 150 : 94}
+        selecionada={sessaoEscolhida}
+        onSelecionar={(item) => setSessaoEscolhida(chaveDaSessao(item))}
+      />
+      <div className="sticky top-4">
+        <DetalheSessao
+          item={
+            dias
+              .flatMap((dia) => dia.itens ?? [])
+              .find((item: any) => !isSlotLivre(item) && chaveDaSessao(item) === sessaoEscolhida) ?? null
+          }
+          mostrarTerapeuta={verTodos}
+          onAbrir={abrirSessao}
+          onMetas={abrirMetas}
+        />
+      </div>
+    </div>
+  );
+
+  // Desktop: anda um dia, uma semana ou um mês, conforme a aba.
+  const unidade = viewMode === 'dia' ? 'day' : viewMode === 'semana' ? 'week' : 'month';
+  const andar = (n: number) => setSelectedDate(moment(selectedDate).add(n, unidade).toDate());
+  const tituloPeriodo = () => {
+    const data = moment(selectedDate);
+    if (viewMode === 'dia') return firtUpperCase(data.format('dddd, D [de] MMMM'));
+    if (viewMode === 'mes') return firtUpperCase(data.format('MMMM [de] YYYY'));
+    const inicio = moment(getInicioSemana(selectedDate));
+    return `${inicio.format('DD/MM')} a ${moment(inicio).add(6, 'days').format('DD/MM')}`;
+  };
+
+  const renderNavegacao = isDesktop && viewMode !== 'periodo' && (
+    <div className="flex items-center gap-2">
+      {[
+        { passo: -1, icone: 'pi-chevron-left', rotulo: 'Período anterior' },
+        { passo: 1, icone: 'pi-chevron-right', rotulo: 'Próximo período' },
+      ].map(({ passo, icone, rotulo }) => (
+        <button
+          key={passo}
+          type="button"
+          onClick={() => andar(passo)}
+          aria-label={rotulo}
+          className="w-10 h-10 flex items-center justify-center rounded-[10px] border border-gray-200 bg-white text-primary"
+        >
+          <i aria-hidden className={clsx('pi text-[13px]', icone)} />
+        </button>
+      ))}
+      <span className="px-1 text-[15px] font-bold text-[#27272a]">{tituloPeriodo()}</span>
+    </div>
+  );
+
+  // "nesta semana"/"neste mês" só vale para o período atual; o desktop
+  // também navega para outros.
+  const foraDoAtual =
+    (viewMode === 'semana' && !moment(selectedDate).isSame(new Date(), 'isoWeek')) ||
+    (viewMode === 'mes' && !moment(selectedDate).isSame(new Date(), 'month'));
+
+  const rotuloPeriodo = foraDoAtual
+    ? viewMode === 'semana'
+      ? 'na semana'
+      : 'no mês'
+    :
     viewMode === 'dia'
       ? moment(selectedDate).isSame(new Date(), 'day')
         ? 'hoje'
@@ -201,6 +339,7 @@ export const Schedule = () => {
 
   const renderContent = () => {
     if (loading) return <LoadingHeron />;
+    if (emGrade && (dias.length > 0 || !verTodos)) return renderGrade();
     if (!dias.length) {
       return (
         <div className="py-7 px-4 border border-dashed border-gray-300 rounded-[14px] text-center text-[14px] text-gray-800">
@@ -231,7 +370,9 @@ export const Schedule = () => {
               </span>
             )}
           </div>
-          {dia.itens.map((item: any) => formatItem(item))}
+          <div className="flex flex-col gap-2 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:items-start">
+            {dia.itens.map((item: any) => formatItem(item))}
+          </div>
         </section>
       );
     });
@@ -343,7 +484,7 @@ export const Schedule = () => {
       aria-checked={meusAtendimentos}
       onClick={() => setMeusAtendimentos((v) => !v)}
       className={clsx(
-        'self-start h-9 flex items-center gap-1.5 px-3 rounded-full border text-[13px] font-bold duration-200',
+        'self-start lg:self-center h-9 flex items-center gap-1.5 px-3 rounded-full border text-[13px] font-bold duration-200',
         meusAtendimentos
           ? 'bg-primary border-primary text-white'
           : 'bg-white border-gray-300 text-[#3f3f46]'
@@ -391,9 +532,12 @@ export const Schedule = () => {
 
   return (
     <div className="mt-2 flex flex-col gap-3">
-      {renderTabs}
-      {renderMeusAtendimentos}
-      {viewMode !== 'periodo' && pode(PERMISSAO.AGENDA_FILTRO_DIA_SEMANA) && renderDiaStrip}
+      <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center">
+        <div className="lg:w-[420px]">{renderTabs}</div>
+        {renderNavegacao}
+        {renderMeusAtendimentos}
+      </div>
+      {viewMode !== 'periodo' && !(isDesktop && viewMode !== 'dia') && pode(PERMISSAO.AGENDA_FILTRO_DIA_SEMANA) && renderDiaStrip}
       {renderResumo}
       {renderPeriodoSheet}
       {renderContent()}

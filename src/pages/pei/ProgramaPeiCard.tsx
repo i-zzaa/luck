@@ -125,10 +125,22 @@ function Meta({
   );
 }
 
+// "3 metas, 2 atingidas"
+export const resumoPrograma = (item: any) => {
+  const metas: any[] = item?.metas || [];
+  const atingidas = metas.filter(metaAtingida).length;
+  return `${metas.length} ${plural(metas.length, 'meta', 'metas')}, ${atingidas} ${plural(
+    atingidas,
+    'atingida',
+    'atingidas'
+  )}`;
+};
+
 interface ProgramaPeiCardProps {
   item: any;
   open: boolean;
-  onToggle: () => void;
+  // Sem onToggle, o card fica sempre aberto (painel do desktop).
+  onToggle?: () => void;
   // Portage: colunas por meta; Manual/VB-MAPP: no programa.
   colunasPorMeta: boolean;
   // Só no Manual: editar/excluir o programa inteiro (peiIds).
@@ -148,21 +160,11 @@ export function ProgramaPeiCard({
 }: ProgramaPeiCardProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const metas: any[] = item?.metas || [];
-  const atingidas = metas.filter(metaAtingida).length;
   const nome = item?.programa?.nome ?? item?.programa ?? '';
   const procedimento = !colunasPorMeta ? item?.procedimentoEnsino?.nome : null;
   const temAcoes = !!(onEditar || onExcluir);
 
-  const resumo = [
-    procedimento,
-    `${metas.length} ${plural(metas.length, 'meta', 'metas')}, ${atingidas} ${plural(
-      atingidas,
-      'atingida',
-      'atingidas'
-    )}`,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const resumo = [procedimento, resumoPrograma(item)].filter(Boolean).join(' · ');
 
   return (
     <article className="relative bg-white border border-gray-200 rounded-[14px]">
@@ -170,8 +172,9 @@ export function ProgramaPeiCard({
         <button
           type="button"
           onClick={onToggle}
-          aria-expanded={open}
-          className="flex-1 min-w-0 min-h-[68px] flex flex-col gap-1 pt-3 pb-3 pl-3.5 pr-1 text-left"
+          disabled={!onToggle}
+          aria-expanded={onToggle ? open : undefined}
+          className="disabled:cursor-default flex-1 min-w-0 min-h-[68px] flex flex-col gap-1 pt-3 pb-3 pl-3.5 pr-1 text-left"
         >
           <span className="text-[16px] font-bold text-[#27272a] break-words">{nome}</span>
           <span className="text-[13px] text-gray-800">{resumo}</span>
@@ -187,6 +190,7 @@ export function ProgramaPeiCard({
             <i className="pi pi-ellipsis-h" />
           </button>
         )}
+        {onToggle && (
         <button
           type="button"
           onClick={onToggle}
@@ -195,6 +199,7 @@ export function ProgramaPeiCard({
         >
           <i className={clsx('pi pi-chevron-down transition-transform', open && 'rotate-180')} />
         </button>
+        )}
       </div>
 
       {menuOpen && (

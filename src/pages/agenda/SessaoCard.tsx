@@ -66,6 +66,19 @@ const statusDaSessao = (item: any) => {
   return null;
 };
 
+// Cor, especialidade, status e detalhes exibidos — iguais no card e na
+// grade do desktop.
+export const aparenciaDaSessao = (item: any) => {
+  const codigo = resolveEspecialidadeCodigo(item?.especialidade);
+  return {
+    corBarra: codigo ? colorsData[codigo] : '#d3d3d3',
+    corTexto: codigo ? TEXTO_ESPECIALIDADE[codigo] : '#52525b',
+    especialidade: codigo ? NOME_CURTO[codigo] : item?.especialidade?.nome,
+    status: statusDaSessao(item),
+    detalhes: [item?.modalidadeExibicao, item?.localExibicao].filter(Boolean).join(' · '),
+  };
+};
+
 export function HorarioLivre({ item }: { item: any }) {
   return (
     <div className="min-h-[44px] flex items-center gap-3 px-3.5 border border-dashed border-gray-300 rounded-xl text-[13px] text-gray-800">
@@ -96,14 +109,9 @@ export function SessaoCard({
   const passada = sessaoPassada(item);
   const mostrarMetas = sessaoComMetas(item) && pode(PERMISSAO.AGENDA_EVENTO_BOTAO_METAS);
 
-  const codigo = resolveEspecialidadeCodigo(item?.especialidade);
-  const corBarra = codigo ? colorsData[codigo] : '#d3d3d3';
-  const corTexto = codigo ? TEXTO_ESPECIALIDADE[codigo] : '#52525b';
-  const especialidade = codigo ? NOME_CURTO[codigo] : item?.especialidade?.nome;
-  const status = statusDaSessao(item);
+  const { corBarra, corTexto, especialidade, status, detalhes } = aparenciaDaSessao(item);
   const inicio = item?.data?.start;
   const fim = item?.data?.end;
-  const detalhes = [item?.modalidadeExibicao, item?.localExibicao].filter(Boolean).join(' · ');
 
   return (
     <article

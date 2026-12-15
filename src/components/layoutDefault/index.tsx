@@ -1,11 +1,14 @@
 import clsx from 'clsx';
+import { TituloPagina } from '../Nav/TituloPagina';
 import { useIsTabRoute } from '../Nav/useIsTabRoute';
 
 interface Props {
   children: JSX.Element;
+  // Desktop: tela em colunas usa a largura toda; as demais, coluna central.
+  larga?: boolean;
 }
 
-export const LayoutDefault = ({ children }: Props) => {
+export const LayoutDefault = ({ children, larga = false }: Props) => {
   // Esse `overflow-y-auto` (não o `main` em OtherRoutes.tsx, que não
   // tem altura/overflow próprios) é o scroll de verdade de cada tela —
   // por isso a reserva de espaço pra tab bar flutuante do rodapé
@@ -27,12 +30,14 @@ export const LayoutDefault = ({ children }: Props) => {
     <div className="h-full overflow-y-auto overflow-x-hidden">
       <div
         className={clsx(
-          'mx-2 pt-4',
+          'mx-2 pt-4 lg:mx-auto lg:px-6 lg:pb-24',
+          larga ? 'lg:max-w-[1600px]' : 'lg:max-w-[1008px]',
           isTabRoute
             ? 'pb-[calc(5.25rem+1rem+env(safe-area-inset-bottom))]'
             : 'pb-[calc(4rem+env(safe-area-inset-bottom))]'
         )}
       >
+        <TituloPagina />
         {children}
       </div>
     </div>

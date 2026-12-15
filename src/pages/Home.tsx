@@ -194,7 +194,7 @@ export default function Home() {
   // sessão para finalizar.
   const renderPendencias = pode(PERMISSAO.INICIO_PENDENCIAS) && resumosPendentes.length > 0 && (
     <section className="mb-4">
-      <div className="px-1 mb-2">
+      <div className="px-1 mb-2 lg:min-h-[32px] lg:flex lg:items-center">
         <SectionTitle>Pendências</SectionTitle>
       </div>
       <div className="bg-[#fef2f2] border border-[#fecaca] rounded-[14px] overflow-hidden">
@@ -444,10 +444,15 @@ export default function Home() {
   return (
     <div className="font-inter">
       {renderSaudacao}
-      {renderPendencias}
-      {renderPushBanner}
-      {renderAgenda}
-      {renderNumeros}
+      {/* Desktop: o dia à esquerda; pendências, aviso e números à direita. */}
+      <div className="lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(320px,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-6">
+        <div className="lg:col-start-2 lg:row-start-1">
+          {renderPendencias}
+          {renderPushBanner}
+        </div>
+        <div className="min-w-0 lg:col-start-1 lg:row-start-1 lg:row-span-2">{renderAgenda}</div>
+        <div className="lg:col-start-2 lg:row-start-2 lg:-mt-6">{renderNumeros}</div>
+      </div>
     </div>
   );
 }

@@ -138,7 +138,11 @@ export const Session = () => {
   };
 
   return (
-    <div className="mt-2 flex flex-col gap-3 overflow-x-hidden pb-24">
+    // Desktop: tentativas à esquerda, resumo e assinatura à direita (fixos
+    // enquanto a lista rola). overflow visível ali porque o hidden do
+    // celular viraria contêiner de rolagem e desligaria o sticky.
+    <div className="mt-2 flex flex-col gap-3 overflow-x-hidden pb-24 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(340px,420px)] lg:items-start lg:gap-6 lg:overflow-visible lg:pb-0">
+      <div className="min-w-0 flex flex-col gap-3">
       {renderCabecalho()}
 
       {!isEdit && total > 0 && (
@@ -227,6 +231,9 @@ export const Session = () => {
         />
       )}
 
+      </div>
+
+      <div className="min-w-0 flex flex-col gap-3 lg:sticky lg:top-4">
       {/* Resumo: o mesmo componente de antes. */}
       <div>
         <div className="flex items-center justify-between mx-2 mt-3">
@@ -280,7 +287,7 @@ export const Session = () => {
       )}
 
       {!isEdit && (
-        <div className="fixed inset-x-0 bottom-0 z-10 px-4 pt-3 bg-background border-t border-gray-300 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+        <div className="fixed inset-x-0 bottom-0 z-10 px-4 pt-3 bg-background border-t border-gray-300 pb-[calc(0.75rem+env(safe-area-inset-bottom))] lg:static lg:border-0 lg:bg-transparent lg:p-0">
           {pode(PERMISSAO.SESSAO_BOTAO_ASSINAR) && (
             <ButtonHeron
               text="Assinar e finalizar"
@@ -294,6 +301,8 @@ export const Session = () => {
           )}
         </div>
       )}
+
+      </div>
 
       <JanelaDeAssinatura
         aberta={assinaturaAberta}

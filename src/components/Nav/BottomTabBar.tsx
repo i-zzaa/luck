@@ -13,7 +13,7 @@ import { CONSTANTES_ROUTERS } from '../../routes/OtherRoutes';
 // comparação normal, então sem esse caso especial NENHUM item ficava
 // destacado bem na primeira tela que o usuário vê (ver useIsTabRoute.ts
 // pro mesmo caso, aplicado a "a tab bar aparece ou não").
-const useIsActiveTab = (path: string) => {
+export const useIsActiveTab = (path: string) => {
   const { pathname } = useLocation();
   if (pathname === '/') return path === CONSTANTES_ROUTERS.HOME;
 
@@ -26,7 +26,7 @@ const useIsActiveTab = (path: string) => {
 // Função, não constante de módulo: OtherRoutes importa (via Nav) este
 // arquivo, e no load do módulo CONSTANTES_ROUTERS ainda é undefined
 // (import circular) — ler na hora de renderizar evita isso.
-const rotuloCurto = (path: string, title: string) => {
+export const rotuloCurto = (path: string, title: string) => {
   if (path === CONSTANTES_ROUTERS.PROTOCOLO) return 'Protocolo';
   if (path === CONSTANTES_ROUTERS.RESUMOS) return 'Resumos';
   return title;

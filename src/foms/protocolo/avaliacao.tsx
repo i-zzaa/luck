@@ -401,7 +401,7 @@ export function BarraSalvar({
   return (
     <div
       className={clsx(
-        'fixed inset-x-4 z-10 min-h-[56px] flex items-center gap-3 py-1.5 pr-1.5 pl-4 rounded-[14px] bg-[#27272a] text-white shadow-lg',
+        'fixed inset-x-4 lg:left-[calc(var(--menu-lateral)+1.5rem)] lg:right-6 lg:bottom-4 lg:max-w-[960px] lg:mx-auto z-10 min-h-[56px] flex items-center gap-3 py-1.5 pr-1.5 pl-4 rounded-[14px] bg-[#27272a] text-white shadow-lg',
         isTabRoute ? ABOVE_TAB_BAR : 'bottom-[calc(1rem+env(safe-area-inset-bottom))]'
       )}
     >

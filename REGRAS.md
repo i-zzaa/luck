@@ -24,6 +24,7 @@ Regras por tela e funcionalidade. **[servidor]** marca as calculadas ou validada
 - Há um código por tela, botão e campo. Sem ele, a tela ou o botão some e o campo fica bloqueado.
 - Rota sem permissão leva à primeira aba permitida. Sem nenhuma, aparece o aviso “Sem acesso às telas do app”.
 - Abas: Início, Protocolo, Agenda, PEI e Resumos. Aparecem só nas telas raiz; as internas têm “voltar”.
+- No computador (tela a partir de 1024 px), um menu lateral substitui a barra do topo e as abas: só ícones, abre ao passar o mouse. Tem as mesmas telas permitidas e o Sair, com confirmação.
 - O último paciente escolhido vale para Protocolo, PEI, Primeira Resposta e Resumos, até sair.
 - **[servidor]** A lista de pacientes dessas telas segue o escopo do grupo de permissão (seção 16).
 
@@ -54,6 +55,7 @@ Regras por tela e funcionalidade. **[servidor]** marca as calculadas ou validada
 - **[servidor]** A semana vai de segunda a domingo; a faixa de dias na tela vai até sábado.
 - Período exige as duas datas, início menor ou igual ao fim, e só busca em “Aplicar”.
 - Horários livres aparecem, mas não são clicáveis.
+- No computador, abre na Semana, em grade de horários, e a sessão escolhida mostra os detalhes ao lado. Para quem vê todos os terapeutas, abre no dia, com uma coluna por terapeuta. As setas mudam de dia, semana ou mês.
 - Status do card, por prioridade: Atendida > Falta/Atestado > Não atendida (dia passado sem atendimento) > status do evento.
 - **[servidor]** Abrir sessão: exige permissão, não ser horário livre, e o status permitir atendimento ou já estar atendida (abre só leitura). O cadastro do status define se permite.
 - Botão “Metas”: aparece para quem tem a permissão, em sessão de hoje ou futura. Some se a sessão já foi atendida ou é de dia passado, e com status de falta, atestado, cancelamento, férias do terapeuta ou feriado.

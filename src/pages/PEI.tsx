@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { PERMISSAO } from '../constants/permissoes';
 import { api, dropDown, filter } from '../server';
@@ -15,8 +16,9 @@ import { RichTextEditor } from '../components/richTextEditor';
 import { Segmentado } from '../foms/protocolo/avaliacao';
 import { TabelaPortage } from './pei/TabelaPortage';
 import { TabelaVBMapp } from './pei/TabelaVBMapp';
-import { ProgramaPeiCard } from './pei/ProgramaPeiCard';
+import { ProgramaPeiCard, resumoPrograma } from './pei/ProgramaPeiCard';
 import PrimeiraResposta from './PrimeiraResposta';
+import { useIsDesktop } from '../components/Nav/useIsDesktop';
 import { guardarPacienteAtual, lerPacienteAtual } from '../util/pacienteAtual';
 import { AvisoCicloConcluido, FiltroCiclo, useCiclosAvaliacao } from '../components/filtroCiclo';
 import {
@@ -55,6 +57,7 @@ const PEI = () => {
   // "não tem nada".
   const [buscou, setBuscou] = useState(false);
   const [aberto, setAberto] = useState<number | null>(null);
+  const isDesktop = useIsDesktop();
   const [trocandoPaciente, setTrocandoPaciente] = useState(false);
   const [relatorioAberto, setRelatorioAberto] = useState(false);
 
@@ -401,7 +404,7 @@ const PEI = () => {
     }
 
     return (
-      <section className="bg-white border border-gray-200 rounded-[14px] pt-3 pb-3.5 pl-3.5 pr-2 flex flex-col gap-3">
+      <section className="bg-white border border-gray-200 rounded-[14px] pt-3 pb-3.5 pl-3.5 pr-2 flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:items-center">
         {temPaciente && (
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 shrink-0 rounded-full bg-[#f3e8f7] text-primary flex items-center justify-center text-[15px] font-bold">
@@ -502,6 +505,31 @@ const PEI = () => {
     const tabela = renderTabelaProtocolo();
     const pendentes = isManual ? [] : agruparPendentes(itens);
 
+    // Manual: um item já é o programa inteiro (backend mescla os
+    // registros daquele programa — PeiService.agruparPeiPorPrograma);
+    // editar abre o grupo completo, excluir apaga todos (peiIds).
+    const renderCard = (item: any, key: number, onToggle?: () => void) => (
+      <ProgramaPeiCard
+        key={item?.id ?? key}
+        item={item}
+        open={!onToggle || aberto === key}
+        onToggle={onToggle}
+        colunasPorMeta={tipoProtocolo === TIPO_PROTOCOLO.portage}
+        onEditar={
+          isManual && !somenteLeitura && hasPermition(PERMISSAO.PEI_LISTA_BOTAO_EDITAR)
+            ? () => handleEditPrograma(item)
+            : undefined
+        }
+        onExcluir={
+          isManual && !somenteLeitura && hasPermition(PERMISSAO.PEI_LISTA_BOTAO_EXCLUIR)
+            ? () => setConfirmDeleteItem(item)
+            : undefined
+        }
+      />
+    );
+    // Desktop: sempre há um programa aberto ao lado da lista.
+    const escolhido = aberto !== null && itens[aberto] ? aberto : 0;
+
     return (
       <>
         {/* A tabela não depende de `list` ter itens — /pei/filtro com
@@ -560,28 +588,41 @@ const PEI = () => {
 
         {!isManual && <PendentesAvaliacao grupos={pendentes} />}
 
-        {isManual && itens.map((item: any, key: number) => (
-          <ProgramaPeiCard
-            key={item?.id ?? key}
-            item={item}
-            open={aberto === key}
-            onToggle={() => setAberto(aberto === key ? null : key)}
-            colunasPorMeta={tipoProtocolo === TIPO_PROTOCOLO.portage}
-            // Manual: um item já é o programa inteiro (backend mescla os
-            // registros daquele programa — PeiService.agruparPeiPorPrograma);
-            // editar abre o grupo completo, excluir apaga todos (peiIds).
-            onEditar={
-              isManual && !somenteLeitura && hasPermition(PERMISSAO.PEI_LISTA_BOTAO_EDITAR)
-                ? () => handleEditPrograma(item)
-                : undefined
-            }
-            onExcluir={
-              isManual && !somenteLeitura && hasPermition(PERMISSAO.PEI_LISTA_BOTAO_EXCLUIR)
-                ? () => setConfirmDeleteItem(item)
-                : undefined
-            }
-          />
-        ))}
+        {isManual && !isDesktop &&
+          itens.map((item: any, key: number) =>
+            renderCard(item, key, () => setAberto(aberto === key ? null : key))
+          )}
+
+        {isManual && isDesktop && itens.length > 0 && (
+          <div className="grid grid-cols-[minmax(260px,340px)_minmax(0,1fr)] items-start gap-6">
+            <ul
+              aria-label="Programas"
+              className="m-0 p-2 list-none flex flex-col gap-1 bg-white border border-gray-200 rounded-[14px]"
+            >
+              {itens.map((item: any, key: number) => (
+                <li key={item?.id ?? key}>
+                  <button
+                    type="button"
+                    aria-pressed={key === escolhido}
+                    onClick={() => setAberto(key)}
+                    className={clsx(
+                      'w-full min-h-[60px] flex flex-col justify-center gap-1 px-3 py-2 rounded-[10px] border text-left',
+                      key === escolhido
+                        ? 'border-primary bg-[#faf5fc] text-primary'
+                        : 'border-[transparent] text-[#27272a] hover:bg-[#f4f4f5]'
+                    )}
+                  >
+                    <span className="text-[15px] font-bold break-words">
+                      {item?.programa?.nome ?? item?.programa ?? ''}
+                    </span>
+                    <span className="text-[13px] text-gray-800">{resumoPrograma(item)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {renderCard(itens[escolhido], escolhido)}
+          </div>
+        )}
       </>
     );
   };
