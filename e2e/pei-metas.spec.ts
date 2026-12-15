@@ -191,6 +191,9 @@ test.describe('Cadastro de metas do PEI (Manual)', () => {
       'Nomeia 4 objetos do cotidiano.',
     ]);
     expect(payload.metas[1].status).toBeUndefined();
+    // cópia é meta nova: ela e os itens nascem "Não"
+    expect(payload.metas[1].selected).toBe('0');
+    expect(payload.metas[1].subitems.every((s: any) => s.selected === '0')).toBe(true);
     expect(new Set(payload.metas.map((m: any) => m.id)).size).toBe(3);
   });
 });

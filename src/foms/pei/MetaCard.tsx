@@ -70,7 +70,8 @@ export function MetaCard({
 
   const itensPreenchidos = itens.filter((v) => `${v ?? ''}`.trim()).length;
   const status = meta.status;
-  const numero = index + 1;
+  // VB-MAPP: número no protocolo (as metas "Sim" não vêm pra edição).
+  const numero = meta.numero ?? index + 1;
 
   return (
     <article
@@ -235,8 +236,8 @@ export function MetaCard({
             >
               <i className="pi pi-info-circle mt-0.5 text-primary" />
               <span>
-                Esta meta não aceita itens. Ela aparece aqui só para manter a
-                ordem do protocolo.
+                Esta meta não aceita itens. Ela aparece aqui só como
+                referência do protocolo.
               </span>
             </div>
           ) : (

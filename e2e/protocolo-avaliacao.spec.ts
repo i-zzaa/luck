@@ -24,9 +24,15 @@ const PORTAGE = {
       it(5, 'Imita um adulto num jogo simples', '0.5'),
       it(6, 'Participa de brincadeiras com outra criança', '0', {
         permiteSubitens: true,
+        programa: 'Socialização',
+        faixaEtaria: '1 a 2',
+        procedimentoEnsinoId: 1,
+        estimuloDiscriminativo: 'Chamar',
+        resposta: 'Brincar',
+        estimuloReforcadorPositivo: 'Elogio',
         subitems: [
-          { id: 51, nome: 'Rolar a bola', selected: '1' },
-          { id: 52, nome: 'Esconde-esconde', selected: null },
+          { id: '0-meta-6-sub-item-0', nome: 'Rolar a bola', selected: '1' },
+          { id: '0-meta-6-sub-item-1', nome: 'Esconde-esconde', selected: null },
         ],
       }),
       it(7, 'Abraça, afaga e beija pessoas familiares', null),
@@ -51,9 +57,13 @@ const VBMAPP = {
     it(20, 'Emite 2 palavras, sinais ou PECS', '1'),
     it(21, 'Emite 4 mandos diferentes sem dicas', '0.5', {
       permiteSubitens: true,
+      procedimentoEnsinoId: 1,
+      estimuloDiscriminativo: 'Ver o item',
+      resposta: 'Pedir',
+      estimuloReforcadorPositivo: 'Ganhar o item',
       subitems: [
-        { id: 211, nome: 'Água', selected: '1' },
-        { id: 212, nome: 'Bola', selected: null },
+        { id: '0-meta-21-sub-item-0', nome: 'Água', selected: '1' },
+        { id: '0-meta-21-sub-item-1', nome: 'Bola', selected: null },
       ],
     }),
   ],
@@ -238,5 +248,88 @@ test.describe('Protocolo de Avaliação', () => {
       'true'
     );
     await expect(page.getByText('itens avaliados no Portage', { exact: false })).toBeVisible();
+  });
+
+  test('VB-MAPP: editar programa leva só metas e subitens que não são "Sim"', async ({ page }) => {
+    await abrir(page);
+    const gravados: { url: string; body: any }[] = [];
+    await page.route('**/protocolo/vbmapp/meta/*/subitens', (route) => {
+      gravados.push({ url: route.request().url(), body: route.request().postDataJSON() });
+      return route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+    });
+    await page.route('**/programa/2/dropdown', (route) =>
+      route.fulfill({ json: { data: [{ id: 5, nome: 'Mando' }] } })
+    );
+    await page.route('**/pei/procedimento-ensino/dropdown', (route) =>
+      route.fulfill({ json: { data: [{ id: 1, nome: 'DTT' }] } })
+    );
+    await page.getByRole('radio', { name: 'VB-MAPP' }).click();
+    await page.getByRole('button', { name: /Mando/ }).click();
+    await page.getByRole('button', { name: 'Editar atividades do programa' }).click();
+
+    // a meta 1 é "Sim": só vai a 2, com o número do protocolo
+    await expect(page.getByRole('button', { name: 'Recolher meta 2' })).toBeVisible();
+    await expect(page.getByText('Meta 1', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('1 meta', { exact: true })).toBeVisible();
+    // "Água" é "Sim": só vai "Bola"
+    await expect(page.getByLabel('Item 1', { exact: true })).toHaveValue('Bola');
+    await expect(page.getByLabel('Item 2', { exact: true })).toHaveCount(0);
+
+    await page.getByLabel('Item 1', { exact: true }).fill('Bola azul');
+    // item novo nasce "Não" e não repete o id do "Sim" escondido
+    await page.getByRole('button', { name: 'Excluir item 1' }).click();
+    await page.getByRole('button', { name: 'Desfazer' }).click();
+    await page.getByRole('button', { name: 'Adicionar item' }).click();
+    await page.getByLabel('Item 2', { exact: true }).fill('Carro');
+    await page.getByRole('button', { name: 'Salvar' }).click();
+
+    // "Água" continua gravada
+    await expect.poll(() => gravados.length).toBe(1);
+    expect(gravados[0].url).toMatch(/meta\/21\/subitens$/);
+    expect(gravados[0].body.subitems).toMatchObject([
+      { nome: 'Água', selected: '1' },
+      { nome: 'Bola azul' },
+      { nome: 'Carro', selected: '0', id: '0-meta-21-sub-item-2' },
+    ]);
+  });
+
+  test('Portage: "Subitens" leva só os que não são "Sim" e some em meta "Sim"', async ({ page }) => {
+    const salvos: { url: string; body: any }[] = [];
+    await abrir(page, salvos);
+    await page.route('**/programa/1/dropdown', (route) =>
+      route.fulfill({ json: { data: [{ id: 'Socialização', nome: 'Socialização' }] } })
+    );
+    await page.route('**/pei/procedimento-ensino/dropdown', (route) =>
+      route.fulfill({ json: { data: [{ id: 1, nome: 'DTT' }] } })
+    );
+    await page.getByRole('radio', { name: 'Portage' }).click();
+    await page.getByRole('button', { name: /1 a 2 anos/ }).click();
+
+    const meta = page.getByRole('radiogroup', {
+      name: 'Resposta: Participa de brincadeiras com outra criança',
+    });
+    const subitens = page.getByRole('button', { name: 'Subitens' });
+    await meta.getByRole('radio', { name: 'Sim' }).click();
+    await expect(subitens).toHaveCount(0);
+    await meta.getByRole('radio', { name: 'Não' }).click();
+    await subitens.click();
+
+    // "Rolar a bola" é "Sim": só vai "Esconde-esconde"
+    await expect(page.getByLabel('Item 1', { exact: true })).toHaveValue('Esconde-esconde');
+    await expect(page.getByLabel('Item 2', { exact: true })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Adicionar item' }).click();
+    await page.getByLabel('Item 2', { exact: true }).fill('Pega-pega');
+    await page.getByRole('button', { name: 'Salvar' }).click();
+
+    // volta pra avaliação com os três e grava tudo
+    await page.getByRole('button', { name: /1 a 2 anos/ }).click();
+    await expect(page.getByText('Rolar a bola')).toBeVisible();
+    await page.getByRole('button', { name: 'Salvar' }).click();
+    await expect.poll(() => salvos.length).toBe(1);
+    expect(salvos[0].body.portage['Socialização']['1 a 2'][1].subitems).toMatchObject([
+      { nome: 'Rolar a bola', selected: '1' },
+      { nome: 'Esconde-esconde' },
+      { nome: 'Pega-pega', selected: '0', id: '0-meta-6-sub-item-2' },
+    ]);
   });
 });

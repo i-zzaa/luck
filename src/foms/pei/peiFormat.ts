@@ -1,8 +1,31 @@
+import { VALOR_PORTAGE } from '../../constants/protocolo';
+
+// "Sim" já foi atingido: não vai pra edição (Portage e VB-MAPP).
+export const atingido = (item: any): boolean =>
+  `${item?.selected ?? ''}` === VALOR_PORTAGE.sim;
+
+// Subitem "Sim" não aparece na edição, mas salvar regrava a lista
+// inteira: vai à parte, com a posição, pra ser reposto (reporOcultos).
+export const separarAtingidos = (subitems: any[] = []) => ({
+  subitems: subitems.filter((sub) => !atingido(sub)),
+  subitemsOcultos: subitems
+    .map((sub, indice) => ({ ...sub, indice }))
+    .filter(atingido),
+});
+
+// Devolve à lista os subitens que separarAtingidos escondeu, cada um na
+// posição que tinha.
+const reporOcultos = (subitems: any[], ocultos: any[] = []) =>
+  ocultos.reduce((lista, { id, value, selected, indice }) => {
+    lista.splice(indice, 0, { nome: value, id, selected });
+    return lista;
+  }, [...subitems]);
+
 // `selected` de um subitem do formulário, reposto pelo ID do subitem
 // original (não pela posição no array — remover um subitem no meio
 // deslocava a resposta dos seguintes pro subitem errado). Subitem novo
-// (sem original) fica sem `selected`.
-const selectedDoOriginal = (subitemsOriginais: any[] = [], id: any) => {
+// já entra na lista do formulário como "Não" (ver usePeiForm.ts).
+export const selectedDoOriginal = (subitemsOriginais: any[] = [], id: any) => {
   const original = subitemsOriginais.find((sub: any) => sub.id === id);
   return original?.selected ? { selected: original.selected } : {};
 };
@@ -29,11 +52,14 @@ export function formatPortage(formvalue: any, metas: any[]) {
     // Vai junto da meta na árvore do Portage do paciente (salva inteira
     // em POST protocolo/portage).
     ...(meta.observacao !== undefined && { observacao: meta.observacao }),
-    subitems: meta.subitems.map((item: any) => ({
-      nome: item.value,
-      id: item.id,
-      ...selectedDoOriginal(metas[0]?.subitems, item.id),
-    })),
+    subitems: reporOcultos(
+      meta.subitems.map((item: any) => ({
+        nome: item.value,
+        id: item.id,
+        ...selectedDoOriginal(metas[0]?.subitems, item.id),
+      })),
+      metas[0]?.subitemsOcultos
+    ),
   };
 }
 
@@ -70,11 +96,14 @@ export function montarSubitensVBMapp(payload: any, metasOriginais: any[]) {
         estimuloReforcadorPositivo,
         resposta,
         observacao: metaForm.observacao ?? original?.observacao ?? null,
-        subitems: (metaForm.subitems || []).map((item: any) => ({
-          nome: item.value,
-          id: item.id,
-          ...selectedDoOriginal(original?.subitems, item.id),
-        })),
+        subitems: reporOcultos(
+          (metaForm.subitems || []).map((item: any) => ({
+            nome: item.value,
+            id: item.id,
+            ...selectedDoOriginal(original?.subitems, item.id),
+          })),
+          original?.subitemsOcultos
+        ),
       },
     };
   });

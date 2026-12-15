@@ -10,6 +10,7 @@ import { OBJ_ITEM, OBJ_META } from '../util/util';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { CONSTANTES_ROUTERS } from '../routes/OtherRoutes';
 import { buildErrorToast } from '../util/error';
+import { atingido, separarAtingidos } from './pei/peiFormat';
 import type { CicloAvaliacao } from '../components/filtroCiclo';
 import {
   BarraSalvar,
@@ -272,9 +273,10 @@ export default function VBMapp({
 
   // Mesma regra pro botão "Editar atividades do programa" e pra montar a
   // edição: antes o botão olhava só `permiteSubitens`, que a atividade
-  // perdia ao ser respondida/salva — e o botão sumia.
+  // perdia ao ser respondida/salva — e o botão sumia. Sem nenhuma
+  // atividade editável fora do "Sim", não há o que editar.
   const validItensPermiteSubitens = (programaList: any) =>
-    programaList.some(aceitaItens);
+    programaList.some((item: any) => aceitaItens(item) && !atingido(item));
 
   const onClickAddSubItem = async (
     programaList: any,
@@ -282,19 +284,27 @@ export default function VBMapp({
     programa: string
   ) => {
     const itensPermiteSubitens = programaList.filter(aceitaItens);
+    const pendentes = itensPermiteSubitens.filter((item: any) => !atingido(item));
 
     const {
       estimuloDiscriminativo,
       estimuloReforcadorPositivo,
       procedimentoEnsinoId,
       resposta,
-    } = itensPermiteSubitens[0];
+    } =
+      // Os dados do programa são gravados por atividade: usa a primeira
+      // que já os tenha, de preferência entre as que vão pra edição.
+      [...pendentes, ...itensPermiteSubitens].find(
+        (item: any) => item.procedimentoEnsinoId
+      ) ?? pendentes[0];
 
-    // Todas as atividades do programa, na ordem do protocolo — as que não
-    // aceitam itens entram só pra numeração bater com o protocolo
-    // (`semItens`: sem "Adicionar item" e fora do salvar — ver MetaCard
-    // e montarSubitensVBMapp).
-    const meta = programaList.map((item: any) => {
+    // Atividades do programa que ainda não são "Sim", na ordem e com o
+    // número do protocolo. As que não aceitam itens entram só como
+    // referência (`semItens`: sem "Adicionar item" e fora do salvar — ver
+    // MetaCard e montarSubitensVBMapp).
+    const meta = programaList.flatMap((item: any, posicao: number) => {
+      if (atingido(item)) return [];
+
       // "N-meta-X" é só a chave de campo que o formulário do PEI
       // (usePeiForm.ts) espera; o id real da atividade vai em `vbmappId`,
       // que é o que o PUT de subitens usa — nada é extraído de volta do
@@ -308,6 +318,7 @@ export default function VBMapp({
         respostaSessao: item?.respostaSessao,
         id,
         vbmappId: item.id,
+        numero: posicao + 1,
         semItens: !aceitaItens(item),
       };
 
@@ -324,7 +335,7 @@ export default function VBMapp({
           };
         });
 
-        objeto.subitems = subitems;
+        Object.assign(objeto, separarAtingidos(subitems));
       }
 
       return objeto;

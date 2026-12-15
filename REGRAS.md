@@ -123,10 +123,13 @@ Regras por tela e funcionalidade. **[servidor]** marca as calculadas ou validada
 - Áreas Socialização e Cognição, faixas de 0–1 a 5–6 anos.
 - **[servidor]** No ciclo aberto, a primeira gravação cria a avaliação do ciclo e as seguintes a atualizam.
 - Subitens ficam em rascunho até salvar. Relatório só com avaliação salva.
+- “Subitens” leva só os que não estão “Sim” e não aparece em meta “Sim”. Os “Sim” continuam gravados ao salvar.
 
 ### VB-MAPP
 
 - Níveis 1 a 3. Subitens são salvos na hora. Relatório só com respostas.
+- “Editar atividades do programa” leva só metas e subitens que não estão “Sim”, com o número do protocolo. Meta “Sim” não vai, nem os subitens dela. O botão some quando não sobra meta que aceite itens.
+- Os subitens “Sim” fora da edição continuam gravados ao salvar.
 - **[servidor]** Cada gravação cria um registro e vale o mais recente.
 
 ## 9. Cadastro e edição de programa
@@ -134,6 +137,7 @@ Regras por tela e funcionalidade. **[servidor]** marca as calculadas ou validada
 - Obrigatórios: Procedimento de Ensino, Programa, SD, Resposta, SR+ e descrição da meta. Observação é opcional.
 - É preciso escolher o programa antes das metas. Itens vazios são descartados.
 - Adicionar, duplicar, excluir meta e editar descrição: só no Manual.
+- Meta ou item novo (inclusive de meta duplicada) já nasce marcado como “Não”.
 - Excluir meta ou item pode ser desfeito por 5 segundos.
 - Editar mantém o status da meta. Duplicar copia textos, não status.
 - **[servidor]** No Manual, salvar unifica os registros do mesmo programa.

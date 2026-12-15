@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useForm, useFormContext } from 'react-hook-form';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { TIPO_PROTOCOLO } from '../../constants/protocolo';
+import { TIPO_PROTOCOLO, VALOR_PORTAGE } from '../../constants/protocolo';
 import { permissionAuth } from '../../contexts/permission';
 import { useToast } from '../../contexts/toast';
 import { CONSTANTES_ROUTERS } from '../../routes/OtherRoutes';
 import { dropDown, update, create } from '../../server';
 import { OBJ_ITEM, OBJ_META } from '../../util/util';
 import { buildErrorToast } from '../../util/error';
-import { formatPortage, montarSubitensVBMapp } from './peiFormat';
+import { formatPortage, montarSubitensVBMapp, selectedDoOriginal } from './peiFormat';
 import {
   META_TEXTO_CAMPOS,
   baseMetaIdFromField,
@@ -29,6 +29,9 @@ const proximoIndice = (ids: string[], regex: RegExp) =>
 
 const META_INDICE = /-meta-(\d+)$/;
 const ITEM_INDICE = /-sub-item-(\d+)$/;
+
+// Meta ou item incluído aqui já nasce avaliado como "Não".
+const RESPOSTA_INICIAL = { selected: VALOR_PORTAGE.nao };
 
 const vazio = (valor: any) => `${valor ?? ''}`.trim() === '';
 
@@ -423,6 +426,11 @@ export const usePeiForm = ({
         payload.metas.forEach((meta: any) => {
           const salva = metas.find((item: any) => item.id === meta.id);
           if (salva?.status) meta.status = salva.status;
+          // Mesma razão pra resposta da meta e dos itens ("Não" nos novos).
+          Object.assign(meta, selectedDoOriginal(metas, meta.id));
+          meta.subitems.forEach((sub: any) =>
+            Object.assign(sub, selectedDoOriginal(salva?.subitems, sub.id))
+          );
         });
       }
 
@@ -520,8 +528,10 @@ export const usePeiForm = ({
     )}`;
     // Já nasce com um item vazio pra digitar direto (vazio é descartado
     // ao salvar).
-    const subitems = [{ ...OBJ_ITEM, id: `${id}-sub-item-0` }];
-    setMetas([...metas, { ...OBJ_META, id, subitems }]);
+    const subitems = [
+      { ...OBJ_ITEM, ...RESPOSTA_INICIAL, id: `${id}-sub-item-0` },
+    ];
+    setMetas([...metas, { ...OBJ_META, ...RESPOSTA_INICIAL, id, subitems }]);
     setOpenMetaId(id);
     setFocusId(id);
   };
@@ -535,11 +545,12 @@ export const usePeiForm = ({
     )}`;
     const subitems = (original.subitems || []).map((sub: any, i: number) => ({
       ...OBJ_ITEM,
+      ...RESPOSTA_INICIAL,
       id: `${id}-sub-item-${i}`,
     }));
 
     // Cópia sem status (é uma meta nova) — só os textos.
-    const copia = { ...OBJ_META, id, subitems };
+    const copia = { ...OBJ_META, ...RESPOSTA_INICIAL, id, subitems };
     delete (copia as any).status;
     setValue(id as any, getValues(original.id as any));
     const obs = getValues(metaTextoFieldId(original.id, 'obs') as any);
@@ -584,11 +595,15 @@ export const usePeiForm = ({
       : [];
 
     const id = `${item[metaIndex].id}-sub-item-${proximoIndice(
-      subitems.map((sub: any) => sub.id),
+      // Os ocultos ("Sim") também contam: voltam ao salvar e o
+      // item novo não pode repetir o id deles.
+      [...subitems, ...(item[metaIndex].subitemsOcultos || [])].map(
+        (sub: any) => `${sub.id}`
+      ),
       ITEM_INDICE
     )}`;
     const posicao = afterIndex === undefined ? subitems.length : afterIndex + 1;
-    subitems.splice(posicao, 0, { ...OBJ_ITEM, id });
+    subitems.splice(posicao, 0, { ...OBJ_ITEM, ...RESPOSTA_INICIAL, id });
 
     item[metaIndex] = { ...item[metaIndex], subitems };
     setMetas(item);

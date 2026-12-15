@@ -12,6 +12,7 @@ import gerarPdf from '../constants/pdfPortage';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { CONSTANTES_ROUTERS } from '../routes/OtherRoutes';
 import { OBJ_ITEM, OBJ_META } from '../util/util';
+import { atingido, separarAtingidos } from './pei/peiFormat';
 import {
   BarraSalvar,
   BotaoEditar,
@@ -227,7 +228,12 @@ export default function PortageCadastro({
     navigate(`/${CONSTANTES_ROUTERS.PROTOCOLO}`, {
       state: {
         edit: true,
-        item: { metas: [meta], paciente, programa },
+        // Só os subitens que não são "Sim"; o rascunho acima guarda todos.
+        item: {
+          metas: [{ ...meta, ...separarAtingidos(meta.subitems) }],
+          paciente,
+          programa,
+        },
         tipoProtocolo: TIPO_PROTOCOLO.portage,
       },
     });
@@ -459,6 +465,7 @@ export default function PortageCadastro({
                 acao={
                   !somenteLeitura &&
                   item?.permiteSubitens &&
+                  !atingido(item) &&
                   pode(PERMISSAO.PROTOCOLO_PORTAGE_BOTAO_SUBITENS) ? (
                     <BotaoEditar texto="Subitens" onClick={() => onClickAddSubItem(item)} />
                   ) : undefined
