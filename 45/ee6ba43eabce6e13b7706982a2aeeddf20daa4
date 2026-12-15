@@ -1,0 +1,75 @@
+src/pages/agenda/DetalheSessao.tsx
+  s_1ee9678f7ce542::t_8b131bea3ea4b0 1-85
+src/pages/agenda/GradeHorarios.tsx
+  s_1ee9678f7ce542::t_40c166b715cb17 113-117,121,128
+  s_1ee9678f7ce542::t_bf3a56f346ff1c 23,28,34
+  s_1ee9678f7ce542::t_8b131bea3ea4b0 1-22,24-27,29-33,35-112,118-120,122-127,129-139
+e2e/desktop.spec.ts
+  s_1ee9678f7ce542::t_bf3a56f346ff1c 141,198,206,213,222,243,245-251,257,266,276,284
+  s_1ee9678f7ce542::t_0d407edaf1c8da 1-140,142-197,199-205,207-212,214-221,223-242,244,252-256,258-265,267-275,277-283,285
+src/pages/session/Session.tsx
+  s_1ee9678f7ce542::t_5ad96c3e7c08c3 141-145,234-236,290,305
+  s_1ee9678f7ce542::t_b2e7e7bcb7c22d 306
+src/styles/global.css
+  s_1ee9678f7ce542::t_8b131bea3ea4b0 104-120
+src/components/Nav/index.tsx
+  s_1ee9678f7ce542::t_5ad96c3e7c08c3 9-10,13-19,24,30-44,46-58,103
+  s_1ee9678f7ce542::t_8b131bea3ea4b0 45
+src/util/gradeHorarios.test.ts
+  s_1ee9678f7ce542::t_8b131bea3ea4b0 1-38
+src/components/Nav/MenuLateral.tsx
+  s_1ee9678f7ce542::t_5ad96c3e7c08c3 1-104
+src/pages/agenda/SessaoCard.tsx
+  s_1ee9678f7ce542::t_8b131bea3ea4b0 69-81,112
+src/pages/Metas.tsx
+  s_1ee9678f7ce542::t_5ad96c3e7c08c3 94
+src/routes/OtherRoutes.tsx
+  s_1ee9678f7ce542::t_5ad96c3e7c08c3 1,5-6,56-58,62,65,71,76-77,87-95,104-109,124
+src/components/layoutDefault/index.tsx
+  s_1ee9678f7ce542::t_8b131bea3ea4b0 2,40
+  s_1ee9678f7ce542::t_5ad96c3e7c08c3 7-8,11,33-34
+REGRAS.md
+  s_1ee9678f7ce542::t_40c166b715cb17 27,58
+src/components/Nav/TituloPagina.tsx
+  s_1ee9678f7ce542::t_8b131bea3ea4b0 1-33
+src/components/Nav/BottomTabBar.tsx
+  s_1ee9678f7ce542::t_5ad96c3e7c08c3 16,29
+src/pages/pei/ProgramaPeiCard.tsx
+  s_1ee9678f7ce542::t_5ad96c3e7c08c3 128-138,142-143,167,175-177,193,202
+src/foms/pei/index.tsx
+  s_1ee9678f7ce542::t_5ad96c3e7c08c3 172
+src/components/Nav/useIsDesktop.ts
+  s_1ee9678f7ce542::t_5ad96c3e7c08c3 1-23
+src/foms/protocolo/avaliacao.tsx
+  s_1ee9678f7ce542::t_5ad96c3e7c08c3 404
+src/pages/Schedule.tsx
+  s_1ee9678f7ce542::t_0160e29704b9cc 243-244,246
+  s_1ee9678f7ce542::t_8b131bea3ea4b0 16-18,50-58,172-173,183,204-242,245,248-264,266-267,270-329,342,373-375,535-540
+  s_1ee9678f7ce542::t_40c166b715cb17 487
+  s_1ee9678f7ce542::t_bf3a56f346ff1c 265,268-269
+  s_1ee9678f7ce542::t_8f0a5c727f8c87 247
+src/util/gradeHorarios.ts
+  s_1ee9678f7ce542::t_8b131bea3ea4b0 1-69
+src/pages/PEI.tsx
+  s_1ee9678f7ce542::t_40c166b715cb17 612
+  s_1ee9678f7ce542::t_5ad96c3e7c08c3 1,19,21,60,407,508-532,591-611,613-625
+src/pages/Home.tsx
+  s_1ee9678f7ce542::t_40c166b715cb17 197
+  s_1ee9678f7ce542::t_5ad96c3e7c08c3 447-455
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "45ee6ba43eabce6e13b7706982a2aeeddf20daa4",
+  "prompts": {},
+  "sessions": {
+    "s_1ee9678f7ce542": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f8ab0f15-8a92-4709-9e36-e13ecfa99be7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "C1321644 Isa Andressa Novaes Menezes <c1321644@interno.bb.com.br>"
+    }
+  }
+}
