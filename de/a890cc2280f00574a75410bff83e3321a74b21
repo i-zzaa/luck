@@ -1,0 +1,52 @@
+src/util/importarRelatorio/importacao.ts
+  s_bfd495e031b1a1::t_a0f82182d6408f 12,60-65,77-79,90-91,97,103,134,297-332,338-340,381-384,393-396,434-440
+src/pages/ImportarRelatorio.tsx
+  s_bfd495e031b1a1::t_a0f82182d6408f 19,25-26,34,43,51,117,191,194,288-295,301-303,305-308,326-331,336,352,386-391,402,484-486,489,495,501-514,537,550-556,559-563,574,606,609-614,624-631,651-653,655-656
+  s_bfd495e031b1a1::t_34c17052c81796 654
+src/pages/importarRelatorio/FormularioParte.tsx
+  s_bfd495e031b1a1::t_a0f82182d6408f 7,34,49,64,85-87
+src/components/seletorMes/index.tsx
+  s_bfd495e031b1a1::t_a0f82182d6408f 7-8,29-30,34,55
+REGRAS.md
+  s_bfd495e031b1a1::t_4fcff76dfc0fcb 161,169-171,182,196
+src/util/importarRelatorio/lerRelatorio.test.ts
+  s_bfd495e031b1a1::t_4fcff76dfc0fcb 147-220
+src/constants/pdfRelatorioEvolucao.ts
+  s_bfd495e031b1a1::t_a0f82182d6408f 559,566
+src/pages/importarRelatorio/PortageConferencia.tsx
+  s_bfd495e031b1a1::t_a0f82182d6408f 1-57,60-139
+  s_bfd495e031b1a1::t_4fcff76dfc0fcb 58-59
+src/util/importarRelatorio/importacao.test.ts
+  s_bfd495e031b1a1::t_4fcff76dfc0fcb 12,25-28,33,63,247-294
+  s_bfd495e031b1a1::t_19262396e94515 295
+src/util/importarRelatorio/lerRelatorio.ts
+  s_bfd495e031b1a1::t_bece2c62b44491 41-56,62,357-485,544
+e2e/importar-relatorio.spec.ts
+  s_bfd495e031b1a1::t_4fcff76dfc0fcb 60,98,110,112,337-435
+  s_bfd495e031b1a1::t_0aea780c1b84a6 436
+src/pages/importarRelatorio/ProgramaConferencia.tsx
+  s_bfd495e031b1a1::t_a0f82182d6408f 24
+e2e/pei.spec.ts
+  s_bfd495e031b1a1::t_58151f8d509f71 57-58,67-68
+src/pages/importarRelatorio/FormularioPortage.tsx
+  s_bfd495e031b1a1::t_4fcff76dfc0fcb 78-79
+  s_bfd495e031b1a1::t_a0f82182d6408f 1-77,80-212
+src/pages/pei/ResultadoAvaliacao.tsx
+  s_bfd495e031b1a1::t_a0f82182d6408f 17-20,33,35,40,43-44,50-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "dea890cc2280f00574a75410bff83e3321a74b21",
+  "prompts": {},
+  "sessions": {
+    "s_bfd495e031b1a1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bf1a1a68-d038-41db-b1a4-bbec3e72e62e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "C1321644 Isa Andressa Novaes Menezes <c1321644@interno.bb.com.br>"
+    }
+  }
+}
