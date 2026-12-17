@@ -22,6 +22,9 @@ const manifestForPlugin = (base: string): Partial<VitePWAOptions> => ({
     // pra Node 18 (ver overrides/resolutions em package.json) — sem essa
     // versão, workbox-build exige Node 20+.
     globPatterns: ['**/*.{js,css,html,ico,png,svg,webmanifest}'],
+    // Leitor de PDF (Importar relatório): pesado e usado por poucos, baixa
+    // só quando alguém escolhe um arquivo.
+    globIgnores: ['**/pdf.*', '**/pdf-*'],
   },
   manifest: {
     name: 'ABA | Multi Alcance',

@@ -24,6 +24,7 @@ const PrimeiraResposta = lazy(() => import('../pages/PrimeiraResposta'));
 const PROTOCOLO = lazy(() => import('../foms/Protocolo'));
 const Metas = lazy(() => import('../pages/Metas'));
 const PEICADASTRO = lazy(() => import('../foms/pei'));
+const ImportarRelatorio = lazy(() => import('../pages/ImportarRelatorio'));
 const Resumos = lazy(() => import('../pages/Resumos'));
 
 export enum CONSTANTES_ROUTERS {
@@ -38,6 +39,7 @@ export enum CONSTANTES_ROUTERS {
   PRIMEIRARESPOSTA = 'primeira-resposta',
   PROTOCOLO = 'protocolo-av',
   RESUMOS = 'resumos',
+  IMPORTAR_RELATORIO = 'importar-relatorio',
 }
 export interface RoutesProps {
   path: string;
@@ -75,6 +77,8 @@ export const ROUTES: RoutesProps[] = [
   { path: CONSTANTES_ROUTERS.PEICADASTRO, componentRoute: PEICADASTRO, icon: '', menu: false, title: 'Cadastro de PEI', permission: PERMISSAO.PEI_CADASTRO },
   { path: CONSTANTES_ROUTERS.CALENDAR, componentRoute: Schedule, icon: 'pi pi-calendar', menu: true, title: 'Agenda', permission: PERMISSAO.AGENDA, larga: true },
   { path: CONSTANTES_ROUTERS.PEI, componentRoute: PEI, icon: 'pi pi-book', menu: true, title: 'PEI', permission: PERMISSAO.PEI, larga: true },
+  // Aberta pelo botão do PEI (Manual); só a coordenação.
+  { path: CONSTANTES_ROUTERS.IMPORTAR_RELATORIO, componentRoute: ImportarRelatorio, icon: '', menu: false, title: 'Importar relatório', permission: PERMISSAO.PEI_BOTAO_IMPORTAR_RELATORIO },
   { path: CONSTANTES_ROUTERS.PRIMEIRARESPOSTA, componentRoute: PrimeiraResposta, icon: 'pi pi-check-square', menu: false, title: 'Primeira Resposta', permission: PERMISSAO.PRIMEIRA_RESPOSTA },
   // Folha de "Relatório evolutivo de sessão": resumos assinados do mês.
   { path: CONSTANTES_ROUTERS.RESUMOS, componentRoute: Resumos, icon: 'pi pi-file-edit', menu: true, title: 'Resumos de Sessão', permission: PERMISSAO.RESUMOS },

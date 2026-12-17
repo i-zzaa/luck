@@ -1,0 +1,392 @@
+import { jsPDF } from 'jspdf';
+import { test, expect, type Page } from './fixtures';
+
+// Importar relatório em PDF (pages/ImportarRelatorio): o que o PDF não traz
+// abre o formulário daquela parte; só o que está completo é importado.
+// Dados inventados.
+
+const PROGRAMA = {
+  paginas: [1, 1],
+  incluir: true,
+  destino: null,
+  procedimentoEnsinoId: 1,
+  estimuloDiscriminativo: 'item à vista',
+  resposta: 'pedir',
+  estimuloReforcadorPositivo: 'ganhar o item',
+};
+
+const RASCUNHO = {
+  versao: 1,
+  arquivo: 'relatorio.pdf',
+  paginas: 3,
+  paciente: 'Helena Duarte Prado',
+  nascimento: '2020-08-09',
+  pacienteConferido: false,
+  data: '2026-03-05',
+  usarData: true,
+  programas: [
+    {
+      ...PROGRAMA,
+      id: 'p0',
+      nomePdf: 'Mando',
+      destino: { tipo: 'existente', id: 18, nome: 'Mando' },
+      metas: [
+        { id: 'p0-m0', texto: 'pedir ajuda', status: 'atingida', observacao: '', itens: [] },
+        {
+          id: 'p0-m1',
+          texto: 'Emitir 10 mandos novos',
+          status: 'aquisicao',
+          observacao: '',
+          itens: [{ texto: 'na mesa', status: null }],
+        },
+      ],
+    },
+    {
+      ...PROGRAMA,
+      id: 'p1',
+      nomePdf: 'Tempo de espera',
+      procedimentoEnsinoId: null,
+      resposta: '',
+      metas: [{ id: 'p1-m0', texto: 'jogar bola', status: 'aquisicao', observacao: '', itens: [] }],
+    },
+  ],
+};
+
+type Chamada = { metodo: string; caminho: string; corpo: any };
+
+const preparar = async (page: Page, rascunho: any, permissoes = ['*']) => {
+  const chamadas: Chamada[] = [];
+  let guardado = rascunho;
+  await page.route('**/*', (route) => {
+    const req = route.request();
+    const url = req.url();
+    if (url.includes('localhost:')) return route.continue();
+    const caminho = new URL(url).pathname;
+    const corpo = req.method() === 'GET' ? null : req.postDataJSON();
+    chamadas.push({ metodo: req.method(), caminho, corpo });
+    const json = (body: any) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
+
+    if (caminho.endsWith('importacao-relatorio/1')) {
+      return json({
+        paciente: { id: 1, nome: 'Helena Duarte Prado', dataNascimento: '2020-08-09' },
+        programas: [
+          { id: 1, nome: 'Comportamental', protocolo: 'manual' },
+          { id: 2, nome: 'Lúdico', protocolo: 'manual' },
+          { id: 18, nome: 'Mando', protocolo: 'vbmapp' },
+        ],
+        itensOficiais: [
+          {
+            protocolo: 'vbmapp',
+            id: 9,
+            programaId: 18,
+            programa: 'Mando',
+            nome: 'Emite 10 mandos novos sem treino específico',
+            grupo: 'Nível 2',
+          },
+          {
+            protocolo: 'portage',
+            id: 9,
+            programaId: 25,
+            programa: 'Socialização',
+            nome: 'Espera sua vez',
+            grupo: '3 a 4 anos',
+          },
+        ],
+        itensRespondidos: [],
+        programasDoPaciente: [],
+        procedimentos: [
+          { id: 1, nome: 'Tentativa Discreta' },
+          { id: 2, nome: 'Naturalista' },
+          { id: 3, nome: 'Os dois' },
+        ],
+        rascunho: guardado,
+      });
+    }
+    if (caminho.endsWith('/confirmar')) {
+      guardado = corpo.rascunho;
+      return json({
+        importados: corpo.programas.map((p: any) => p.programaNovo ?? `Programa ${p.programaId}`),
+        ignorados: [],
+        respostas: { portage: 0, vbmapp: 1 },
+      });
+    }
+    if (caminho.endsWith('/rascunho')) {
+      guardado = req.method() === 'DELETE' ? null : corpo.rascunho;
+      return json({});
+    }
+    if (caminho.endsWith('ciclo-avaliacao/1')) {
+      return json([
+        {
+          id: 12,
+          numero: 1,
+          inicio: '2026-06-12',
+          fim: null,
+          aberto: true,
+          editavel: true,
+          reavaliacaoEm: '2026-12-12',
+          diasParaReavaliacao: 9,
+        },
+      ]);
+    }
+    if (url.includes('paciente/app/dropdown')) {
+      return json({ data: [{ id: 1, nome: 'Helena Duarte Prado' }] });
+    }
+    if (url.includes('protocolo/dropdown')) {
+      return json({ data: [{ id: 3, nome: 'Manual', codigo: 'pei' }] });
+    }
+    if (url.includes('pei/filtro')) return json({ itens: [], tabelaComparativa: null });
+    return json({ data: [] });
+  });
+  await page.addInitScript((lista) => {
+    sessionStorage.setItem('token', 'token-teste');
+    sessionStorage.setItem('expiresAt', new Date(Date.now() + 864e5).toISOString());
+    sessionStorage.setItem(
+      'pacienteAtual',
+      JSON.stringify({ id: 1, nome: 'Helena Duarte Prado' })
+    );
+    sessionStorage.setItem(
+      'auth',
+      JSON.stringify({
+        id: 1,
+        login: 'teste',
+        nome: 'Teste',
+        permissoes: lista,
+        perfil: { codigo: 'terapeuta' },
+      })
+    );
+  }, permissoes);
+  return chamadas;
+};
+
+const pdfInventado = () => {
+  const pdf = new jsPDF();
+  pdf.setFontSize(11);
+  [
+    ['Relatório de Intervenção ABA - 05/03/2026'],
+    ['Nome: Helena Duarte Prado Data de Nascimento: 09/08/2020'],
+    ['Mando: (pedir o que quer)'],
+    ['PROCEDIMENTO DE ENSINO: Treino de Tentativa Discreta (DTT)'],
+    ['SD (estímulo discriminativo):', 'Resposta', 'SR+ (estímulo reforçador positivo)'],
+    ['item à vista', 'pedir', 'ganhar o item'],
+    ['Meta 1: pedir ajuda META ATINGIDA'],
+    ['Meta 2: Emite 10 mandos novos sem treino específico:'],
+    ['- na mesa META ATINGIDA'],
+    ['- no chão EM AQUISIÇÃO'],
+  ].forEach((colunas, i) =>
+    colunas.forEach((texto, j) => pdf.text(texto, 15 + j * 62, 20 + i * 8))
+  );
+  return Buffer.from(pdf.output('arraybuffer'));
+};
+
+const confirmado = (chamadas: Chamada[]) =>
+  chamadas.find((c) => c.caminho.endsWith('/confirmar'))?.corpo;
+
+test.describe('Importar relatório em PDF', () => {
+  test('completa parte por parte e importa', async ({ page }) => {
+    const chamadas = await preparar(page, RASCUNHO);
+    await page.goto('/importar-relatorio');
+
+    await page.getByRole('button', { name: 'Completar o que falta' }).click();
+    const sheet = page.getByRole('dialog');
+
+    // Mando é do VB-MAPP: a meta parecida com um item oficial pergunta.
+    await expect(sheet.getByText('pedir ajuda')).toHaveCount(0);
+    await expect(sheet.getByRole('button', { name: 'Salvar' })).toBeDisabled();
+    await sheet
+      .getByRole('radiogroup', { name: 'Item da meta 2' })
+      .getByRole('radio', { name: /Emite 10 mandos novos/ })
+      .click();
+    await sheet.getByRole('button', { name: 'Salvar' }).click();
+
+    // Em aquisição: "Às vezes" ou "Não" em cada meta, e o item sem status.
+    await sheet
+      .getByRole('radiogroup', { name: 'Resposta da meta 2' })
+      .getByRole('radio', { name: 'Às vezes' })
+      .click();
+    await expect(sheet.getByRole('button', { name: 'Salvar' })).toBeDisabled();
+    await sheet
+      .getByRole('radiogroup', { name: 'Status do item na mesa' })
+      .getByRole('radio', { name: 'Em aquisição' })
+      .click();
+    await sheet.getByRole('button', { name: 'Salvar' }).click();
+
+    // Não é de nenhum protocolo: pergunta se entra como programa novo.
+    await expect(sheet).toContainText('Quer importar como um programa novo do Manual?');
+    await sheet.getByRole('radio', { name: /já existe/ }).click();
+    await page.getByTestId('seletor-programa-existente').click();
+    await page.getByRole('option', { name: 'Lúdico (Manual)' }).click();
+    await sheet.getByRole('radio', { name: /programa novo/ }).click();
+    await sheet.getByRole('button', { name: 'Salvar' }).click();
+
+    // Procedimento e Resposta copiados do programa completo.
+    await sheet.getByRole('button', { name: 'Copiar o que falta de Mando' }).click();
+    await expect(sheet.getByLabel('Resposta')).toHaveValue('pedir');
+    await sheet.getByRole('button', { name: 'Salvar' }).click();
+
+    await page.getByRole('button', { name: 'Importar 2 programas prontos' }).click();
+    const revisao = page.getByRole('dialog', { name: 'Importar 2 programas?' });
+    await expect(revisao).toContainText('Programa novo no Manual: Tempo de espera.');
+    await expect(revisao).toContainText('1 meta no VB-MAPP, 2 metas no Manual.');
+    await expect(revisao).toContainText('passa a contar de 05/03/2026');
+    await revisao.getByRole('button', { name: 'Importar', exact: true }).click();
+
+    await expect(page.getByText('2 programas importados')).toBeVisible();
+    expect(confirmado(chamadas)).toMatchObject({
+      cicloId: 12,
+      dataAvaliacao: '2026-03-05',
+      rascunho: null,
+      programas: [
+        {
+          programaId: 18,
+          metas: [
+            { texto: 'pedir ajuda' },
+            {
+              oficial: { protocolo: 'vbmapp', id: 9 },
+              resposta: '0.5',
+              observacao: 'No relatório: Emitir 10 mandos novos',
+              itens: [{ texto: 'na mesa', status: 'aquisicao' }],
+            },
+          ],
+        },
+        { programaNovo: 'Tempo de espera', procedimentoEnsinoId: 1, resposta: 'pedir' },
+      ],
+    });
+
+    await page.getByRole('button', { name: 'Ver no PEI' }).click();
+    await expect(page).toHaveURL(/\/pei$/);
+  });
+
+  test('“Deixar para depois” importa só o completo e guarda o resto', async ({ page }) => {
+    const chamadas = await preparar(page, {
+      ...RASCUNHO,
+      programas: [
+        { ...RASCUNHO.programas[0], metas: [RASCUNHO.programas[0].metas[0]] },
+        RASCUNHO.programas[1],
+      ],
+    });
+    await page.goto('/importar-relatorio');
+    await page.getByRole('button', { name: 'Completar o que falta' }).click();
+    const sheet = page.getByRole('dialog');
+    await expect(sheet).toContainText('“Tempo de espera”');
+    await sheet.getByRole('button', { name: 'Deixar para depois' }).click();
+    await expect(sheet).toContainText('Preencha os que estão em laranja');
+    await sheet.getByRole('button', { name: 'Deixar para depois' }).click();
+    await expect(sheet).toHaveCount(0);
+
+    // O que é mudado é guardado sozinho.
+    const espera = page.getByRole('article', { name: 'Tempo de espera' });
+    await espera.getByRole('button', { name: /Tempo de espera/ }).click();
+    await espera.getByRole('button', { name: 'Trocar programa' }).click();
+    await sheet.getByRole('radio', { name: /programa novo/ }).click();
+    await sheet.getByRole('button', { name: 'Salvar' }).click();
+    await expect
+      .poll(() => chamadas.filter((c) => c.metodo === 'PUT').pop()?.corpo.rascunho.programas[1].destino)
+      .toEqual({ tipo: 'novo', nome: 'Tempo de espera' });
+
+    await page.getByRole('button', { name: 'Importar 1 programa pronto' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Importar', exact: true }).click();
+    await expect(page.getByText('1 programa ficou guardado')).toBeVisible();
+    expect(confirmado(chamadas).rascunho.programas).toHaveLength(1);
+
+    await page.getByRole('button', { name: 'Completar o que falta' }).click();
+    await expect(page.getByRole('article', { name: 'Tempo de espera' })).toBeVisible();
+    await expect(page.getByRole('article', { name: 'Mando' })).toHaveCount(0);
+  });
+
+  test('lê um PDF e abre o formulário do que falta', async ({ page }) => {
+    const chamadas = await preparar(page, null);
+    await page.goto('/importar-relatorio');
+    await page.getByLabel('Relatório em PDF').setInputFiles({
+      name: 'relatorio.pdf',
+      mimeType: 'application/pdf',
+      buffer: pdfInventado(),
+    });
+
+    await expect(page.getByRole('dialog')).toContainText('Qual é a resposta', { timeout: 15_000 });
+    await expect
+      .poll(() => chamadas.filter((c) => c.metodo === 'PUT').pop()?.corpo.rascunho)
+      .toMatchObject({
+        paciente: 'Helena Duarte Prado',
+        data: '2026-03-05',
+        programas: [
+          {
+            nomePdf: 'Mando',
+            destino: { id: 18 },
+            procedimentoEnsinoId: 1,
+            estimuloDiscriminativo: 'item à vista',
+            resposta: 'pedir',
+            estimuloReforcadorPositivo: 'ganhar o item',
+            metas: [
+              { texto: 'pedir ajuda', status: 'atingida' },
+              {
+                texto: 'Emite 10 mandos novos sem treino específico',
+                status: 'aquisicao',
+                itens: [{ texto: 'na mesa', status: 'atingida' }, { texto: 'no chão', status: 'aquisicao' }],
+              },
+            ],
+          },
+        ],
+      });
+  });
+
+  test('arquivo que não é relatório avisa e não importa', async ({ page }) => {
+    await preparar(page, null);
+    await page.goto('/importar-relatorio');
+    const campo = page.getByLabel('Relatório em PDF');
+    await campo.setInputFiles({
+      name: 'vazio.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from(new jsPDF().output('arraybuffer')),
+    });
+    await expect(page.getByText('Este PDF não tem texto.')).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('button', { name: 'Escolher o PDF' })).toBeEnabled();
+  });
+
+  test('PDF com outro nome pede confirmação antes de tudo', async ({ page }) => {
+    await preparar(page, { ...RASCUNHO, paciente: 'Outra Pessoa' });
+    await page.goto('/importar-relatorio');
+    await expect(page.getByRole('alert')).toContainText('No PDF, o nome é “Outra Pessoa”.');
+    await expect(page.getByRole('button', { name: 'Completar o que falta' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Sim, é deste paciente' }).click();
+    await expect(page.getByRole('dialog')).toContainText('Emitir 10 mandos novos');
+  });
+
+  test('corrige uma meta lida e tira um programa', async ({ page }) => {
+    await preparar(page, RASCUNHO);
+    await page.goto('/importar-relatorio');
+    const mando = page.getByRole('article', { name: 'Mando' });
+    await mando.getByRole('button', { name: /Mando/ }).click();
+    await mando.getByRole('button', { name: 'Editar metas' }).click();
+    const sheet = page.getByRole('dialog');
+    await sheet.getByLabel('Descrição da meta 1').fill('pedir ajuda ao adulto');
+    await sheet.getByRole('button', { name: 'Tirar a meta 2' }).click();
+    await sheet.getByRole('button', { name: 'Salvar' }).click();
+    await expect(mando).toContainText('pedir ajuda ao adulto');
+    await expect(mando).toContainText('1 meta');
+
+    await mando.getByRole('button', { name: 'Não importar este programa' }).click();
+    await expect(mando).toContainText('Não importar');
+    await expect(mando).not.toContainText('Falta completar');
+  });
+
+  test('botão no Manual do PEI só para quem tem a permissão', async ({ page }) => {
+    await preparar(page, null);
+    await page.goto('/pei');
+    await page.getByRole('button', { name: /Importar relatório em PDF/ }).click();
+    await expect(page.getByRole('button', { name: 'Escolher o PDF' })).toBeVisible();
+  });
+
+  test('sem a permissão, nem botão nem tela', async ({ page }) => {
+    await preparar(page, RASCUNHO, [
+      'APP_PEI',
+      'APP_PEI_SECAO_PROGRAMAS',
+      'PEI_FILTRO_SELECT_PROTOCOLO',
+      'PEI_FILTRO_BOTAO_CADASTRAR',
+    ]);
+    await page.goto('/importar-relatorio');
+    await expect(page).toHaveURL(/\/pei$/);
+    await expect(page.getByRole('button', { name: /Novo programa/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Importar relatório/ })).toHaveCount(0);
+  });
+});

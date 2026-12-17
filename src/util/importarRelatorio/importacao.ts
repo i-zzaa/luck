@@ -1,0 +1,378 @@
+// Conferência do relatório importado: o que falta em cada programa, qual
+// formulário abrir e o que vai para o servidor. Nada entra com valor
+// suposto: dado sem leitura vira pendência.
+import {
+  chaveOficial,
+  identificarPrograma,
+  itemIgual,
+  ItemOficial,
+  Protocolo,
+  sugerirItens,
+} from './itensOficiais';
+import { RelatorioLido, StatusLido, semAcento } from './lerRelatorio';
+
+export interface Opcao {
+  id: number;
+  nome: string;
+}
+
+export interface ProgramaDoApp extends Opcao {
+  protocolo: Protocolo;
+}
+
+export type Resposta = '1' | '0.5' | '0';
+
+export interface ItemImportacao {
+  texto: string;
+  status: StatusLido;
+}
+
+export interface MetaImportacao {
+  id: string;
+  texto: string;
+  status: StatusLido;
+  observacao: string;
+  itens: ItemImportacao[];
+  // Item do Portage ou do VB-MAPP (chaveOficial) escolhido na conferência;
+  // null: escrita à mão, vai para o Manual. Sem valor: ninguém decidiu.
+  oficial?: string | null;
+  // "Às vezes" ou "Não" da meta oficial em aquisição. Atingida é "Sim".
+  resposta?: Resposta;
+}
+
+export type Destino =
+  | { tipo: 'existente'; id: number; nome: string }
+  | { tipo: 'novo'; nome: string };
+
+export interface ProgramaImportacao {
+  id: string;
+  nomePdf: string;
+  paginas: [number, number];
+  incluir: boolean;
+  destino: Destino | null;
+  procedimentoEnsinoId: number | null;
+  estimuloDiscriminativo: string;
+  resposta: string;
+  estimuloReforcadorPositivo: string;
+  metas: MetaImportacao[];
+}
+
+export interface Importacao {
+  versao: 1;
+  arquivo: string;
+  paginas: number;
+  paciente: string;
+  nascimento: string;
+  // A pessoa confirmou que o PDF é deste paciente, apesar da diferença.
+  pacienteConferido: boolean;
+  data: string;
+  // Usa a data do relatório como data da avaliação do ciclo aberto.
+  usarData: boolean;
+  programas: ProgramaImportacao[];
+}
+
+export interface Contexto {
+  // Programas do app e os que o paciente já tem no Manual.
+  programas: ProgramaDoApp[];
+  programasDoPaciente: number[];
+  // Itens do Portage e do VB-MAPP e as chaves dos que já têm resposta.
+  itensOficiais: ItemOficial[];
+  itensRespondidos: string[];
+  // Limites da data da avaliação (ciclo aberto).
+  dataMinima?: string;
+  dataMaxima: string;
+}
+
+export type TipoPendencia = 'data' | 'programa' | 'itens' | 'campos' | 'metas';
+
+export interface Pendencia {
+  chave: string;
+  tipo: TipoPendencia;
+  programaId?: string;
+}
+
+export const CAMPOS_TEXTO = [
+  { campo: 'estimuloDiscriminativo', rotulo: 'SD (estímulo discriminativo)' },
+  { campo: 'resposta', rotulo: 'Resposta' },
+  { campo: 'estimuloReforcadorPositivo', rotulo: 'SR+ (estímulo reforçador positivo)' },
+] as const;
+
+const vazio = (texto?: string | null) => !String(texto ?? '').trim();
+
+export const nomeDestino = (programa: ProgramaImportacao) =>
+  programa.destino?.nome || programa.nomePdf || 'Programa sem nome';
+
+/** Programa do app com o mesmo nome. */
+const programaDeMesmoNome = (nome: string, programas: ProgramaDoApp[]) =>
+  vazio(nome) ? undefined : programas.find((p) => semAcento(p.nome) === semAcento(nome));
+
+export const iniciarImportacao = (
+  lido: RelatorioLido,
+  arquivo: string,
+  programas: ProgramaDoApp[]
+): Importacao => ({
+  versao: 1,
+  arquivo,
+  paginas: lido.paginas,
+  paciente: lido.paciente,
+  nascimento: lido.nascimento,
+  pacienteConferido: false,
+  data: lido.data,
+  usarData: true,
+  programas: lido.programas.map((programa, i) => {
+    const achado = identificarPrograma(programa.nome, programas);
+    const igual = achado?.certo ? achado.programa : null;
+    const { nome, metas, ...campos } = programa;
+    return {
+      ...campos,
+      id: `p${i}`,
+      nomePdf: nome,
+      incluir: true,
+      destino: igual ? { tipo: 'existente', id: igual.id, nome: igual.nome } : null,
+      metas: metas.map((meta, j) => ({ ...meta, id: `p${i}-m${j}` })),
+    };
+  }),
+});
+
+const programaDoDestino = ({ destino }: ProgramaImportacao, { programas }: Contexto) =>
+  !destino
+    ? undefined
+    : destino.tipo === 'existente'
+    ? programas.find((p) => p.id === destino.id)
+    : programaDeMesmoNome(destino.nome, programas);
+
+/** Portage ou VB-MAPP se o programa é de um deles; o resto é do Manual. */
+export const protocoloDe = (programa: ProgramaImportacao, contexto: Contexto): Protocolo =>
+  programaDoDestino(programa, contexto)?.protocolo ?? 'manual';
+
+/**
+ * Item oficial da meta. null: foi escrita à mão (Manual). undefined: há item
+ * parecido e alguém precisa dizer se é o mesmo.
+ */
+export const oficialDaMeta = (
+  meta: MetaImportacao,
+  programa: ProgramaImportacao,
+  contexto: Contexto
+): string | null | undefined => {
+  if (protocoloDe(programa, contexto) === 'manual') return null;
+  if (meta.oficial !== undefined) return meta.oficial;
+  const igual = itemIgual(meta.texto, contexto.itensOficiais);
+  if (igual) return chaveOficial(igual);
+  return sugestoesDaMeta(meta, programa, contexto).length ? undefined : null;
+};
+
+export const sugestoesDaMeta = (
+  meta: MetaImportacao,
+  programa: ProgramaImportacao,
+  contexto: Contexto
+) =>
+  sugerirItens(meta.texto, programaDoDestino(programa, contexto)?.id, contexto.itensOficiais);
+
+/**
+ * O que já está no app não muda: item com resposta na avaliação e metas de
+ * programa que o paciente já tem no Manual ficam de fora.
+ */
+export const metaEntra = (
+  meta: MetaImportacao,
+  programa: ProgramaImportacao,
+  contexto: Contexto
+) => {
+  const oficial = oficialDaMeta(meta, programa, contexto);
+  if (oficial === undefined) return true;
+  if (oficial) return !contexto.itensRespondidos.includes(oficial);
+  const id = programaDoDestino(programa, contexto)?.id;
+  return id === undefined || !contexto.programasDoPaciente.includes(id);
+};
+
+export const metasQueEntram = (programa: ProgramaImportacao, contexto: Contexto) =>
+  programa.metas.filter((meta) => metaEntra(meta, programa, contexto));
+
+export const jaCadastrado = (programa: ProgramaImportacao, contexto: Contexto) =>
+  programa.metas.length > 0 && !metasQueEntram(programa, contexto).length;
+
+export const entra = (programa: ProgramaImportacao, contexto: Contexto) =>
+  programa.incluir && !jaCadastrado(programa, contexto);
+
+/** "Sim", "Às vezes" ou "Não" do item oficial; undefined: falta escolher. */
+export const respostaDaMeta = (meta: MetaImportacao): Resposta | undefined =>
+  meta.status === 'atingida' ? '1' : meta.status ? meta.resposta : undefined;
+
+/** Meta sem descrição, sem status ou resposta, ou com item sem status. */
+export const metaIncompleta = (meta: MetaImportacao, oficial: boolean) =>
+  vazio(meta.texto) ||
+  !meta.status ||
+  (oficial && !respostaDaMeta(meta)) ||
+  meta.itens.some((item) => !item.status);
+
+/** Metas que ainda não se sabe se são item oficial, ou que repetem um item. */
+export const metasSemDestino = (
+  programa: ProgramaImportacao,
+  importacao: Importacao,
+  contexto: Contexto
+) => {
+  const usados = new Map<string, string>();
+  importacao.programas
+    .filter((p) => entra(p, contexto))
+    .forEach((p) =>
+      metasQueEntram(p, contexto).forEach((m) => {
+        const oficial = oficialDaMeta(m, p, contexto);
+        if (oficial && !usados.has(oficial)) usados.set(oficial, m.id);
+      })
+    );
+  return metasQueEntram(programa, contexto).filter((meta) => {
+    const oficial = oficialDaMeta(meta, programa, contexto);
+    return oficial === undefined || (oficial !== null && usados.get(oficial) !== meta.id);
+  });
+};
+
+const chaveDestino = (destino: Destino) => semAcento(destino.nome);
+
+const destinoRepetido = (
+  programa: ProgramaImportacao,
+  importacao: Importacao,
+  contexto: Contexto
+) =>
+  programa.destino !== null &&
+  importacao.programas.some(
+    (outro) =>
+      outro.id !== programa.id &&
+      entra(outro, contexto) &&
+      outro.destino !== null &&
+      chaveDestino(outro.destino) === chaveDestino(programa.destino as Destino)
+  );
+
+export const pendenciasDoPrograma = (
+  programa: ProgramaImportacao,
+  importacao: Importacao,
+  contexto: Contexto
+): Pendencia[] => {
+  if (!entra(programa, contexto)) return [];
+  const pendencia = (tipo: TipoPendencia): Pendencia => ({
+    chave: `${programa.id}-${tipo}`,
+    tipo,
+    programaId: programa.id,
+  });
+
+  const faltas: Pendencia[] = [];
+  if (
+    !programa.destino ||
+    vazio(programa.destino.nome) ||
+    destinoRepetido(programa, importacao, contexto)
+  ) {
+    faltas.push(pendencia('programa'));
+  }
+  // Sem o programa não dá para saber se as metas são de um protocolo.
+  if (programa.destino && metasSemDestino(programa, importacao, contexto).length) {
+    faltas.push(pendencia('itens'));
+  }
+  if (!programa.procedimentoEnsinoId || CAMPOS_TEXTO.some(({ campo }) => vazio(programa[campo]))) {
+    faltas.push(pendencia('campos'));
+  }
+  if (
+    metasQueEntram(programa, contexto).some((meta) =>
+      metaIncompleta(meta, Boolean(oficialDaMeta(meta, programa, contexto)))
+    )
+  ) {
+    faltas.push(pendencia('metas'));
+  }
+  return faltas;
+};
+
+export const dataValida = (data: string, { dataMinima, dataMaxima }: Contexto) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(data) && data <= dataMaxima && (!dataMinima || data >= dataMinima);
+
+/** Fila de formulários, na ordem do relatório. */
+export const pendencias = (importacao: Importacao, contexto: Contexto): Pendencia[] => [
+  ...(importacao.usarData && !dataValida(importacao.data, contexto)
+    ? [{ chave: 'data', tipo: 'data' as const }]
+    : []),
+  ...importacao.programas.flatMap((p) => pendenciasDoPrograma(p, importacao, contexto)),
+];
+
+export const programasProntos = (importacao: Importacao, contexto: Contexto) =>
+  importacao.programas.filter(
+    (p) =>
+      entra(p, contexto) &&
+      p.metas.length > 0 &&
+      !pendenciasDoPrograma(p, importacao, contexto).length
+  );
+
+// "dd/mm/aaaa" ou "aaaa-mm-dd..." → "aaaa-mm-dd"
+const dataIso = (valor: string) => {
+  const br = valor.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+  return br ? `${br[3]}-${br[2]}-${br[1]}` : valor.slice(0, 10);
+};
+
+/** Diferenças entre o paciente do PDF e o escolhido. Vazio: confere. */
+export const diferencasDoPaciente = (
+  importacao: Importacao,
+  paciente: { nome: string; dataNascimento?: string | null }
+): ('nome' | 'nascimento')[] => {
+  const diferencas: ('nome' | 'nascimento')[] = [];
+  if (semAcento(importacao.paciente) !== semAcento(paciente.nome)) diferencas.push('nome');
+  if (
+    importacao.nascimento &&
+    paciente.dataNascimento &&
+    importacao.nascimento !== dataIso(paciente.dataNascimento)
+  ) {
+    diferencas.push('nascimento');
+  }
+  return diferencas;
+};
+
+export const montarConfirmacao = (
+  importacao: Importacao,
+  contexto: Contexto,
+  cicloId?: number | null
+) => {
+  const prontos = programasProntos(importacao, contexto);
+  const usarData = importacao.usarData && dataValida(importacao.data, contexto);
+  const restantes = importacao.programas.filter(
+    (p) => entra(p, contexto) && !prontos.includes(p)
+  );
+
+  return {
+    cicloId: cicloId ?? null,
+    dataAvaliacao: usarData ? importacao.data : null,
+    programas: prontos.map((p) => ({
+      ...(p.destino?.tipo === 'existente'
+        ? { programaId: p.destino.id }
+        : { programaNovo: p.destino?.nome.trim() }),
+      procedimentoEnsinoId: p.procedimentoEnsinoId,
+      estimuloDiscriminativo: p.estimuloDiscriminativo.trim(),
+      resposta: p.resposta.trim(),
+      estimuloReforcadorPositivo: p.estimuloReforcadorPositivo.trim(),
+      metas: metasQueEntram(p, contexto).map((meta) => {
+        const item = contexto.itensOficiais.find(
+          (oficial) => chaveOficial(oficial) === oficialDaMeta(meta, p, contexto)
+        );
+        return {
+          texto: meta.texto.trim(),
+          status: meta.status,
+          // O item oficial tem redação própria: a do relatório não se perde.
+          observacao:
+            [
+              item && semAcento(item.nome) !== semAcento(meta.texto)
+                ? `No relatório: ${meta.texto.trim()}`
+                : '',
+              meta.observacao.trim(),
+            ]
+              .filter(Boolean)
+              .join('. ') || null,
+          itens: meta.itens.filter(({ texto }) => !vazio(texto)),
+          ...(item
+            ? {
+                oficial: { protocolo: item.protocolo, id: item.id },
+                resposta: respostaDaMeta(meta),
+              }
+            : {}),
+        };
+      }),
+    })),
+    // O que ficou para depois continua guardado. A data, uma vez usada,
+    // não é aplicada de novo.
+    rascunho: restantes.length
+      ? { ...importacao, usarData: importacao.usarData && !usarData, programas: restantes }
+      : null,
+  };
+};

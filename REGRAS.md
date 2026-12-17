@@ -154,6 +154,20 @@ Regras por tela e funcionalidade. **[servidor]** marca as calculadas ou validada
 - “Novo programa” só no Manual; “Avaliar” só em Portage e VB-MAPP com itens.
 - Excluir programa apaga todas as metas e registros do ciclo aberto, com confirmação e sem volta. Ciclos concluídos não mudam.
 
+### Importar relatório em PDF
+
+- Botão na aba Manual, só no ciclo aberto e só para quem tem `APP_PEI_BOTAO_IMPORTAR_RELATORIO` (a coordenação).
+- O PDF é lido no aparelho e não é enviado nem guardado. Precisa ter texto: foto ou papel escaneado não é lido.
+- Entram programas, metas, itens, status, procedimento, SD, Resposta, SR+ e a data. A tabela do Portage, a folha do VB-MAPP e os textos finais não entram.
+- Nada entra com valor suposto: o que o PDF não traz abre o formulário daquela parte, um de cada vez, com “Deixar para depois”. Item de meta sem status também é perguntado.
+- Nome ou nascimento diferente do cadastro pede confirmação antes de continuar.
+- Cada programa é identificado como Portage ou VB-MAPP pelo nome. O que não é de nenhum dos dois é do Manual, e o app pergunta se cadastra como programa novo.
+- Em programa do Portage ou do VB-MAPP, meta com a mesma redação de um item oficial entra como esse item. Se for só parecida, a pessoa confirma qual é. A que não existe no protocolo foi escrita à mão e vai para o Manual, com o nome do programa.
+- Meta oficial vira resposta da avaliação: “Atingida” é “Sim”; “Em aquisição” pergunta “Às vezes” ou “Não” em cada meta. A redação do relatório fica na observação.
+- **[servidor]** Item oficial já respondido e programa que o paciente já tem no Manual não mudam: importar de novo não duplica.
+- A data do relatório vira a data da avaliação do ciclo aberto e das respostas. A pessoa pode trocar ou manter a do ciclo.
+- A conferência fica guardada por paciente até importar ou descartar. Programa incompleto não entra e continua guardado.
+
 ### Meta “Atingida”
 
 - **[servidor]** Todos os itens a 100% nas 3 últimas sessões com resposta. Sessão sem resposta não conta e subitem já “Sim” não é exigido.
