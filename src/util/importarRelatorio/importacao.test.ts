@@ -9,7 +9,7 @@ import {
   pendencias,
   programasProntos,
 } from './importacao';
-import type { ProgramaLido, RelatorioLido } from './lerRelatorio';
+import type { AvaliacaoPortageLida, ProgramaLido, RelatorioLido } from './lerRelatorio';
 
 const programa = (nome: string, mudanca: Partial<ProgramaLido> = {}): ProgramaLido => ({
   nome,
@@ -22,11 +22,15 @@ const programa = (nome: string, mudanca: Partial<ProgramaLido> = {}): ProgramaLi
   ...mudanca,
 });
 
-const lido = (programas: ProgramaLido[]): RelatorioLido => ({
+const lido = (
+  programas: ProgramaLido[],
+  portage: AvaliacaoPortageLida[] = []
+): RelatorioLido => ({
   paciente: 'Helena Duarte Prado',
   nascimento: '2020-08-09',
   data: '2026-03-05',
   paginas: 3,
+  portage,
   programas,
 });
 
@@ -56,6 +60,7 @@ const contexto: Contexto = {
     },
   ],
   itensRespondidos: [],
+  mesesPortage: [],
   programasDoPaciente: [2],
   dataMaxima: '2026-12-17',
 };
@@ -237,5 +242,54 @@ describe('diferencasDoPaciente', () => {
     expect(
       diferencasDoPaciente(i, { nome: 'Outra Pessoa', dataNascimento: '2019-01-01' })
     ).toEqual(['nome', 'nascimento']);
+  });
+});
+
+describe('histórico do Portage', () => {
+  const avaliacao = (mes: string, ilegivel?: string): AvaliacaoPortageLida => ({
+    mes,
+    valores: [
+      { categoria: 'Socialização', faixa: '0 a 1', percentual: 60 },
+      {
+        categoria: 'Cognição',
+        faixa: '0 a 1',
+        percentual: null,
+        ...(ilegivel === undefined ? {} : { ilegivel }),
+      },
+    ],
+  });
+  const comPortage = (...portage: AvaliacaoPortageLida[]) =>
+    iniciarImportacao(lido([], portage), 'r.pdf', contexto.programas);
+
+  it('pergunta o ilegível, o mês que falta, o futuro e o repetido', () => {
+    expect(chaves(comPortage(avaliacao('2024-03'), avaliacao('2024-09', '79ˆ')))).toEqual([
+      'a1-portage',
+    ]);
+    expect(chaves(comPortage(avaliacao(''), avaliacao('2027-01')))).toEqual([
+      'a0-portage',
+      'a1-portage',
+    ]);
+    expect(chaves(comPortage(avaliacao('2024-03'), avaliacao('2024-03')))).toHaveLength(2);
+  });
+
+  it('manda o que está pronto e guarda o resto', () => {
+    const corpo = montarConfirmacao(
+      comPortage(avaliacao('2024-03'), avaliacao('2024-09', '79ˆ')),
+      contexto
+    );
+    expect(corpo.programas).toEqual([]);
+    expect(corpo.portageHistorico).toEqual([avaliacao('2024-03')]);
+    expect(corpo.rascunho?.portage?.map((a) => a.mes)).toEqual(['2024-09']);
+  });
+
+  it('mês já guardado e histórico recusado não entram', () => {
+    const i = comPortage(avaliacao('2024-03', '79ˆ'), avaliacao('2024-09'));
+    const c = { ...contexto, mesesPortage: ['2024-03'] };
+    expect(chaves(i, c)).toEqual([]);
+    expect(montarConfirmacao(i, c).portageHistorico.map((a) => a.mes)).toEqual(['2024-09']);
+    expect(montarConfirmacao({ ...i, incluirPortage: false }, contexto)).toMatchObject({
+      portageHistorico: [],
+      rascunho: null,
+    });
   });
 });

@@ -144,3 +144,77 @@ describe('procedimentoDoTexto', () => {
     ['', null],
   ])('%s', (texto, id) => expect(procedimentoDoTexto(texto)).toBe(id));
 });
+
+describe('tabela do Portage', () => {
+  const celula = (texto: string, meio: number) => ({
+    texto,
+    x: meio - texto.length * 2.5,
+    fim: meio + texto.length * 2.5,
+  });
+  // O título da primeira avaliação cobre também a coluna das idades.
+  const CENTROS = [190, 290, 390];
+  const titulos = (...textos: string[]): Linha => ({
+    pagina: 1,
+    trechos: textos.map((t, i) => celula(t, i ? CENTROS[i] : 120)),
+  });
+  const faixa = (rotulo: string, ...valores: string[]): Linha => ({
+    pagina: 1,
+    trechos: [
+      celula(rotulo, 80),
+      ...valores.flatMap((v, i) => (v ? [celula(v, CENTROS[i])] : [])),
+    ],
+  });
+  const ler = (...linhas: Linha[]) => lerRelatorio(linhas).portage;
+  const valores = (a: { valores: any[] }) =>
+    a.valores.map((v) => v.ilegivel ?? (v.percentual === null ? 'na' : v.percentual));
+
+  it('uma avaliação por coluna, com as duas áreas juntas', () => {
+    const lidas = ler(
+      linha(1, 'Socialização'),
+      titulos('avaliação 03/2024', 'reavaliação 09/2024', 'reavaliação 04/2026'),
+      faixa('0 a 1 ano', '60%', '75%', '100%'),
+      faixa('1 a 2 anos', 'Não apli.', '79ˆ', '66%'),
+      faixa('2 a 3 anos', '', '', '27%'),
+      linha(1, 'Cognição'),
+      titulos('avaliação 03/2024', 'reavaliação 09/2024', 'reavaliação 04/2026'),
+      faixa('0 a 1 ano', '92%', '95%', '100%'),
+      linha(1, 'Marcos do Desenvolvimento')
+    );
+    expect(lidas.map((a) => a.mes)).toEqual(['2024-03', '2024-09', '2026-04']);
+    expect(lidas.map(valores)).toEqual([
+      [60, 'na', 92],
+      [75, '79ˆ', 95],
+      [100, 66, 27, 100],
+    ]);
+  });
+
+  it('em branco no meio da coluna é pergunta, não “não avaliada”', () => {
+    const [primeira] = ler(
+      linha(1, 'Socialização'),
+      titulos('avaliação 03/2024', 'reavaliação 09/2024', 'reavaliação 04/2026'),
+      faixa('0 a 1 ano', '60%', '75%', '100%'),
+      faixa('1 a 2 anos', '', '80%', '90%'),
+      faixa('2 a 3 anos', '50%', '70%', '130%')
+    );
+    expect(primeira.valores[1]).toMatchObject({ faixa: '1 a 2', ilegivel: '' });
+  });
+
+  it('mês ilegível numa área vale o da outra; nas duas, fica vazio', () => {
+    const tabela = (mesCognicao: string) =>
+      ler(
+        linha(1, 'Socialização'),
+        titulos('avaliação 0?/2024', 'reavaliação 09/2024'),
+        faixa('0 a 1 ano', '60%', '75%'),
+        linha(1, 'Cognição'),
+        titulos(`avaliação ${mesCognicao}`, 'reavaliação 09/2024'),
+        faixa('0 a 1 ano', '50%', '70%')
+      );
+    expect(tabela('03/2024').map((a) => a.mes)).toEqual(['2024-03', '2024-09']);
+    expect(tabela('0?/2024').map((a) => a.mes)).toEqual(['', '2024-09']);
+    expect(tabela('0?/2024').map(valores)).toEqual([[60, 50], [75, 70]]);
+  });
+
+  it('relatório sem a tabela', () => {
+    expect(lerRelatorio(RELATORIO).portage).toEqual([]);
+  });
+});

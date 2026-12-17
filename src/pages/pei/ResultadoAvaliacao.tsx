@@ -14,6 +14,10 @@ import { Colunas } from './ProgramaPeiCard';
 const formatarData = (data?: string | null) =>
   data ? formatdate(data).slice(0, 5) : '';
 
+// Avaliação importada do relatório em PDF: só o mês é conhecido.
+const dataDaAvaliacao = ({ data, somenteMes }: any) =>
+  somenteMes ? `${data.slice(5, 7)}/${data.slice(0, 4)}` : formatarData(data);
+
 // Portage: duas barras por área · faixa — primeira avaliação (clara) e
 // atual (roxa). Os percentuais vêm prontos de tabelaComparativa
 // (item 17), o front não calcula nada.
@@ -26,26 +30,25 @@ export function ResultadoPortage({ dados }: { dados: any }) {
     avaliacoes.find((a) => a.tipo === 'primeira' && a !== atual) ||
     (avaliacoes.length > 1 ? avaliacoes[0] : null);
 
-  const valorEm = (avaliacao: any, categoria: string, indice: number) => {
+  const valorEm = (avaliacao: any, categoria: string, faixa: string) => {
     const cat = (avaliacao?.categorias || []).find((c: any) => c.nome === categoria);
-    return cat?.valores?.[indice]?.percentual ?? null;
+    return cat?.valores?.find((v: any) => v.faixa === faixa)?.percentual ?? null;
   };
 
   const linhas: { nome: string; antes: number | null; atual: number | null }[] = [];
   (atual.categorias || []).forEach((categoria: any) => {
-    (atual.faixasEtarias || []).forEach((faixa: string, i: number) => {
-      const indiceAntes = (primeira?.faixasEtarias || []).indexOf(faixa);
+    (atual.faixasEtarias || []).forEach((faixa: string) => {
       linhas.push({
         nome: `${categoria.nome} · ${rotuloFaixa(faixa)}`,
-        antes: primeira && indiceAntes >= 0 ? valorEm(primeira, categoria.nome, indiceAntes) : null,
-        atual: categoria.valores?.[i]?.percentual ?? null,
+        antes: valorEm(primeira, categoria.nome, faixa),
+        atual: valorEm(atual, categoria.nome, faixa),
       });
     });
   });
 
   const comparacao = primeira
-    ? `Primeira avaliação (${formatarData(primeira.data)}) × atual (${formatarData(atual.data)})`
-    : `Avaliação de ${formatarData(atual.data)}`;
+    ? `Primeira avaliação (${dataDaAvaliacao(primeira)}) × atual (${dataDaAvaliacao(atual)})`
+    : `Avaliação de ${dataDaAvaliacao(atual)}`;
 
   return (
     <div className="flex flex-col gap-3">

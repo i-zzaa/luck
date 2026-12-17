@@ -21,6 +21,7 @@ import { Colunas } from '../pei/ProgramaPeiCard';
 
 const FALTA: Record<TipoPendencia, string> = {
   data: 'a data',
+  portage: 'o histórico do Portage',
   programa: 'o programa no app',
   itens: 'dizer se há metas oficiais',
   campos: 'procedimento, SD, Resposta ou SR+',

@@ -57,6 +57,7 @@ type Chamada = { metodo: string; caminho: string; corpo: any };
 const preparar = async (page: Page, rascunho: any, permissoes = ['*']) => {
   const chamadas: Chamada[] = [];
   let guardado = rascunho;
+  let meses: string[] = [];
   await page.route('**/*', (route) => {
     const req = route.request();
     const url = req.url();
@@ -94,6 +95,7 @@ const preparar = async (page: Page, rascunho: any, permissoes = ['*']) => {
           },
         ],
         itensRespondidos: [],
+        portageHistorico: meses,
         programasDoPaciente: [],
         procedimentos: [
           { id: 1, nome: 'Tentativa Discreta' },
@@ -105,7 +107,9 @@ const preparar = async (page: Page, rascunho: any, permissoes = ['*']) => {
     }
     if (caminho.endsWith('/confirmar')) {
       guardado = corpo.rascunho;
+      meses = [...meses, ...corpo.portageHistorico.map((a: any) => a.mes)];
       return json({
+        avaliacoesPortage: corpo.portageHistorico.length,
         importados: corpo.programas.map((p: any) => p.programaNovo ?? `Programa ${p.programaId}`),
         ignorados: [],
         respostas: { portage: 0, vbmapp: 1 },
@@ -328,6 +332,106 @@ test.describe('Importar relatório em PDF', () => {
           },
         ],
       });
+  });
+
+  test('histórico do Portage: lê a tabela, pergunta o ilegível e importa', async ({ page }) => {
+    const chamadas = await preparar(page, null);
+    await page.goto('/importar-relatorio');
+    const pdf = new jsPDF();
+    pdf.setFontSize(11);
+    const CENTROS = [70, 110, 160];
+    [
+      ['Relatório de Intervenção ABA - 05/03/2026'],
+      ['Nome: Helena Duarte Prado Data de Nascimento: 09/08/2020'],
+    ].forEach(([texto], i) => pdf.text(texto, 15, 20 + i * 8));
+    const titulos = ['avaliação 03/2024', 'reavaliação 09/2024', 'reavaliação 02/2026'];
+    const area = (nome: string, y: number, linhas: string[][]) => {
+      pdf.text(nome, 60, y);
+      titulos.forEach((t, i) => pdf.text(t, i ? CENTROS[i] : 45, y + 8, { align: 'center' }));
+      linhas.forEach(([faixa, ...valores], i) => {
+        pdf.text(faixa, 15, y + 16 + i * 8);
+        valores.forEach((v, j) => v && pdf.text(v, CENTROS[j], y + 16 + i * 8, { align: 'center' }));
+      });
+    };
+    area('Socialização', 44, [
+      ['0 a 1 ano', '60%', '100%', '100%'],
+      ['1 a 2 anos', 'Não apli.', '79^', '83%'],
+      ['2 a 3 anos', '', '', '27%'],
+    ]);
+    area('Cognição', 92, [['0 a 1 ano', '92%', '100%', '100%']]);
+    await page.getByLabel('Relatório em PDF').setInputFiles({
+      name: 'relatorio.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from(pdf.output('arraybuffer')),
+    });
+
+    const sheet = page.getByRole('dialog');
+    await expect(sheet).toContainText('Avaliação de 09/2024', { timeout: 15_000 });
+    await expect(sheet).toContainText('No PDF está escrito “79^”.');
+    // Só o que falta, e nada acima de 100.
+    await expect(sheet.getByRole('textbox')).toHaveCount(1);
+    const salvar = sheet.getByRole('button', { name: 'Salvar' });
+    await expect(salvar).toBeDisabled();
+    await sheet.getByLabel('1 a 2 anos', { exact: true }).fill('790');
+    await expect(salvar).toBeDisabled();
+    await sheet.getByLabel('1 a 2 anos', { exact: true }).fill('79');
+    await salvar.click();
+    await expect(sheet).toHaveCount(0);
+
+    const tabela = page.getByRole('region', { name: 'Histórico do Portage' });
+    await expect(tabela).toContainText('79%');
+    await tabela.getByRole('button', { name: 'Corrigir a avaliação de 02/2026 em Cognição' }).click();
+    await sheet
+      .getByRole('region', { name: 'Cognição' })
+      .getByLabel('0 a 1 ano', { exact: true })
+      .fill('97');
+    await salvar.click();
+    await expect(tabela).toContainText('97%');
+
+    await page.getByRole('button', { name: 'Importar o histórico do Portage' }).click();
+    const revisao = page.getByRole('dialog', { name: 'Importar o histórico do Portage?' });
+    await expect(revisao).toContainText('Histórico do Portage: 03/2024, 09/2024, 02/2026.');
+    await revisao.getByRole('button', { name: 'Importar', exact: true }).click();
+    await expect(page.getByText('3 avaliações do Portage guardadas')).toBeVisible();
+
+    const { programas, portageHistorico, rascunho } = confirmado(chamadas);
+    expect(programas).toEqual([]);
+    expect(rascunho).toBeNull();
+    expect(portageHistorico[0].valores).toEqual([
+      { categoria: 'Socialização', faixa: '0 a 1', percentual: 60 },
+      { categoria: 'Socialização', faixa: '1 a 2', percentual: null },
+      { categoria: 'Cognição', faixa: '0 a 1', percentual: 92 },
+    ]);
+    expect(portageHistorico[1].valores[1]).toEqual({
+      categoria: 'Socialização',
+      faixa: '1 a 2',
+      percentual: 79,
+    });
+  });
+
+  test('histórico do Portage: mês que não deu para ler abre o seletor', async ({ page }) => {
+    const valores = [{ categoria: 'Socialização', faixa: '0 a 1', percentual: 60 }];
+    await preparar(page, {
+      ...RASCUNHO,
+      programas: [],
+      portage: [
+        { id: 'a0', mes: '', valores },
+        { id: 'a1', mes: '2025-09', valores },
+      ],
+    });
+    await page.goto('/importar-relatorio');
+    await page.getByRole('button', { name: 'Completar o que falta' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Histórico do Portage' });
+    await expect(sheet.getByRole('button', { name: 'Salvar' })).toBeDisabled();
+    await sheet.getByRole('button', { name: 'Escolher o mês' }).click();
+    const meses = page.getByRole('dialog', { name: 'Mês da avaliação' });
+    await meses.getByRole('button', { name: 'Ano anterior' }).click();
+    await meses.getByRole('button', { name: 'Setembro de 2025' }).click();
+    await expect(sheet.getByRole('alert')).toContainText('já está em 09/2025');
+    await sheet.getByRole('button', { name: 'Setembro de 2025' }).click();
+    await meses.getByRole('button', { name: 'Março de 2025' }).click();
+    await sheet.getByRole('button', { name: 'Salvar' }).click();
+    await expect(page.getByRole('region', { name: 'Histórico do Portage' })).toContainText('03/2025');
   });
 
   test('arquivo que não é relatório avisa e não importa', async ({ page }) => {

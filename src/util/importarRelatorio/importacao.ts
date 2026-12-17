@@ -9,7 +9,7 @@ import {
   Protocolo,
   sugerirItens,
 } from './itensOficiais';
-import { RelatorioLido, StatusLido, semAcento } from './lerRelatorio';
+import { CelulaPortage, RelatorioLido, StatusLido, semAcento } from './lerRelatorio';
 
 export interface Opcao {
   id: number;
@@ -57,6 +57,12 @@ export interface ProgramaImportacao {
   metas: MetaImportacao[];
 }
 
+export interface AvaliacaoPortage {
+  id: string;
+  mes: string; // YYYY-MM
+  valores: CelulaPortage[];
+}
+
 export interface Importacao {
   versao: 1;
   arquivo: string;
@@ -68,6 +74,9 @@ export interface Importacao {
   data: string;
   // Usa a data do relatório como data da avaliação do ciclo aberto.
   usarData: boolean;
+  // Tabela do Portage. Ausentes em conferência guardada antes dela existir.
+  portage?: AvaliacaoPortage[];
+  incluirPortage?: boolean;
   programas: ProgramaImportacao[];
 }
 
@@ -78,17 +87,20 @@ export interface Contexto {
   // Itens do Portage e do VB-MAPP e as chaves dos que já têm resposta.
   itensOficiais: ItemOficial[];
   itensRespondidos: string[];
+  // Meses do histórico do Portage que já estão guardados.
+  mesesPortage: string[];
   // Limites da data da avaliação (ciclo aberto).
   dataMinima?: string;
   dataMaxima: string;
 }
 
-export type TipoPendencia = 'data' | 'programa' | 'itens' | 'campos' | 'metas';
+export type TipoPendencia = 'data' | 'portage' | 'programa' | 'itens' | 'campos' | 'metas';
 
 export interface Pendencia {
   chave: string;
   tipo: TipoPendencia;
   programaId?: string;
+  avaliacaoId?: string;
 }
 
 export const CAMPOS_TEXTO = [
@@ -119,6 +131,7 @@ export const iniciarImportacao = (
   pacienteConferido: false,
   data: lido.data,
   usarData: true,
+  portage: lido.portage.map((avaliacao, i) => ({ ...avaliacao, id: `a${i}` })),
   programas: lido.programas.map((programa, i) => {
     const achado = identificarPrograma(programa.nome, programas);
     const igual = achado?.certo ? achado.programa : null;
@@ -281,11 +294,50 @@ export const pendenciasDoPrograma = (
 export const dataValida = (data: string, { dataMinima, dataMaxima }: Contexto) =>
   /^\d{4}-\d{2}-\d{2}$/.test(data) && data <= dataMaxima && (!dataMinima || data >= dataMinima);
 
+/** "2024-09" → "09/2024" */
+export const mesCurto = (mes: string) =>
+  mes ? `${mes.slice(5, 7)}/${mes.slice(0, 4)}` : 'mês ilegível';
+
+export const celulaFalta = (celula: CelulaPortage) => celula.ilegivel !== undefined;
+
+/** Mês que já está guardado não muda: importar de novo não duplica. */
+export const portageQueEntra = (importacao: Importacao, { mesesPortage }: Contexto) =>
+  importacao.incluirPortage === false
+    ? []
+    : (importacao.portage ?? []).filter(
+        (avaliacao) =>
+          !mesesPortage.includes(avaliacao.mes) &&
+          avaliacao.valores.some((v) => v.percentual !== null || celulaFalta(v))
+      );
+
+export const mesValido = (
+  avaliacao: AvaliacaoPortage,
+  importacao: Importacao,
+  { dataMaxima }: Contexto
+) =>
+  /^\d{4}-(0[1-9]|1[0-2])$/.test(avaliacao.mes) &&
+  avaliacao.mes <= dataMaxima.slice(0, 7) &&
+  !importacao.portage?.some((outra) => outra.id !== avaliacao.id && outra.mes === avaliacao.mes);
+
+export const faltaNaAvaliacao = (
+  avaliacao: AvaliacaoPortage,
+  importacao: Importacao,
+  contexto: Contexto
+) => !mesValido(avaliacao, importacao, contexto) || avaliacao.valores.some(celulaFalta);
+
+export const portagePronto = (importacao: Importacao, contexto: Contexto) =>
+  portageQueEntra(importacao, contexto).filter(
+    (avaliacao) => !faltaNaAvaliacao(avaliacao, importacao, contexto)
+  );
+
 /** Fila de formulários, na ordem do relatório. */
 export const pendencias = (importacao: Importacao, contexto: Contexto): Pendencia[] => [
   ...(importacao.usarData && !dataValida(importacao.data, contexto)
     ? [{ chave: 'data', tipo: 'data' as const }]
     : []),
+  ...portageQueEntra(importacao, contexto)
+    .filter((avaliacao) => faltaNaAvaliacao(avaliacao, importacao, contexto))
+    .map(({ id }) => ({ chave: `${id}-portage`, tipo: 'portage' as const, avaliacaoId: id })),
   ...importacao.programas.flatMap((p) => pendenciasDoPrograma(p, importacao, contexto)),
 ];
 
@@ -326,6 +378,10 @@ export const montarConfirmacao = (
   cicloId?: number | null
 ) => {
   const prontos = programasProntos(importacao, contexto);
+  const historico = portagePronto(importacao, contexto);
+  const historicoRestante = portageQueEntra(importacao, contexto).filter(
+    (avaliacao) => !historico.includes(avaliacao)
+  );
   const usarData = importacao.usarData && dataValida(importacao.data, contexto);
   const restantes = importacao.programas.filter(
     (p) => entra(p, contexto) && !prontos.includes(p)
@@ -334,6 +390,10 @@ export const montarConfirmacao = (
   return {
     cicloId: cicloId ?? null,
     dataAvaliacao: usarData ? importacao.data : null,
+    portageHistorico: historico.map(({ mes, valores }) => ({
+      mes,
+      valores: valores.map(({ categoria, faixa, percentual }) => ({ categoria, faixa, percentual })),
+    })),
     programas: prontos.map((p) => ({
       ...(p.destino?.tipo === 'existente'
         ? { programaId: p.destino.id }
@@ -371,8 +431,13 @@ export const montarConfirmacao = (
     })),
     // O que ficou para depois continua guardado. A data, uma vez usada,
     // não é aplicada de novo.
-    rascunho: restantes.length
-      ? { ...importacao, usarData: importacao.usarData && !usarData, programas: restantes }
+    rascunho: restantes.length || historicoRestante.length
+      ? {
+          ...importacao,
+          usarData: importacao.usarData && !usarData,
+          portage: historicoRestante,
+          programas: restantes,
+        }
       : null,
   };
 };

@@ -556,13 +556,14 @@ const desenharPortage = (
   const faixas = Array.from(
     new Set(avaliacoes.flatMap((avaliacao) => avaliacao.faixasEtarias))
   ).sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
+  // Socialização acima de Cognição; nas listas do PEI a ordem é outra.
   const areas = Array.from(
     new Set(
       avaliacoes.flatMap((avaliacao) =>
         avaliacao.categorias.map((categoria) => categoria.nome)
       )
     )
-  );
+  ).sort((a, b) => b.localeCompare(a, 'pt-BR'));
   // Só a primeira de todas é "avaliação"; as outras são reavaliações.
   const titulos = avaliacoes.map((avaliacao) =>
     [

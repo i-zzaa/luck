@@ -38,11 +38,28 @@ export interface ProgramaLido {
   metas: MetaLida[];
 }
 
+export interface CelulaPortage {
+  categoria: string;
+  faixa: string;
+  // null: "Não se aplica" no relatório. Faixa em branco não entra na lista.
+  percentual: number | null;
+  // O que está escrito quando não deu para ler a porcentagem ('' se em
+  // branco no meio da coluna): alguém precisa informar.
+  ilegivel?: string;
+}
+
+/** Uma coluna da tabela do Portage: a avaliação de um mês. */
+export interface AvaliacaoPortageLida {
+  mes: string; // YYYY-MM, ou '' se não deu para ler
+  valores: CelulaPortage[];
+}
+
 export interface RelatorioLido {
   paciente: string;
   nascimento: string; // YYYY-MM-DD
   data: string; // YYYY-MM-DD
   paginas: number;
+  portage: AvaliacaoPortageLida[];
   programas: ProgramaLido[];
 }
 
@@ -337,6 +354,135 @@ const lerPrograma = (
   return programa;
 };
 
+export const AREAS_PORTAGE = ['Socialização', 'Cognição'];
+export const FAIXAS_PORTAGE = ['0 a 1', '1 a 2', '2 a 3', '3 a 4', '4 a 5', '5 a 6'];
+
+const AVALIACAO = /(?:re)?avalia[cç][aã]o/gi;
+const FAIXA = /^(\d)\s*a\s*(\d)(?:\s*anos?)?(?!\S)/i;
+
+const mesDoTexto = (texto: string) => {
+  const achado = texto.match(/(\d{1,2})\s*\/\s*(\d{4})/);
+  if (!achado || Number(achado[1]) < 1 || Number(achado[1]) > 12) return '';
+  return `${achado[2]}-${achado[1].padStart(2, '0')}`;
+};
+
+const centro = ({ x, fim }: { x: number; fim: number }) => (x + fim) / 2;
+const mediana = (valores: number[]) =>
+  [...valores].sort((a, b) => a - b)[Math.floor(valores.length / 2)];
+
+// Palavras de uma mesma célula (“Não” + “apli.”, “79” + “%”) juntas.
+const celulasDaLinha = (linha: LinhaTexto): Trecho[] => {
+  const ESPACO_DE_PALAVRA = 8;
+  return linha.trechos.reduce<Trecho[]>((celulas, trecho) => {
+    const anterior = celulas[celulas.length - 1];
+    if (anterior && trecho.x - anterior.fim < ESPACO_DE_PALAVRA) {
+      celulas[celulas.length - 1] = {
+        x: anterior.x,
+        fim: trecho.fim,
+        texto: espacos(`${anterior.texto} ${trecho.texto}`),
+      };
+      return celulas;
+    }
+    return [...celulas, trecho];
+  }, []);
+};
+
+const lerCelula = (texto: string): Pick<CelulaPortage, 'percentual' | 'ilegivel'> | null => {
+  const limpo = espacos(texto);
+  if (!limpo || /^[-–—]+$/.test(limpo)) return null;
+  if (/^(nao (se )?apl|n\/?a$)/.test(semAcento(limpo))) return { percentual: null };
+  const numero = limpo.match(/^(\d{1,3})\s*%$/);
+  if (numero && Number(numero[1]) <= 100) return { percentual: Number(numero[1]) };
+  return { percentual: null, ilegivel: limpo };
+};
+
+// Uma área da tabela: título, linha dos meses e uma linha por faixa.
+const lerAreaPortage = (
+  categoria: string,
+  cabecalho: LinhaTexto,
+  linhas: LinhaTexto[]
+): AvaliacaoPortageLida[] => {
+  const meses = cabecalho.texto.split(AVALIACAO).slice(1).map(mesDoTexto);
+  const faixas = linhas.map((linha) => {
+    const [rotulo, ...celulas] = celulasDaLinha(linha);
+    const [, de, ate] = linha.texto.match(FAIXA) as RegExpMatchArray;
+    // Rótulo e primeira porcentagem no mesmo trecho.
+    const resto = espacos(rotulo.texto.replace(FAIXA, ''));
+    return {
+      faixa: `${de} a ${ate}`,
+      celulas: resto ? [{ ...rotulo, x: rotulo.fim, texto: resto }, ...celulas] : celulas,
+    };
+  });
+
+  // Onde fica cada coluna: pelas linhas completas. O título da primeira
+  // também cobre a coluna das idades, então só serve se não houver outra.
+  const completas = faixas.filter(({ celulas }) => celulas.length === meses.length);
+  const titulos = celulasDaLinha(cabecalho);
+  const centros = meses.map((_, i) =>
+    completas.length
+      ? mediana(completas.map(({ celulas }) => centro(celulas[i])))
+      : titulos.length === meses.length
+      ? centro(titulos[i])
+      : null
+  );
+  const colunaDe = (celula: Trecho, ordem: number) => {
+    if (centros.some((c) => c === null)) return ordem;
+    const distancias = (centros as number[]).map((c) => Math.abs(c - centro(celula)));
+    return distancias.indexOf(Math.min(...distancias));
+  };
+
+  return meses.map((mes, coluna) => {
+    const textos = faixas.map(({ faixa, celulas }) => ({
+      faixa,
+      texto: celulas
+        .filter((celula, i) =>
+          celulas.length === meses.length ? i === coluna : colunaDe(celula, i) === coluna
+        )
+        .map(({ texto }) => texto)
+        .join(' '),
+    }));
+    const ultima = textos.reduce((fim, { texto }, i) => (lerCelula(texto) ? i : fim), -1);
+    return {
+      mes,
+      valores: textos.slice(0, ultima + 1).map(({ faixa, texto }) => ({
+        categoria,
+        faixa,
+        // Em branco com idade maior preenchida: falta, não é “não avaliada”.
+        ...(lerCelula(texto) ?? { percentual: null, ilegivel: '' }),
+      })),
+    };
+  });
+};
+
+/** Tabela do Portage (Socialização e Cognição, uma coluna por avaliação). */
+const lerPortage = (linhas: LinhaTexto[]): AvaliacaoPortageLida[] => {
+  const avaliacoes: AvaliacaoPortageLida[] = [];
+  linhas.forEach((cabecalho, i) => {
+    const categoria = AREAS_PORTAGE.find(
+      (area) => semAcento(area) === semAcento(linhas[i - 1]?.texto ?? '')
+    );
+    if (!categoria || !cabecalho.texto.match(AVALIACAO)) return;
+    const fim = linhas.findIndex((l, j) => j > i && !FAIXA.test(l.texto));
+    const faixas = linhas.slice(i + 1, fim < 0 ? undefined : fim);
+
+    // A mesma coluna nas duas áreas é a mesma avaliação: se o mês só deu
+    // para ler numa delas, vale para as duas.
+    const antes = [...avaliacoes];
+    lerAreaPortage(categoria, cabecalho, faixas).forEach((coluna, n) => {
+      const mesma =
+        antes.find(({ mes }) => mes && mes === coluna.mes) ??
+        (antes[n] && (!antes[n].mes || !coluna.mes) ? antes[n] : undefined);
+      if (mesma) {
+        mesma.mes ||= coluna.mes;
+        mesma.valores.push(...coluna.valores);
+      } else if (coluna.valores.length) {
+        avaliacoes.push(coluna);
+      }
+    });
+  });
+  return avaliacoes;
+};
+
 export const lerRelatorio = (
   brutas: Linha[],
   programasDoApp: string[] = []
@@ -395,6 +541,7 @@ export const lerRelatorio = (
       ? paraIso(porExtenso[1], String(mes + 1), porExtenso[3])
       : '',
     paginas,
+    portage: lerPortage(linhas),
     programas,
   };
 };

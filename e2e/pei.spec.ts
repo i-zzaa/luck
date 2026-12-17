@@ -54,8 +54,8 @@ const TABELA_PORTAGE = {
       data: '2026-08-01',
       faixasEtarias: ['0 a 1'],
       categorias: [
-        { nome: 'Socialização', valores: [{ percentual: 50, classificacao: 'medio' }] },
-        { nome: 'Cognição', valores: [{ percentual: 60, classificacao: 'medio' }] },
+        { nome: 'Socialização', valores: [{ faixa: '0 a 1', percentual: 50, classificacao: 'medio' }] },
+        { nome: 'Cognição', valores: [{ faixa: '0 a 1', percentual: 60, classificacao: 'medio' }] },
       ],
     },
     {
@@ -64,8 +64,8 @@ const TABELA_PORTAGE = {
       data: '2026-09-20',
       faixasEtarias: ['0 a 1'],
       categorias: [
-        { nome: 'Socialização', valores: [{ percentual: 88, classificacao: 'alto' }] },
-        { nome: 'Cognição', valores: [{ percentual: 50, classificacao: 'medio' }] },
+        { nome: 'Socialização', valores: [{ faixa: '0 a 1', percentual: 88, classificacao: 'alto' }] },
+        { nome: 'Cognição', valores: [{ faixa: '0 a 1', percentual: 50, classificacao: 'medio' }] },
       ],
     },
   ],

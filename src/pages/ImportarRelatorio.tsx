@@ -16,11 +16,14 @@ import {
   iniciarImportacao,
   metasQueEntram,
   montarConfirmacao,
+  mesCurto,
   nomeDestino,
   oficialDaMeta,
   Opcao,
   Pendencia,
   pendencias,
+  portagePronto,
+  portageQueEntra,
   ProgramaDoApp,
   programasProntos,
 } from '../util/importarRelatorio/importacao';
@@ -28,6 +31,7 @@ import type { ItemOficial } from '../util/importarRelatorio/itensOficiais';
 import { lerRelatorio } from '../util/importarRelatorio/lerRelatorio';
 import { lerPacienteAtual } from '../util/pacienteAtual';
 import { FormularioParte, TITULO_PARTE } from './importarRelatorio/FormularioParte';
+import { PortageConferencia } from './importarRelatorio/PortageConferencia';
 import { ProgramaConferencia } from './importarRelatorio/ProgramaConferencia';
 
 interface DadosPaciente {
@@ -36,6 +40,7 @@ interface DadosPaciente {
   programasDoPaciente: number[];
   itensOficiais: ItemOficial[];
   itensRespondidos: string[];
+  portageHistorico?: string[];
   procedimentos: Opcao[];
 }
 
@@ -43,6 +48,7 @@ interface Resultado {
   importados: string[];
   ignorados: string[];
   respostas?: { portage: number; vbmapp: number };
+  avaliacoesPortage?: number;
 }
 
 const TAMANHO_MAXIMO = 20 * 1024 * 1024;
@@ -108,6 +114,7 @@ const ImportarRelatorio = () => {
       programasDoPaciente: dados?.programasDoPaciente ?? [],
       itensOficiais: dados?.itensOficiais ?? [],
       itensRespondidos: dados?.itensRespondidos ?? [],
+      mesesPortage: dados?.portageHistorico ?? [],
       dataMinima: ciclos.find((c) => !c.aberto)?.fim ?? undefined,
       dataMaxima: moment().format('YYYY-MM-DD'),
     }),
@@ -181,10 +188,10 @@ const ImportarRelatorio = () => {
       const { extrairTexto } = await import('../util/importarRelatorio/extrairTexto');
       const linhas = await extrairTexto(arquivo);
       const lido = lerRelatorio(linhas, dados.programas.map((p) => p.nome));
-      if (!lido.programas.length) {
+      if (!lido.programas.length && !lido.portage.length) {
         falhar(
           linhas.length
-            ? 'Não encontrei programas com metas neste PDF.'
+            ? 'Não encontrei programas com metas nem a tabela do Portage neste PDF.'
             : 'Este PDF não tem texto. Foto ou papel escaneado não é lido.'
         );
         return;
@@ -278,14 +285,27 @@ const ImportarRelatorio = () => {
 
   if (resultado) {
     const restam = importacao?.programas.length ?? 0;
+    const restaPortage = importacao?.portage?.length ?? 0;
+    const avaliacoes = resultado.avaliacoesPortage ?? 0;
+    const textoAvaliacoes = contar(
+      avaliacoes,
+      'avaliação do Portage guardada',
+      'avaliações do Portage guardadas'
+    );
+    const soPortage = !resultado.importados.length && avaliacoes > 0;
     return (
       <div className="mt-2 flex flex-col gap-3">
         {cabecalho}
         <section className={CARTAO} role="status">
           <h2 className="m-0 text-[18px] font-bold text-[#27272a]">
-            {contar(resultado.importados.length, 'programa importado', 'programas importados')}
+            {soPortage
+              ? textoAvaliacoes
+              : contar(resultado.importados.length, 'programa importado', 'programas importados')}
           </h2>
-          <p className={TEXTO}>{resultado.importados.join(', ')}</p>
+          {!!resultado.importados.length && (
+            <p className={TEXTO}>{resultado.importados.join(', ')}</p>
+          )}
+          {!soPortage && avaliacoes > 0 && <p className={TEXTO}>{textoAvaliacoes} no histórico.</p>}
           {!!(resultado.respostas?.portage || resultado.respostas?.vbmapp) && (
             <p className={TEXTO}>
               Respostas na avaliação: {resultado.respostas.portage} do Portage e{' '}
@@ -303,11 +323,17 @@ const ImportarRelatorio = () => {
               completar depois.
             </p>
           )}
+          {restaPortage > 0 && (
+            <p className="m-0 text-[14px] leading-[1.45] text-[#9a3412]">
+              {contar(restaPortage, 'avaliação do Portage ficou guardada', 'avaliações do Portage ficaram guardadas')}{' '}
+              para completar depois.
+            </p>
+          )}
         </section>
         <button type="button" onClick={irParaPei} className={PRIMARIO}>
           Ver no PEI
         </button>
-        {restam > 0 && (
+        {restam + restaPortage > 0 && (
           <button type="button" onClick={() => setResultado(null)} className={SECUNDARIO}>
             Completar o que falta
           </button>
@@ -323,7 +349,7 @@ const ImportarRelatorio = () => {
         <section className={CARTAO}>
           <h2 className="m-0 text-[18px] font-bold text-[#27272a]">Escolha o relatório em PDF</h2>
           <p className={TEXTO}>
-            O app separa os programas, as metas e a data, e diz o que é do Portage, do VB-MAPP ou
+            O app separa os programas, as metas, a data e a tabela do Portage, e diz o que é do Portage, do VB-MAPP ou
             do Manual. Você confere antes de salvar, e o que o
             PDF não trouxer é perguntado.
           </p>
@@ -357,6 +383,12 @@ const ImportarRelatorio = () => {
   const prontos = programasProntos(importacao, contexto);
   const queEntram = importacao.programas.filter((p) => entra(p, contexto));
   const incompletos = queEntram.length - prontos.length;
+  const historico = portagePronto(importacao, contexto);
+  const historicoIncompleto = portageQueEntra(importacao, contexto).length - historico.length;
+  const oQueImporta = (programas: string) =>
+    [prontos.length && programas, historico.length && 'o histórico do Portage']
+      .filter(Boolean)
+      .join(' e ');
   const destinos = prontos.flatMap((p) =>
     metasQueEntram(p, contexto).map((m) => oficialDaMeta(m, p, contexto))
   );
@@ -367,6 +399,7 @@ const ImportarRelatorio = () => {
   const metas = importacao.programas.flatMap((p) => p.metas);
   const usaData = importacao.usarData && !faltam.some((f) => f.tipo === 'data');
   const programaDaParte = importacao.programas.find((p) => p.id === parte?.programaId);
+  const avaliacaoDaParte = importacao.portage?.find((a) => a.id === parte?.avaliacaoId);
 
   return (
     <div className="mt-2 flex flex-col gap-3">
@@ -448,26 +481,37 @@ const ImportarRelatorio = () => {
             </>
           ) : (
             <p className="m-0 text-[15px] leading-[1.45] text-[#27272a]">
-              {queEntram.length
-                ? 'Está tudo completo. Confira os programas abaixo e importe.'
-                : 'Não há programas para importar.'}
+              {queEntram.length || historico.length
+                ? 'Está tudo completo. Confira abaixo e importe.'
+                : 'Não há nada para importar.'}
             </p>
           )}
-          {prontos.length > 0 && (
+          {prontos.length + historico.length > 0 && (
             <button
               type="button"
               onClick={() => setRevisando(true)}
               className={faltam.length ? SECUNDARIO : PRIMARIO}
             >
-              Importar {contar(prontos.length, 'programa pronto', 'programas prontos')}
+              Importar {oQueImporta(contar(prontos.length, 'programa pronto', 'programas prontos'))}
             </button>
           )}
         </section>
       )}
 
-      <h2 className="m-0 px-1 pt-1.5 text-[13px] font-bold tracking-[0.08em] text-gray-800">
-        PROGRAMAS DO RELATÓRIO
-      </h2>
+      <PortageConferencia
+        importacao={importacao}
+        contexto={contexto}
+        onEditar={(avaliacaoId) =>
+          setParte({ chave: `${avaliacaoId}-portage`, tipo: 'portage', avaliacaoId, fila: false })
+        }
+        onIncluir={(incluirPortage) => mudar({ ...importacao, incluirPortage })}
+      />
+
+      {!!importacao.programas.length && (
+        <h2 className="m-0 px-1 pt-1.5 text-[13px] font-bold tracking-[0.08em] text-gray-800">
+          PROGRAMAS DO RELATÓRIO
+        </h2>
+      )}
       {importacao.programas.map((programa) => (
         <ProgramaConferencia
           key={programa.id}
@@ -490,8 +534,7 @@ const ImportarRelatorio = () => {
       ))}
 
       <p className={`${TEXTO} px-1`}>
-        A tabela do Portage, a folha do VB-MAPP e os textos finais do relatório não são
-        importados.
+        A folha do VB-MAPP e os textos finais do relatório não são importados.
       </p>
       <button
         type="button"
@@ -504,10 +547,20 @@ const ImportarRelatorio = () => {
       <BottomSheet
         open={Boolean(parte)}
         onClose={() => setParte(null)}
-        titulo={programaDaParte ? nomeDestino(programaDaParte) : 'Data da avaliação'}
+        titulo={
+          programaDaParte
+            ? nomeDestino(programaDaParte)
+            : parte?.tipo === 'portage'
+            ? TITULO_PARTE.portage
+            : TITULO_PARTE.data
+        }
         descricao={
           parte &&
-          [parte.tipo !== 'data' && TITULO_PARTE[parte.tipo], parte.fila && `faltam ${faltam.length}`]
+          [
+            avaliacaoDaParte
+              ? `Avaliação de ${mesCurto(avaliacaoDaParte.mes)}`
+              : parte.tipo !== 'data' && TITULO_PARTE[parte.tipo],
+            parte.fila && `faltam ${faltam.length}`]
             .filter(Boolean)
             .join(', ')
         }
@@ -518,6 +571,7 @@ const ImportarRelatorio = () => {
               key={parte.chave}
               tipo={parte.tipo}
               programa={programaDaParte}
+              avaliacao={avaliacaoDaParte}
               editando={!parte.fila}
               importacao={importacao}
               contexto={contexto}
@@ -549,13 +603,15 @@ const ImportarRelatorio = () => {
       <BottomSheet
         open={revisando}
         onClose={() => !enviando && setRevisando(false)}
-        titulo={`Importar ${contar(prontos.length, 'programa', 'programas')}?`}
+        titulo={`Importar ${oQueImporta(contar(prontos.length, 'programa', 'programas'))}?`}
         descricao={`Para o PEI de ${dados.paciente.nome}`}
       >
-        <p className="m-0 text-[15px] leading-[1.5] text-[#27272a]">
-          {prontos.map(nomeDestino).join(', ')}.
-        </p>
-        <p className={TEXTO}>
+        {!!prontos.length && (
+          <>
+            <p className="m-0 text-[15px] leading-[1.5] text-[#27272a]">
+              {prontos.map(nomeDestino).join(', ')}.
+            </p>
+            <p className={TEXTO}>
           {[
             [noPortage, 'no Portage'],
             [noVbmapp, 'no VB-MAPP'],
@@ -565,7 +621,14 @@ const ImportarRelatorio = () => {
             .map(([n, onde]) => `${contar(Number(n), 'meta', 'metas')} ${onde}`)
             .join(', ')}
           .
-        </p>
+            </p>
+          </>
+        )}
+        {!!historico.length && (
+          <p className={TEXTO}>
+            Histórico do Portage: {historico.map((a) => mesCurto(a.mes)).join(', ')}.
+          </p>
+        )}
         {!!novos.length && (
           <p className={TEXTO}>
             {novos.length === 1 ? 'Programa novo' : 'Programas novos'} no Manual:{' '}
@@ -582,6 +645,12 @@ const ImportarRelatorio = () => {
         {incompletos > 0 && (
           <p className="m-0 text-[14px] leading-[1.45] text-[#9a3412]">
             {contar(incompletos, 'programa incompleto fica guardado', 'programas incompletos ficam guardados')}{' '}
+            para você completar depois.
+          </p>
+        )}
+        {historicoIncompleto > 0 && (
+          <p className="m-0 text-[14px] leading-[1.45] text-[#9a3412]">
+            {contar(historicoIncompleto, 'avaliação do Portage fica guardada', 'avaliações do Portage ficam guardadas')}{' '}
             para você completar depois.
           </p>
         )}

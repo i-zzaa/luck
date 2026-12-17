@@ -4,6 +4,7 @@ import moment from 'moment';
 import { CalendarioData } from '../../components/calendarioData';
 import { SeletorBottomSheet } from '../../components/seletorBottomSheet';
 import {
+  AvaliacaoPortage,
   CAMPOS_TEXTO,
   Contexto,
   Destino,
@@ -30,6 +31,7 @@ import {
   NOME_PROTOCOLO,
 } from '../../util/importarRelatorio/itensOficiais';
 import type { StatusLido } from '../../util/importarRelatorio/lerRelatorio';
+import { FormularioPortage } from './FormularioPortage';
 
 const BOTAO = 'h-12 shrink-0 rounded-xl text-[15px] font-bold disabled:opacity-60';
 const CAMPO =
@@ -44,6 +46,7 @@ interface Partes {
 interface FormularioProps extends Partes {
   tipo: TipoPendencia;
   programa?: ProgramaImportacao;
+  avaliacao?: AvaliacaoPortage;
   // Na conferência, mostra tudo da parte; na fila, só o que falta.
   editando: boolean;
   onSalvar: (mudar: (importacao: Importacao) => Importacao) => void;
@@ -58,6 +61,7 @@ const trocarPrograma =
 
 export const TITULO_PARTE: Record<TipoPendencia, string> = {
   data: 'Data da avaliação',
+  portage: 'Histórico do Portage',
   programa: 'Programa no app',
   itens: 'Itens oficiais',
   campos: 'Dados do programa',
@@ -78,6 +82,9 @@ export function FormularioParte(props: FormularioProps) {
   return (
     <div ref={topo} className="flex flex-col gap-4">
       {props.tipo === 'data' && <FormularioData {...props} />}
+      {props.tipo === 'portage' && props.avaliacao && (
+        <FormularioPortage {...props} avaliacao={props.avaliacao} />
+      )}
       {props.tipo === 'programa' && props.programa && (
         <FormularioPrograma {...props} programa={props.programa} />
       )}

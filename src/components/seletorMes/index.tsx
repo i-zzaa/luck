@@ -4,7 +4,8 @@ import moment from 'moment';
 import { BottomSheet } from '../bottomSheet';
 
 // Escolha de mês em bottom sheet — no celular o <input type="month"> abria o
-// popup nativo do navegador, fora do padrão do app. Valor em 'YYYY-MM'.
+// popup nativo do navegador, fora do padrão do app. Valor em 'YYYY-MM', ou
+// vazio enquanto ninguém escolheu.
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
 const porExtenso = (valor: string) => {
@@ -25,11 +26,12 @@ export function SeletorMes({
   max?: string;
 }) {
   const [aberto, setAberto] = useState(false);
-  const [ano, setAno] = useState(() => Number(valor.slice(0, 4)));
+  const anoInicial = () => Number((valor || max || moment().format('YYYY-MM')).slice(0, 4));
+  const [ano, setAno] = useState(anoInicial);
   const anoMax = max ? Number(max.slice(0, 4)) : Infinity;
 
   const abrir = () => {
-    setAno(Number(valor.slice(0, 4)));
+    setAno(anoInicial());
     setAberto(true);
   };
 
@@ -50,7 +52,7 @@ export function SeletorMes({
           aria-haspopup="dialog"
           className="h-11 flex items-center justify-between gap-2 rounded-[10px] border border-gray-300 bg-white px-3 text-left text-[15px] text-black"
         >
-          <span>{porExtenso(valor)}</span>
+          <span>{valor ? porExtenso(valor) : 'Escolher o mês'}</span>
           <i aria-hidden className="pi pi-calendar text-primary" />
         </button>
       </div>
