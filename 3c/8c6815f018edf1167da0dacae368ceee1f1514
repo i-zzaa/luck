@@ -1,0 +1,62 @@
+REGRAS.md
+  s_bfd495e031b1a1::t_7dc6d8db249fb4 161,171-175,187
+src/util/importarRelatorio/extrairTexto.ts
+  s_bfd495e031b1a1::t_d4a0ce799d8558 27
+  s_bfd495e031b1a1::t_b282bd92e30b77 2,4-11,17-26,28-30,64-66,72-130
+  s_bfd495e031b1a1::t_5b350a21384398 131
+src/pages/ImportarRelatorio.tsx
+  s_bfd495e031b1a1::t_d4a0ce799d8558 673,675
+  s_bfd495e031b1a1::t_7dc6d8db249fb4 35,205-232,248,335-344,440,626-644,674
+  s_bfd495e031b1a1::t_855f628a684b79 32-34,36-39,42,53,62,94-95,131,203,233,236,241-247,351-353,359-361,367-368,374-384,387,408-413,418,434-435,463-464,466-470,472-473,486-487,568,573,594-625,676,692-693,703-704,718-720,778-785,811-813,815
+  s_bfd495e031b1a1::t_beaee2d18e2187 345-346,645,814,816
+src/util/importarRelatorio/vbmapp.test.ts
+  s_bfd495e031b1a1::t_7dc6d8db249fb4 1-111
+e2e/importar-relatorio.spec.ts
+  s_bfd495e031b1a1::t_971f8b88e76daf 57,79,99,114-117,191-232,484-553
+  s_bfd495e031b1a1::t_1a51097a68d34e 554
+src/util/importarRelatorio/importacao.test.ts
+  s_bfd495e031b1a1::t_b282bd92e30b77 64
+src/pages/importarRelatorio/FormularioFolha.tsx
+  s_bfd495e031b1a1::t_855f628a684b79 1-169
+src/pages/importarRelatorio/ProgramaConferencia.tsx
+  s_bfd495e031b1a1::t_d4a0ce799d8558 25-26
+src/components/calendarioData/index.tsx
+  s_bfd495e031b1a1::t_b282bd92e30b77 15,21-22,26
+src/pages/importarRelatorio/FormularioParte.tsx
+  s_bfd495e031b1a1::t_abd4a330b60bd8 1,338-344
+  s_bfd495e031b1a1::t_855f628a684b79 34-35,52-54,70-71,95-100
+  s_bfd495e031b1a1::t_a578a0afbec988 345
+src/util/importarRelatorio/lerQuadrados.ts
+  s_bfd495e031b1a1::t_5f509c87467c3a 1-54,62-64,66-68,70-166,168-170,172-177,180-191,195-222
+  s_bfd495e031b1a1::t_6b52d194f22a71 55-61,65,69
+  s_bfd495e031b1a1::t_d4a0ce799d8558 167,171
+  s_bfd495e031b1a1::t_b282bd92e30b77 178-179,192-194
+src/pages/importarRelatorio/FolhaConferencia.tsx
+  s_bfd495e031b1a1::t_855f628a684b79 1-152
+src/pages/importarRelatorio/GradeVbmapp.tsx
+  s_bfd495e031b1a1::t_855f628a684b79 1-135
+src/util/importarRelatorio/importacao.ts
+  s_bfd495e031b1a1::t_7dc6d8db249fb4 486-489
+  s_bfd495e031b1a1::t_b282bd92e30b77 12,14-23,91-94,107-108,114-122,129-130,151-153,164,371-383,428-430,443,481
+src/util/importarRelatorio/lerQuadrados.test.ts
+  s_bfd495e031b1a1::t_7dc6d8db249fb4 1-119
+src/util/importarRelatorio/vbmapp.ts
+  s_bfd495e031b1a1::t_b282bd92e30b77 1-60,62-153
+  s_bfd495e031b1a1::t_855f628a684b79 61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "3c8c6815f018edf1167da0dacae368ceee1f1514",
+  "prompts": {},
+  "sessions": {
+    "s_bfd495e031b1a1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bf1a1a68-d038-41db-b1a4-bbec3e72e62e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "C1321644 Isa Andressa Novaes Menezes <c1321644@interno.bb.com.br>"
+    }
+  }
+}
