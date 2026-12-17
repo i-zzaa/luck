@@ -44,6 +44,9 @@ type PortageAvaliacao = {
 
 type PortageRelatorio = {
   avaliacoes: PortageAvaliacao[];
+  // As 3 últimas avaliações, da mais antiga à mais recente (ausente em
+  // servidor antigo: usa `avaliacoes`).
+  historico?: PortageAvaliacao[];
   comparativo: {
     categoria: string;
     sessoes: { titulo: string; media: number | null }[];
@@ -109,19 +112,6 @@ export const GRAY_TEXT: [number, number, number] = [110, 110, 110];
 // em vez do título sair preto puro feito o resto do texto corrido.
 export const BRAND_PURPLE: [number, number, number] = [102, 41, 119];
 const NOTE_BG: [number, number, number] = [246, 246, 248];
-const GREEN: [number, number, number] = [34, 197, 94];
-const YELLOW: [number, number, number] = [202, 138, 4];
-const RED: [number, number, number] = [239, 68, 68];
-
-// Cor por `classificacao` — a classificação em si (corte 80/50) vem
-// pronta do backend (item 17); aqui é só a paleta, a mesma que a tela
-// usa pra "% de acertos" (ver corPorcentagem em PrimeiraResposta.tsx).
-const COR_POR_CLASSIFICACAO: Record<Classificacao, [number, number, number]> = {
-  na: GRAY_TEXT,
-  alto: GREEN,
-  medio: YELLOW,
-  baixo: RED,
-};
 
 const NAO_SE_APLICA = 'Não se aplica';
 
@@ -407,67 +397,22 @@ const desenharCabecalho = (doc: any, relatorio: RelatorioEvolucao) => {
 // percentual numérico e classificação vêm prontos do backend (item 17:
 // portage.avaliacoes); aqui só desenha.
 
-// Valor de uma categoria numa faixa etária da avaliação. A busca por
-// `faixa` é só pra alinhar a célula com a coluna do cabeçalho
-// (faixasEtarias) — uma categoria pode não ter aquela faixa, e aí a
-// célula sai como "Não se aplica", igual a percentual null.
-const valorNaFaixa = (
-  categoria: PortageAvaliacao['categorias'][number],
-  faixa: string
-) => categoria.valores.find((valor) => valor.faixa === faixa);
-
-const textoPercentual = (percentual: number | null | undefined) =>
-  percentual === null || percentual === undefined
-    ? NAO_SE_APLICA
-    : `${percentual}%`;
-
-// Uma avaliação só preenche UMA faixa etária na grande maioria dos
-// casos (é a faixa que faz sentido pra idade da criança naquele
-// momento) — nesse caso a tabela degenera pra 2 linhas (Socialização/
-// Cognição) numa única coluna de dado, com um cabeçalho de tabela
-// ("Áreas" | "0 a 1") meio artificial pra só 2 números. Em vez disso,
-// desenha como uma lista compacta: categoria à esquerda, percentual
-// (colorido) à direita, com a faixa etária junto do título — lê mais
-// rápido e não fica com "cara de tabela vazia". Com MAIS de uma faixa
-// etária na mesma avaliação (caso raro, mas possível), volta pra
-// tabela — aí a comparação lado a lado entre faixas é que importa.
-const desenharAvaliacaoCompacta = (
-  doc: any,
+// Célula da tabela: em branco se a faixa não foi avaliada naquela data.
+const textoDaFaixa = (
   avaliacao: PortageAvaliacao,
-  faixa: string,
-  y: number,
-  rightX: number
+  categoria: string,
+  faixa: string
 ) => {
-  avaliacao.categorias.forEach((categoria, index) => {
-    const valor = valorNaFaixa(categoria, faixa);
-    const naoSeAplica = valor?.percentual == null;
-
-    doc.setFontSize(9.5);
-    doc.setFont('Helvetica', 'normal');
-    doc.setTextColor(...BLACK);
-    doc.text(categoria.nome, MARGIN_LEFT, y);
-
-    doc.setFont('Helvetica', naoSeAplica ? 'italic' : 'bold');
-    doc.setTextColor(
-      ...COR_POR_CLASSIFICACAO[naoSeAplica ? 'na' : valor!.classificacao]
-    );
-    doc.text(textoPercentual(valor?.percentual), rightX, y, {
-      align: 'right',
-    });
-
-    if (index < avaliacao.categorias.length - 1) {
-      y += 3;
-      doc.setDrawColor(235, 235, 235);
-      doc.setLineWidth(0.2);
-      doc.line(MARGIN_LEFT, y, rightX, y);
-      y += 4;
-    }
-  });
-
-  doc.setTextColor(...BLACK);
-  doc.setFont('Helvetica', 'normal');
-  return y + 8;
+  const valor = avaliacao.categorias
+    .find((item) => item.nome === categoria)
+    ?.valores.find((item) => item.faixa === faixa);
+  if (!valor) return '';
+  return valor.percentual === null ? NAO_SE_APLICA : `${valor.percentual}%`;
 };
+
+// "0 a 1" → "0 a 1 ano"; "1 a 2" → "1 a 2 anos"
+const rotuloFaixa = (faixa: string) =>
+  /ano/.test(faixa) ? faixa : `${faixa} ${/ 1$/.test(faixa) ? 'ano' : 'anos'}`;
 
 // Gráfico de barras comparando as sessões por categoria — as médias
 // (só faixas aplicáveis) já vêm calculadas em portage.comparativo (item
@@ -601,86 +546,64 @@ const desenharPortage = (
     MARGIN_LEFT,
     y
   );
-  // Respiro entre o título da seção e a primeira avaliação — 7 ficava
-  // colado, quase reduzindo o título a mais uma linha do bloco de
-  // avaliações abaixo, sem ler como um título de seção de verdade.
-  y += 11;
+  y += 5;
 
-  portage.avaliacoes.forEach((avaliacao) => {
-    const faixaUnica =
-      avaliacao.faixasEtarias.length === 1 ? avaliacao.faixasEtarias[0] : null;
+  // Como no relatório da clínica: uma tabela só, com as idades nas linhas e
+  // uma coluna por avaliação; Socialização e Cognição uma embaixo da outra.
+  const avaliacoes = portage.historico?.length
+    ? portage.historico
+    : portage.avaliacoes;
+  const faixas = Array.from(
+    new Set(avaliacoes.flatMap((avaliacao) => avaliacao.faixasEtarias))
+  ).sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
+  const areas = Array.from(
+    new Set(
+      avaliacoes.flatMap((avaliacao) =>
+        avaliacao.categorias.map((categoria) => categoria.nome)
+      )
+    )
+  );
+  // Só a primeira de todas é "avaliação"; as outras são reavaliações.
+  const titulos = avaliacoes.map((avaliacao) =>
+    [
+      avaliacao.tipo === 'primeira' ? 'avaliação' : 'reavaliação',
+      avaliacao.data ? moment.utc(avaliacao.data).format('MM/YYYY') : '',
+    ]
+      .filter(Boolean)
+      .join(' ')
+  );
 
-    y = ensureSpace(doc, y, faixaUnica ? 24 : 18);
+  // A coluna das idades e a da primeira avaliação dividem o mesmo título.
+  const corpo = areas.flatMap((area) => [
+    [
+      { content: area, colSpan: 2, styles: { fontStyle: 'bold' } },
+      ...titulos.slice(1).map(() => ''),
+    ],
+    [{ content: titulos[0], colSpan: 2 }, ...titulos.slice(1)],
+    ...faixas.map((faixa) => [
+      rotuloFaixa(faixa),
+      ...avaliacoes.map((avaliacao) => textoDaFaixa(avaliacao, area, faixa)),
+    ]),
+  ]);
 
-    // Título ("Primeira Aplicação"/"Avaliação Atual", do backend) + a
-    // data da avaliação, igual o documento de referência.
-    const tituloAvaliacao = avaliacao.data
-      ? `${avaliacao.titulo}: ${formatarDataPdf(avaliacao.data)}`
-      : avaliacao.titulo;
-
-    // Título com uma faixa lateral na cor de marca (mesmo tratamento
-    // visual do resto do relatório) — antes era só texto solto, sem
-    // separação clara de onde uma avaliação termina e a próxima começa.
-    // Com uma faixa etária só, ela entra junto do título (evita repetir
-    // "Áreas" | faixa como cabeçalho de tabela pra só 2 números).
-    doc.setFillColor(...BRAND_PURPLE);
-    doc.rect(MARGIN_LEFT, y - 3.2, 1.2, 4.2, 'F');
-    doc.setFontSize(10);
-    doc.setFont('Helvetica', 'bold');
-    doc.setTextColor(...BRAND_PURPLE);
-    doc.text(
-      faixaUnica ? `${tituloAvaliacao} · ${faixaUnica}` : tituloAvaliacao,
-      MARGIN_LEFT + 3,
-      y
-    );
-    doc.setTextColor(...BLACK);
-    y += 7;
-
-    if (faixaUnica) {
-      y = desenharAvaliacaoCompacta(doc, avaliacao, faixaUnica, y, rightX);
-      return;
-    }
-
-    autoTable(doc, {
-      head: [['Áreas', ...avaliacao.faixasEtarias]],
-      // Cada célula já sai com o estilo dela (cor pela `classificacao`
-      // do backend, itálico cinza pra "Não se aplica") — em vez de
-      // reinterpretar o texto "80%" depois, num didParseCell.
-      body: avaliacao.categorias.map((categoria) => [
-        categoria.nome,
-        ...avaliacao.faixasEtarias.map((faixa) => {
-          const valor = valorNaFaixa(categoria, faixa);
-          const naoSeAplica = valor?.percentual == null;
-          return {
-            content: textoPercentual(valor?.percentual),
-            styles: {
-              fontStyle: naoSeAplica ? 'italic' : 'bold',
-              textColor:
-                COR_POR_CLASSIFICACAO[
-                  naoSeAplica ? 'na' : valor!.classificacao
-                ],
-            },
-          };
-        }),
-      ]) as any,
-      startY: y,
-      // Número fixo (não 'auto'/'wrap') é o que faz a tabela esticar
-      // até preencher a largura útil da página de verdade — só 2-3
-      // colunas curtas ("Áreas" + faixas etárias) ficavam bem menores
-      // que isso por padrão, sobrando bastante vazio à direita.
-      tableWidth: contentWidth,
-      styles: { fontSize: 9, halign: 'center', cellPadding: 2.5 },
-      headStyles: {
-        fillColor: GRAY_HEADER,
-        textColor: BLACK,
-        fontStyle: 'bold',
-      },
-      columnStyles: { 0: { halign: 'left', fontStyle: 'bold' } },
-      margin: { left: MARGIN_LEFT, right: MARGIN_RIGHT },
-    });
-
-    y = doc.lastAutoTable.finalY + 8;
+  autoTable(doc, {
+    body: corpo as any,
+    startY: y,
+    theme: 'grid',
+    tableWidth: contentWidth,
+    rowPageBreak: 'avoid',
+    styles: {
+      fontSize: 9,
+      halign: 'center',
+      cellPadding: 1.8,
+      textColor: BLACK,
+      lineColor: BLACK,
+      lineWidth: 0.2,
+    },
+    margin: { left: MARGIN_LEFT, right: MARGIN_RIGHT, bottom: MARGIN_BOTTOM },
   });
+
+  y = doc.lastAutoTable.finalY + 8;
 
   y = desenharGraficoComparativoPortage(doc, portage.comparativo, y);
 

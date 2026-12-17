@@ -175,6 +175,8 @@ Regras por tela e funcionalidade. **[servidor]** marca as calculadas ou validada
 - **[servidor]** Com ciclo concluído (reavaliação), entram as metas pendentes do ciclo anterior e as de agora, como “Atingida” (virou “Sim”) ou “Em aquisição”. No Manual vale o status gravado ou as 3 sessões a 100%.
 - Conduta preenchida é salva; vazia não apaga a anterior.
 - Sem dados e sem conduta, mostra “Sem dados”.
+- Tabela do Portage como no relatório da clínica: idades nas linhas, uma coluna por avaliação (mês/ano) e Socialização acima de Cognição.
+- **[servidor]** A tabela traz as 3 últimas avaliações, uma por ciclo. Só com o ciclo 1, a primeira e a atual.
 - O gráfico do Portage exige 2 ou mais avaliações.
 - **[servidor]** O número do relatório é o total de sessões do paciente.
 

@@ -17,9 +17,7 @@ import path from 'path';
 // (2) salva o PDF em test-results/ (gitignored) pra conferência visual
 // manual — é o artefato que importa pra essa massa de dados.
 
-// Portage: 3 avaliações. As tabelas mostram só as duas pontas (primeira
-// e atual — o backend já escolhe, ver portageRelatorio abaixo); a
-// reavaliação do meio aparece só no gráfico comparativo. 4 faixas etárias por avaliação, com "Não se
+// Portage: 3 avaliações, uma coluna para cada na tabela. 4 faixas etárias por avaliação, com "Não se
 // aplica" numa delas — cenário pedido explicitamente pra validar o
 // layout com mais níveis (0-1, 1-2, 2-3, 3-4).
 const PORTAGE_RESPONSE = {
@@ -238,6 +236,7 @@ const portageRelatorio = () => {
 
   return {
     avaliacoes: [avaliacao('primeira', colunas.length - 1), avaliacao('atual', 0)],
+    historico: [avaliacao('primeira', 2), avaliacao('atual', 1), avaliacao('atual', 0)],
     comparativo: areas.map((area) => ({
       categoria: nomes[area],
       sessoes: colunas
