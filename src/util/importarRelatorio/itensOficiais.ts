@@ -87,10 +87,22 @@ export const sugerirItens = (
   return sugestoes;
 };
 
+// A tela pergunta isto para todas as metas a cada toque: normaliza o catálogo
+// uma vez só. null: o mesmo nome em mais de um item.
+const porNome = new WeakMap<ItemOficial[], Map<string, ItemOficial | null>>();
+
 /** Escrita igual à do protocolo: não precisa perguntar. */
 export const itemIgual = (texto: string, oficiais: ItemOficial[]) => {
-  const iguais = oficiais.filter((item) => semAcento(item.nome) === semAcento(texto));
-  return iguais.length === 1 ? iguais[0] : undefined;
+  let nomes = porNome.get(oficiais);
+  if (!nomes) {
+    nomes = new Map();
+    for (const item of oficiais) {
+      const nome = semAcento(item.nome);
+      nomes.set(nome, nomes.has(nome) ? null : item);
+    }
+    porNome.set(oficiais, nomes);
+  }
+  return nomes.get(semAcento(texto)) ?? undefined;
 };
 
 // Nomes usados nos relatórios para programas que no app têm outro nome.
