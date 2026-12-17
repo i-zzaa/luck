@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
 import moment from 'moment';
 import { CalendarioData } from '../../components/calendarioData';
@@ -31,6 +31,8 @@ import {
   NOME_PROTOCOLO,
 } from '../../util/importarRelatorio/itensOficiais';
 import type { StatusLido } from '../../util/importarRelatorio/lerRelatorio';
+import type { FolhaVbmapp } from '../../util/importarRelatorio/vbmapp';
+import { FormularioFolhaData, FormularioFolhaNivel } from './FormularioFolha';
 import { FormularioPortage } from './FormularioPortage';
 
 const BOTAO = 'h-12 shrink-0 rounded-xl text-[15px] font-bold disabled:opacity-60';
@@ -47,6 +49,9 @@ interface FormularioProps extends Partes {
   tipo: TipoPendencia;
   programa?: ProgramaImportacao;
   avaliacao?: AvaliacaoPortage;
+  folha?: FolhaVbmapp;
+  nivel?: number;
+  imagem?: string;
   // Na conferência, mostra tudo da parte; na fila, só o que falta.
   editando: boolean;
   onSalvar: (mudar: (importacao: Importacao) => Importacao) => void;
@@ -62,6 +67,8 @@ const trocarPrograma =
 export const TITULO_PARTE: Record<TipoPendencia, string> = {
   data: 'Data da avaliação',
   portage: 'Histórico do Portage',
+  folhaData: 'Data da avaliação',
+  folhaNivel: 'Marcos',
   programa: 'Programa no app',
   itens: 'Itens oficiais',
   campos: 'Dados do programa',
@@ -84,6 +91,12 @@ export function FormularioParte(props: FormularioProps) {
       {props.tipo === 'data' && <FormularioData {...props} />}
       {props.tipo === 'portage' && props.avaliacao && (
         <FormularioPortage {...props} avaliacao={props.avaliacao} />
+      )}
+      {props.tipo === 'folhaData' && props.folha && (
+        <FormularioFolhaData {...props} folha={props.folha} />
+      )}
+      {props.tipo === 'folhaNivel' && props.folha && props.nivel && (
+        <FormularioFolhaNivel {...props} folha={props.folha} nivel={props.nivel} />
       )}
       {props.tipo === 'programa' && props.programa && (
         <FormularioPrograma {...props} programa={props.programa} />
@@ -322,10 +335,14 @@ function FormularioItens({ programa, importacao, contexto, editando, onSalvar }:
   const [escolhas, setEscolhas] = useState<Record<string, string | null | undefined>>(() =>
     Object.fromEntries(metas.map((m) => [m.id, oficialDaMeta(m, programa, contexto)]))
   );
-  const opcoes = contexto.itensOficiais.map((item) => ({
-    id: chaveOficial(item),
-    nome: `${rotuloItem(item)}: ${item.nome}`,
-  }));
+  const opcoes = useMemo(
+    () =>
+      contexto.itensOficiais.map((item) => ({
+        id: chaveOficial(item),
+        nome: `${rotuloItem(item)}: ${item.nome}`,
+      })),
+    [contexto.itensOficiais]
+  );
 
   // Item que outra meta já usa, aqui ou em outro programa.
   const usados = importacao.programas

@@ -29,8 +29,17 @@ import {
 } from '../util/importarRelatorio/importacao';
 import type { ItemOficial } from '../util/importarRelatorio/itensOficiais';
 import { lerRelatorio } from '../util/importarRelatorio/lerRelatorio';
+import {
+  folhasProntas,
+  folhasQueEntram,
+  montarFolhas,
+  nivelDaGrade,
+  nomeDaFolha,
+  preencheAvaliacao,
+} from '../util/importarRelatorio/vbmapp';
 import { lerPacienteAtual } from '../util/pacienteAtual';
 import { FormularioParte, TITULO_PARTE } from './importarRelatorio/FormularioParte';
+import { FolhaConferencia } from './importarRelatorio/FolhaConferencia';
 import { PortageConferencia } from './importarRelatorio/PortageConferencia';
 import { ProgramaConferencia } from './importarRelatorio/ProgramaConferencia';
 
@@ -41,6 +50,7 @@ interface DadosPaciente {
   itensOficiais: ItemOficial[];
   itensRespondidos: string[];
   portageHistorico?: string[];
+  vbmappHistorico?: string[];
   procedimentos: Opcao[];
 }
 
@@ -49,6 +59,7 @@ interface Resultado {
   ignorados: string[];
   respostas?: { portage: number; vbmapp: number };
   avaliacoesPortage?: number;
+  vbmappFolhas?: { guardadas: number; preenchidos: number };
 }
 
 const TAMANHO_MAXIMO = 20 * 1024 * 1024;
@@ -80,6 +91,8 @@ const ImportarRelatorio = () => {
   const [erro, setErro] = useState(false);
   const [lendo, setLendo] = useState(false);
   const [importacao, setImportacao] = useState<Importacao | null>(null);
+  // Recortes da folha do VB-MAPP, por folha e nível. Ficam só no aparelho.
+  const [imagens, setImagens] = useState<Record<string, string>>({});
   // Formulário aberto. `fila`: passa ao próximo ao salvar ou adiar.
   const [parte, setParte] = useState<(Pendencia & { fila: boolean }) | null>(null);
   const [adiadas, setAdiadas] = useState<string[]>([]);
@@ -115,6 +128,7 @@ const ImportarRelatorio = () => {
       itensOficiais: dados?.itensOficiais ?? [],
       itensRespondidos: dados?.itensRespondidos ?? [],
       mesesPortage: dados?.portageHistorico ?? [],
+      datasVbmapp: dados?.vbmappHistorico ?? [],
       dataMinima: ciclos.find((c) => !c.aberto)?.fim ?? undefined,
       dataMaxima: moment().format('YYYY-MM-DD'),
     }),
@@ -186,17 +200,52 @@ const ImportarRelatorio = () => {
     setLendo(true);
     try {
       const { extrairTexto } = await import('../util/importarRelatorio/extrairTexto');
-      const linhas = await extrairTexto(arquivo);
+      const { linhas, folhas } = await extrairTexto(arquivo);
       const lido = lerRelatorio(linhas, dados.programas.map((p) => p.nome));
-      if (!lido.programas.length && !lido.portage.length) {
+      const guardarImagens = (vbmapp: Importacao['vbmapp']) =>
+        setImagens(
+          Object.fromEntries(
+            folhas.flatMap(({ grades }, i) =>
+              grades.map((grade) => [
+                `${vbmapp?.[i]?.id}-${nivelDaGrade(grade, dados.itensOficiais)}`,
+                grade.imagem,
+              ])
+            )
+          )
+        );
+
+      // Conferência já começada, sem as folhas: entra só o que falta, e o que
+      // a pessoa preencheu não muda.
+      if (importacao) {
+        if (lido.paciente !== importacao.paciente || lido.data !== importacao.data) {
+          falhar('Este não é o relatório desta conferência. Escolha o mesmo PDF.');
+          return;
+        }
+        if (!folhas.length) {
+          falhar('Não encontrei a folha do VB-MAPP neste PDF.');
+          return;
+        }
+        const vbmapp = montarFolhas(folhas, dados.itensOficiais);
+        guardarImagens(vbmapp);
+        mudar({ ...importacao, vbmapp });
+        return;
+      }
+      if (!lido.programas.length && !lido.portage.length && !folhas.length) {
         falhar(
           linhas.length
-            ? 'Não encontrei programas com metas nem a tabela do Portage neste PDF.'
+            ? 'Não encontrei programas com metas, a tabela do Portage nem a folha do VB-MAPP neste PDF.'
             : 'Este PDF não tem texto. Foto ou papel escaneado não é lido.'
         );
         return;
       }
-      const nova = iniciarImportacao(lido, arquivo.name, dados.programas);
+      const nova = iniciarImportacao(
+        lido,
+        arquivo.name,
+        dados.programas,
+        folhas,
+        dados.itensOficiais
+      );
+      guardarImagens(nova.vbmapp);
       mudar(nova);
       // Paciente diferente: primeiro confirma que o PDF é dele.
       if (!diferencasDoPaciente(nova, dados.paciente).length) completar(nova);
@@ -283,32 +332,59 @@ const ImportarRelatorio = () => {
     </section>
   );
 
+  const campoArquivo = (
+    <input
+      ref={arquivoRef}
+      type="file"
+      accept="application/pdf,.pdf"
+      aria-label="Relatório em PDF"
+      onChange={escolherArquivo}
+      className="sr-only"
+      tabIndex={-1}
+    />
+  );
+
   if (resultado) {
     const restam = importacao?.programas.length ?? 0;
     const restaPortage = importacao?.portage?.length ?? 0;
     const avaliacoes = resultado.avaliacoesPortage ?? 0;
+    const restaVbmapp = importacao?.vbmapp?.length ?? 0;
+    const { guardadas = 0, preenchidos = 0 } = resultado.vbmappFolhas ?? {};
+    const textoFolhas = contar(guardadas, 'folha do VB-MAPP guardada', 'folhas do VB-MAPP guardadas');
     const textoAvaliacoes = contar(
       avaliacoes,
       'avaliação do Portage guardada',
       'avaliações do Portage guardadas'
     );
-    const soPortage = !resultado.importados.length && avaliacoes > 0;
+    const linhas = [avaliacoes > 0 && textoAvaliacoes, guardadas > 0 && textoFolhas].filter(Boolean);
+    // Sem programa, o que entrou é o título.
+    const semPrograma = !resultado.importados.length && linhas.length > 0;
     return (
       <div className="mt-2 flex flex-col gap-3">
         {cabecalho}
         <section className={CARTAO} role="status">
           <h2 className="m-0 text-[18px] font-bold text-[#27272a]">
-            {soPortage
-              ? textoAvaliacoes
+            {semPrograma
+              ? linhas[0]
               : contar(resultado.importados.length, 'programa importado', 'programas importados')}
           </h2>
           {!!resultado.importados.length && (
             <p className={TEXTO}>{resultado.importados.join(', ')}</p>
           )}
-          {!soPortage && avaliacoes > 0 && <p className={TEXTO}>{textoAvaliacoes} no histórico.</p>}
+          {linhas.slice(semPrograma ? 1 : 0).map((linha) => (
+            <p key={String(linha)} className={TEXTO}>
+              {linha}.
+            </p>
+          ))}
+          {preenchidos > 0 && (
+            <p className={TEXTO}>
+              {contar(preenchidos, 'marco respondido', 'marcos respondidos')} na avaliação do
+              VB-MAPP, pela folha mais recente.
+            </p>
+          )}
           {!!(resultado.respostas?.portage || resultado.respostas?.vbmapp) && (
             <p className={TEXTO}>
-              Respostas na avaliação: {resultado.respostas.portage} do Portage e{' '}
+              Respostas das metas na avaliação: {resultado.respostas.portage} do Portage e{' '}
               {resultado.respostas.vbmapp} do VB-MAPP.
             </p>
           )}
@@ -329,11 +405,17 @@ const ImportarRelatorio = () => {
               para completar depois.
             </p>
           )}
+          {restaVbmapp > 0 && (
+            <p className="m-0 text-[14px] leading-[1.45] text-[#9a3412]">
+              {contar(restaVbmapp, 'folha do VB-MAPP ficou guardada', 'folhas do VB-MAPP ficaram guardadas')}{' '}
+              para completar depois.
+            </p>
+          )}
         </section>
         <button type="button" onClick={irParaPei} className={PRIMARIO}>
           Ver no PEI
         </button>
-        {restam + restaPortage > 0 && (
+        {restam + restaPortage + restaVbmapp > 0 && (
           <button type="button" onClick={() => setResultado(null)} className={SECUNDARIO}>
             Completar o que falta
           </button>
@@ -349,20 +431,13 @@ const ImportarRelatorio = () => {
         <section className={CARTAO}>
           <h2 className="m-0 text-[18px] font-bold text-[#27272a]">Escolha o relatório em PDF</h2>
           <p className={TEXTO}>
-            O app separa os programas, as metas, a data e a tabela do Portage, e diz o que é do Portage, do VB-MAPP ou
+            O app separa os programas, as metas, a data, a tabela do Portage e
+            as folhas do VB-MAPP, e diz o que é do Portage, do VB-MAPP ou
             do Manual. Você confere antes de salvar, e o que o
             PDF não trouxer é perguntado.
           </p>
           <p className={TEXTO}>Funciona com PDF salvo do Word. Foto ou papel escaneado não é lido.</p>
-          <input
-            ref={arquivoRef}
-            type="file"
-            accept="application/pdf,.pdf"
-            aria-label="Relatório em PDF"
-            onChange={escolherArquivo}
-            className="sr-only"
-            tabIndex={-1}
-          />
+          {campoArquivo}
           <button
             type="button"
             disabled={lendo}
@@ -385,10 +460,17 @@ const ImportarRelatorio = () => {
   const incompletos = queEntram.length - prontos.length;
   const historico = portagePronto(importacao, contexto);
   const historicoIncompleto = portageQueEntra(importacao, contexto).length - historico.length;
+  const folhas = folhasProntas(importacao, contexto);
+  const folhasIncompletas = folhasQueEntram(importacao, contexto).length - folhas.length;
   const oQueImporta = (programas: string) =>
-    [prontos.length && programas, historico.length && 'o histórico do Portage']
+    [
+      prontos.length && programas,
+      historico.length && 'o histórico do Portage',
+      folhas.length && 'o VB-MAPP',
+    ]
       .filter(Boolean)
-      .join(' e ');
+      .join(', ')
+      .replace(/, ([^,]*)$/, ' e $1');
   const destinos = prontos.flatMap((p) =>
     metasQueEntram(p, contexto).map((m) => oficialDaMeta(m, p, contexto))
   );
@@ -400,6 +482,8 @@ const ImportarRelatorio = () => {
   const usaData = importacao.usarData && !faltam.some((f) => f.tipo === 'data');
   const programaDaParte = importacao.programas.find((p) => p.id === parte?.programaId);
   const avaliacaoDaParte = importacao.portage?.find((a) => a.id === parte?.avaliacaoId);
+
+  const folhaDaParte = importacao.vbmapp?.find((f) => f.id === parte?.folhaId);
 
   return (
     <div className="mt-2 flex flex-col gap-3">
@@ -481,12 +565,12 @@ const ImportarRelatorio = () => {
             </>
           ) : (
             <p className="m-0 text-[15px] leading-[1.45] text-[#27272a]">
-              {queEntram.length || historico.length
+              {queEntram.length || historico.length || folhas.length
                 ? 'Está tudo completo. Confira abaixo e importe.'
                 : 'Não há nada para importar.'}
             </p>
           )}
-          {prontos.length + historico.length > 0 && (
+          {prontos.length + historico.length + folhas.length > 0 && (
             <button
               type="button"
               onClick={() => setRevisando(true)}
@@ -506,6 +590,58 @@ const ImportarRelatorio = () => {
         }
         onIncluir={(incluirPortage) => mudar({ ...importacao, incluirPortage })}
       />
+
+      {importacao.vbmapp?.map((folha) => (
+        <FolhaConferencia
+          key={folha.id}
+          folha={folha}
+          importacao={importacao}
+          contexto={contexto}
+          imagens={imagens}
+          onData={() =>
+            setParte({
+              chave: `${folha.id}-folhaData`,
+              tipo: 'folhaData',
+              folhaId: folha.id,
+              fila: false,
+            })
+          }
+          onNivel={(nivel) =>
+            setParte({
+              chave: `${folha.id}-folhaNivel-${nivel}`,
+              tipo: 'folhaNivel',
+              folhaId: folha.id,
+              nivel,
+              fila: false,
+            })
+          }
+          onIncluir={(incluir) =>
+            mudar({
+              ...importacao,
+              vbmapp: importacao.vbmapp?.map((f) => (f.id === folha.id ? { ...f, incluir } : f)),
+            })
+          }
+        />
+      ))}
+
+      {!importacao.vbmapp && (
+        <section aria-label="Folhas do VB-MAPP" className={CARTAO}>
+          <h2 className="m-0 text-[16px] font-bold text-[#27272a]">Folhas do VB-MAPP</h2>
+          <p className={TEXTO}>
+            Agora o app também lê os quadrados da folha do VB-MAPP. Escolha o mesmo PDF de novo. O
+            que você já preencheu não muda.
+          </p>
+          {campoArquivo}
+          <button
+            type="button"
+            disabled={lendo}
+            onClick={() => arquivoRef.current?.click()}
+            className={SECUNDARIO}
+          >
+            {lendo ? 'Lendo as folhas…' : 'Ler as folhas do PDF'}
+          </button>
+        </section>
+      )}
 
       {!!importacao.programas.length && (
         <h2 className="m-0 px-1 pt-1.5 text-[13px] font-bold tracking-[0.08em] text-gray-800">
@@ -534,7 +670,10 @@ const ImportarRelatorio = () => {
       ))}
 
       <p className={`${TEXTO} px-1`}>
-        A folha do VB-MAPP e os textos finais do relatório não são importados.
+        {importacao.vbmapp?.length === 0 &&
+          !importacao.vbmappPreenchido &&
+          'Não encontrei a folha do VB-MAPP neste PDF. Se ela existir, responda em Protocolo. '}
+        Os textos finais do relatório não são importados.
       </p>
       <button
         type="button"
@@ -550,6 +689,8 @@ const ImportarRelatorio = () => {
         titulo={
           programaDaParte
             ? nomeDestino(programaDaParte)
+            : folhaDaParte
+            ? nomeDaFolha(folhaDaParte)
             : parte?.tipo === 'portage'
             ? TITULO_PARTE.portage
             : TITULO_PARTE.data
@@ -559,6 +700,8 @@ const ImportarRelatorio = () => {
           [
             avaliacaoDaParte
               ? `Avaliação de ${mesCurto(avaliacaoDaParte.mes)}`
+              : parte.nivel
+              ? `Nível ${parte.nivel}`
               : parte.tipo !== 'data' && TITULO_PARTE[parte.tipo],
             parte.fila && `faltam ${faltam.length}`]
             .filter(Boolean)
@@ -572,6 +715,9 @@ const ImportarRelatorio = () => {
               tipo={parte.tipo}
               programa={programaDaParte}
               avaliacao={avaliacaoDaParte}
+              folha={folhaDaParte}
+              nivel={parte.nivel}
+              imagem={imagens[`${parte.folhaId}-${parte.nivel}`]}
               editando={!parte.fila}
               importacao={importacao}
               contexto={contexto}
@@ -629,6 +775,14 @@ const ImportarRelatorio = () => {
             Histórico do Portage: {historico.map((a) => mesCurto(a.mes)).join(', ')}.
           </p>
         )}
+        {folhas.map((folha) => (
+          <p key={folha.id} className={TEXTO}>
+            {nomeDaFolha(folha)}
+            {preencheAvaliacao(folha, importacao, contexto)
+              ? ': preenche a avaliação e entra no gráfico.'
+              : ': entra só no gráfico.'}
+          </p>
+        ))}
         {!!novos.length && (
           <p className={TEXTO}>
             {novos.length === 1 ? 'Programa novo' : 'Programas novos'} no Manual:{' '}
@@ -651,6 +805,12 @@ const ImportarRelatorio = () => {
         {historicoIncompleto > 0 && (
           <p className="m-0 text-[14px] leading-[1.45] text-[#9a3412]">
             {contar(historicoIncompleto, 'avaliação do Portage fica guardada', 'avaliações do Portage ficam guardadas')}{' '}
+            para você completar depois.
+          </p>
+        )}
+        {folhasIncompletas > 0 && (
+          <p className="m-0 text-[14px] leading-[1.45] text-[#9a3412]">
+            {contar(folhasIncompletas, 'folha do VB-MAPP fica guardada', 'folhas do VB-MAPP ficam guardadas')}{' '}
             para você completar depois.
           </p>
         )}

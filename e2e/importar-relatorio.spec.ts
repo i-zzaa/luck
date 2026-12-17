@@ -54,7 +54,7 @@ const RASCUNHO = {
 
 type Chamada = { metodo: string; caminho: string; corpo: any };
 
-const preparar = async (page: Page, rascunho: any, permissoes = ['*']) => {
+const preparar = async (page: Page, rascunho: any, permissoes = ['*'], itens?: any[]) => {
   const chamadas: Chamada[] = [];
   let guardado = rascunho;
   let meses: string[] = [];
@@ -76,7 +76,7 @@ const preparar = async (page: Page, rascunho: any, permissoes = ['*']) => {
           { id: 2, nome: 'Lúdico', protocolo: 'manual' },
           { id: 18, nome: 'Mando', protocolo: 'vbmapp' },
         ],
-        itensOficiais: [
+        itensOficiais: itens ?? [
           {
             protocolo: 'vbmapp',
             id: 9,
@@ -96,6 +96,7 @@ const preparar = async (page: Page, rascunho: any, permissoes = ['*']) => {
         ],
         itensRespondidos: [],
         portageHistorico: meses,
+        vbmappHistorico: [],
         programasDoPaciente: [],
         procedimentos: [
           { id: 1, nome: 'Tentativa Discreta' },
@@ -110,6 +111,10 @@ const preparar = async (page: Page, rascunho: any, permissoes = ['*']) => {
       meses = [...meses, ...corpo.portageHistorico.map((a: any) => a.mes)];
       return json({
         avaliacoesPortage: corpo.portageHistorico.length,
+        vbmappFolhas: {
+          guardadas: corpo.vbmappFolhas.length,
+          preenchidos: corpo.vbmappFolhas.find((f: any) => f.preencher)?.respostas.length ?? 0,
+        },
         importados: corpo.programas.map((p: any) => p.programaNovo ?? `Programa ${p.programaId}`),
         ignorados: [],
         respostas: { portage: 0, vbmapp: 1 },
@@ -180,6 +185,48 @@ const pdfInventado = () => {
   ].forEach((colunas, i) =>
     colunas.forEach((texto, j) => pdf.text(texto, 15 + j * 62, 20 + i * 8))
   );
+  return Buffer.from(pdf.output('arraybuffer'));
+};
+
+// Nível 1 do VB-MAPP: 9 programas de 5 marcos, na ordem da folha.
+const NIVEL_1 = [
+  'Mando', 'Tato', 'Ouvinte', 'MTS', 'Brincar', 'Social', 'Imitação', 'Ecóico', 'Vocal',
+].flatMap((programa, p) =>
+  Array.from({ length: 5 }, (_, m) => ({
+    protocolo: 'vbmapp',
+    id: 100 + p * 5 + m,
+    programaId: 18 + p,
+    programa,
+    nome: `${programa} marco ${m + 1}`,
+    grupo: 'Nível 1',
+  }))
+);
+
+// Duas folhas lado a lado. Linhas de cima para baixo; "#" pintado, "c" cinza.
+const pdfComFolhas = (duvida = false) => {
+  const pdf = new jsPDF();
+  pdf.setFontSize(10);
+  pdf.text('Relatório de Intervenção ABA - 05/03/2026', 15, 20);
+  pdf.text('Nome: Helena Duarte Prado Data de Nascimento: 09/08/2020', 15, 28);
+  pdf.text('Aplicação do VB-Mapp: 2025', 15, 40);
+  pdf.text('Aplicação do VB-Mapp: 2026', 115, 40);
+  const desenhar = (x: number, linhas: string[]) => {
+    const [L, A] = [9, 4];
+    linhas.forEach((linha, i) =>
+      [...linha].forEach((c, j) => {
+        if (c === '.') return;
+        if (c === '#') pdf.setFillColor(227, 107, 5);
+        else pdf.setFillColor(170, 168, 170);
+        pdf.rect(x + j * L, 55 + i * A, L, A, 'F');
+      })
+    );
+    pdf.setLineWidth(0.4);
+    for (const y of [50, ...linhas.map((_, i) => 55 + i * A), 95]) pdf.line(x, y, x + 9 * L, y);
+    for (let j = 0; j <= 9; j += 1) pdf.line(x + j * L, 50, x + j * L, 95);
+  };
+  const vazia = Array(8).fill('.........');
+  desenhar(15, [...vazia, '.........', '#........']);
+  desenhar(115, [...vazia, '##.......', duvida ? '##c......' : '###......']);
   return Buffer.from(pdf.output('arraybuffer'));
 };
 
@@ -432,6 +479,77 @@ test.describe('Importar relatório em PDF', () => {
     await meses.getByRole('button', { name: 'Março de 2025' }).click();
     await sheet.getByRole('button', { name: 'Salvar' }).click();
     await expect(page.getByRole('region', { name: 'Histórico do Portage' })).toContainText('03/2025');
+  });
+
+  test('VB-MAPP: lê os quadrados, pergunta data e cor sem certeza, e importa', async ({ page }) => {
+    const chamadas = await preparar(page, null, ['*'], NIVEL_1);
+    await page.goto('/importar-relatorio');
+    await page.getByLabel('Relatório em PDF').setInputFiles({
+      name: 'relatorio.pdf',
+      mimeType: 'application/pdf',
+      buffer: pdfComFolhas(true),
+    });
+    const sheet = page.getByRole('dialog');
+    const salvar = sheet.getByRole('button', { name: 'Salvar' });
+
+    // 2025: a folha só diz o ano. 2026: sugere a data do relatório.
+    await expect(sheet).toContainText('só o ano de 2025', { timeout: 15_000 });
+    await expect(salvar).toBeDisabled();
+    await sheet.getByRole('button', { name: '10 de dezembro' }).click();
+    await salvar.click();
+    await expect(sheet).toContainText('O dia marcado é o do relatório.');
+    await salvar.click();
+
+    await expect(sheet).toContainText('Não deu para ler os marcos em laranja.');
+    await expect(salvar).toBeDisabled();
+    const ouvinte = sheet.getByRole('button', { name: /^Ouvinte, marco 1/ });
+    await ouvinte.click();
+    await expect(ouvinte).toHaveAccessibleName('Ouvinte, marco 1: Sim');
+    await ouvinte.click();
+    await salvar.click();
+    await expect(sheet).toHaveCount(0);
+
+    const folha = page.getByRole('article', { name: 'VB-MAPP de 05/03/2026' });
+    await expect(folha).toContainText('Preenche a avaliação do VB-MAPP');
+    await expect(folha).toContainText('2 Sim, 1 Às vezes, 42 Não');
+    await folha.getByRole('button', { name: 'Conferir os quadrados' }).click();
+    await expect(folha.getByRole('img', { name: 'Nível 1 na folha do PDF' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Importar o VB-MAPP' }).click();
+    const revisao = page.getByRole('dialog', { name: 'Importar o VB-MAPP?' });
+    await expect(revisao).toContainText('VB-MAPP de 10/12/2025: entra só no gráfico.');
+    await revisao.getByRole('button', { name: 'Importar', exact: true }).click();
+    await expect(page.getByText('2 folhas do VB-MAPP guardadas')).toBeVisible();
+    await expect(page.getByText('45 marcos respondidos')).toBeVisible();
+
+    const { vbmappFolhas, rascunho } = confirmado(chamadas);
+    expect(rascunho).toBeNull();
+    expect(vbmappFolhas.map((f: any) => [f.data, f.preencher])).toEqual([
+      ['2025-12-10', false],
+      ['2026-03-05', true],
+    ]);
+    const naFolha = (i: number, id: number) =>
+      vbmappFolhas[i].respostas.find((r: any) => r.vbmappId === id).resposta;
+    expect([naFolha(0, 100), naFolha(1, 100), naFolha(1, 110), naFolha(1, 111)]).toEqual([
+      '0.5', '1', '0.5', '0',
+    ]);
+  });
+
+  test('conferência começada antes: lê só as folhas e mantém o preenchido', async ({ page }) => {
+    const chamadas = await preparar(page, RASCUNHO, ['*'], NIVEL_1);
+    await page.goto('/importar-relatorio');
+    await page.getByLabel('Relatório em PDF').setInputFiles({
+      name: 'outro-nome.pdf',
+      mimeType: 'application/pdf',
+      buffer: pdfComFolhas(),
+    });
+    await expect(page.getByRole('article', { name: 'VB-MAPP de 2026' })).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(page.getByRole('button', { name: 'Ler as folhas do PDF' })).toHaveCount(0);
+    await expect
+      .poll(() => chamadas.filter((c) => c.metodo === 'PUT').pop()?.corpo.rascunho)
+      .toMatchObject({ programas: RASCUNHO.programas, vbmapp: [{ ano: '2025' }, { ano: '2026' }] });
   });
 
   test('arquivo que não é relatório avisa e não importa', async ({ page }) => {

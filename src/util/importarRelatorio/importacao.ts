@@ -9,7 +9,18 @@ import {
   Protocolo,
   sugerirItens,
 } from './itensOficiais';
+import type { FolhaLida } from './lerQuadrados';
 import { CelulaPortage, RelatorioLido, StatusLido, semAcento } from './lerRelatorio';
+import {
+  dataFolhaValida,
+  folhaAtual,
+  folhasProntas,
+  folhasQueEntram,
+  FolhaVbmapp,
+  marcosSemLeitura,
+  montarFolhaConfirmada,
+  montarFolhas,
+} from './vbmapp';
 
 export interface Opcao {
   id: number;
@@ -77,6 +88,10 @@ export interface Importacao {
   // Tabela do Portage. Ausentes em conferência guardada antes dela existir.
   portage?: AvaliacaoPortage[];
   incluirPortage?: boolean;
+  // Folhas do VB-MAPP, uma por aplicação.
+  vbmapp?: FolhaVbmapp[];
+  // A mais recente já foi importada: as que sobraram são só histórico.
+  vbmappPreenchido?: boolean;
   programas: ProgramaImportacao[];
 }
 
@@ -89,18 +104,30 @@ export interface Contexto {
   itensRespondidos: string[];
   // Meses do histórico do Portage que já estão guardados.
   mesesPortage: string[];
+  // Datas das folhas do VB-MAPP que já estão guardadas.
+  datasVbmapp: string[];
   // Limites da data da avaliação (ciclo aberto).
   dataMinima?: string;
   dataMaxima: string;
 }
 
-export type TipoPendencia = 'data' | 'portage' | 'programa' | 'itens' | 'campos' | 'metas';
+export type TipoPendencia =
+  | 'data'
+  | 'portage'
+  | 'folhaData'
+  | 'folhaNivel'
+  | 'programa'
+  | 'itens'
+  | 'campos'
+  | 'metas';
 
 export interface Pendencia {
   chave: string;
   tipo: TipoPendencia;
   programaId?: string;
   avaliacaoId?: string;
+  folhaId?: string;
+  nivel?: number;
 }
 
 export const CAMPOS_TEXTO = [
@@ -121,7 +148,9 @@ const programaDeMesmoNome = (nome: string, programas: ProgramaDoApp[]) =>
 export const iniciarImportacao = (
   lido: RelatorioLido,
   arquivo: string,
-  programas: ProgramaDoApp[]
+  programas: ProgramaDoApp[],
+  folhas: FolhaLida[] = [],
+  itensOficiais: ItemOficial[] = []
 ): Importacao => ({
   versao: 1,
   arquivo,
@@ -132,6 +161,7 @@ export const iniciarImportacao = (
   data: lido.data,
   usarData: true,
   portage: lido.portage.map((avaliacao, i) => ({ ...avaliacao, id: `a${i}` })),
+  vbmapp: montarFolhas(folhas, itensOficiais),
   programas: lido.programas.map((programa, i) => {
     const achado = identificarPrograma(programa.nome, programas);
     const igual = achado?.certo ? achado.programa : null;
@@ -338,6 +368,19 @@ export const pendencias = (importacao: Importacao, contexto: Contexto): Pendenci
   ...portageQueEntra(importacao, contexto)
     .filter((avaliacao) => faltaNaAvaliacao(avaliacao, importacao, contexto))
     .map(({ id }) => ({ chave: `${id}-portage`, tipo: 'portage' as const, avaliacaoId: id })),
+  ...folhasQueEntram(importacao, contexto).flatMap((folha) => [
+    ...(dataFolhaValida(folha, importacao, contexto)
+      ? []
+      : [{ chave: `${folha.id}-folhaData`, tipo: 'folhaData' as const, folhaId: folha.id }]),
+    ...folha.niveis
+      .filter((nivel) => marcosSemLeitura(nivel).length)
+      .map(({ nivel }) => ({
+        chave: `${folha.id}-folhaNivel-${nivel}`,
+        tipo: 'folhaNivel' as const,
+        folhaId: folha.id,
+        nivel,
+      })),
+  ]),
   ...importacao.programas.flatMap((p) => pendenciasDoPrograma(p, importacao, contexto)),
 ];
 
@@ -382,6 +425,9 @@ export const montarConfirmacao = (
   const historicoRestante = portageQueEntra(importacao, contexto).filter(
     (avaliacao) => !historico.includes(avaliacao)
   );
+  const folhas = folhasProntas(importacao, contexto);
+  const folhasRestantes = folhasQueEntram(importacao, contexto).filter((f) => !folhas.includes(f));
+  const atual = folhaAtual(importacao);
   const usarData = importacao.usarData && dataValida(importacao.data, contexto);
   const restantes = importacao.programas.filter(
     (p) => entra(p, contexto) && !prontos.includes(p)
@@ -394,6 +440,7 @@ export const montarConfirmacao = (
       mes,
       valores: valores.map(({ categoria, faixa, percentual }) => ({ categoria, faixa, percentual })),
     })),
+    vbmappFolhas: folhas.map((folha) => montarFolhaConfirmada(folha, importacao, contexto)),
     programas: prontos.map((p) => ({
       ...(p.destino?.tipo === 'existente'
         ? { programaId: p.destino.id }
@@ -431,11 +478,15 @@ export const montarConfirmacao = (
     })),
     // O que ficou para depois continua guardado. A data, uma vez usada,
     // não é aplicada de novo.
-    rascunho: restantes.length || historicoRestante.length
+    rascunho: restantes.length || historicoRestante.length || folhasRestantes.length
       ? {
           ...importacao,
           usarData: importacao.usarData && !usarData,
           portage: historicoRestante,
+          ...(atual && {
+            vbmapp: folhasRestantes,
+            vbmappPreenchido: !folhasRestantes.includes(atual),
+          }),
           programas: restantes,
         }
       : null,

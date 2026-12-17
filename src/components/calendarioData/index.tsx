@@ -12,15 +12,18 @@ export function CalendarioData({
   valor,
   min,
   max,
+  abrirEm,
   onChange,
 }: {
   valor: string;
   min?: string;
   max?: string;
+  // Mês que aparece primeiro quando ainda não há valor.
+  abrirEm?: string;
   onChange: (valor: string) => void;
 }) {
   const [mes, setMes] = useState(() =>
-    (valor ? moment(valor, FORMATO) : moment()).startOf('month')
+    (valor || abrirEm ? moment(valor || abrirEm, FORMATO) : moment()).startOf('month')
   );
 
   const hoje = moment().format(FORMATO);

@@ -61,6 +61,7 @@ const contexto: Contexto = {
   ],
   itensRespondidos: [],
   mesesPortage: [],
+  datasVbmapp: [],
   programasDoPaciente: [2],
   dataMaxima: '2026-12-17',
 };

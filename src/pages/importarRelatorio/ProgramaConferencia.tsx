@@ -22,6 +22,8 @@ import { Colunas } from '../pei/ProgramaPeiCard';
 const FALTA: Record<TipoPendencia, string> = {
   data: 'a data',
   portage: 'o histórico do Portage',
+  folhaData: 'a data da folha do VB-MAPP',
+  folhaNivel: 'marcos do VB-MAPP',
   programa: 'o programa no app',
   itens: 'dizer se há metas oficiais',
   campos: 'procedimento, SD, Resposta ou SR+',
