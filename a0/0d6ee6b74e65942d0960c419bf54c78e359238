@@ -1,0 +1,19 @@
+src/util/importarRelatorio/itensOficiais.ts
+  s_bfd495e031b1a1::t_8314d2f5ded743 90-93,96-105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "a00d6ee6b74e65942d0960c419bf54c78e359238",
+  "prompts": {},
+  "sessions": {
+    "s_bfd495e031b1a1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bf1a1a68-d038-41db-b1a4-bbec3e72e62e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "C1321644 Isa Andressa Novaes Menezes <c1321644@interno.bb.com.br>"
+    }
+  }
+}
