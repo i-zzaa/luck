@@ -1,0 +1,32 @@
+src/pages/PEI.tsx
+  s_0ebbc7d43b47f4::t_aac28f86988851 296-298,308,439
+src/components/Nav/BottomTabBar.tsx
+  s_0ebbc7d43b47f4::t_8295a6ffb74ad5 32
+src/routes/OtherRoutes.tsx
+  s_0ebbc7d43b47f4::t_8295a6ffb74ad5 56-59,73-74,84-86
+src/components/Nav/useMenuItems.ts
+  s_0ebbc7d43b47f4::t_8295a6ffb74ad5 5-7,9-23,29-30,32
+src/routes/RotaPermitida.tsx
+  s_0ebbc7d43b47f4::t_8295a6ffb74ad5 2,11,14,17
+src/components/Nav/MenuLateral.tsx
+  s_0ebbc7d43b47f4::t_8295a6ffb74ad5 54
+e2e/desktop.spec.ts
+  s_0ebbc7d43b47f4::t_2aa55e7b9c1462 181,200-215
+  s_0ebbc7d43b47f4::t_513393e23d7e0d 216-217
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "f4c2a2328ae7f58523a069212601855be3af8880",
+  "prompts": {},
+  "sessions": {
+    "s_0ebbc7d43b47f4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2bb5d23e-b8c8-4ea2-ab70-072358f22c05",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "C1321644 Isa Andressa Novaes Menezes <c1321644@interno.bb.com.br>"
+    }
+  }
+}
