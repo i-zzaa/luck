@@ -1,0 +1,39 @@
+e2e/protocolo-avaliacao.spec.ts
+  s_0ebbc7d43b47f4::t_1934f969003e63 144
+REGRAS.md
+  s_0ebbc7d43b47f4::t_09dae286dfbe8e 178
+  s_0ebbc7d43b47f4::t_a60ea2a1fd77a0 109-110,166-167,169,185
+src/foms/protocolo/ProgramasDoPei.tsx
+  s_0ebbc7d43b47f4::t_d29c768b8643bf 1-122,124-152
+  s_0ebbc7d43b47f4::t_fd61689cc0ef93 123
+src/foms/pei/index.tsx
+  s_0ebbc7d43b47f4::t_aa314e839b95c9 17,22-23,51
+src/foms/Protocolo.tsx
+  s_0ebbc7d43b47f4::t_18ce398cec1826 16-17,283-315,317-323,341-351
+  s_0ebbc7d43b47f4::t_aa314e839b95c9 316
+e2e/protocolo-programas.spec.ts
+  s_0ebbc7d43b47f4::t_e4881a99a2bd3f 1-114,116-128
+  s_0ebbc7d43b47f4::t_567b4f57b6fc21 115
+e2e/importar-relatorio.spec.ts
+  s_0ebbc7d43b47f4::t_320b3a87a3b9a1 4-6,251,255-257,269-270,288-289,296-297,300-301,304,313-326,337-342,359,363,406-407,425,427,446-451,474,482-483,520-521,523-526,529,532-535,537,545,550-552
+src/pages/ImportarRelatorio.tsx
+  s_0ebbc7d43b47f4::t_4d4fbd2f804441 33,68-81,83-87,178-184,187-192,301-302,304,307,310,312,314-329,332,335,339-340,345-349,395-397,423,432,458,460-480,482,485-486,489,497,499,571
+src/foms/pei/usePeiForm.ts
+  s_0ebbc7d43b47f4::t_aa314e839b95c9 58,62-64,459-470
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "1145ba8604c8734019c453360c74dcc931924953",
+  "prompts": {},
+  "sessions": {
+    "s_0ebbc7d43b47f4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2bb5d23e-b8c8-4ea2-ab70-072358f22c05",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "C1321644 Isa Andressa Novaes Menezes <c1321644@interno.bb.com.br>"
+    }
+  }
+}
