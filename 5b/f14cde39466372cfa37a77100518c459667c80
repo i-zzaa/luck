@@ -1,0 +1,55 @@
+src/util/importarRelatorio/importacao.test.ts
+  s_bfd495e031b1a1::t_a53c614b82ea03 87,101-106,159-168
+e2e/pei.spec.ts
+  s_bfd495e031b1a1::t_a3005453b4b08e 47-59,159-162,298-304
+  s_bfd495e031b1a1::t_3f79c7b1976b74 248,254-257
+  s_bfd495e031b1a1::t_04dccfcccc9bfc 267-268
+  s_bfd495e031b1a1::t_9081e91ce6b8a3 293-295
+e2e/importar-relatorio.spec.ts
+  s_bfd495e031b1a1::t_c6bdbebaa14e5f 244-245,275,311
+  s_bfd495e031b1a1::t_c3ed8d9a07ad23 246-247
+  s_bfd495e031b1a1::t_2c19b1fe953648 260-261,278
+  s_bfd495e031b1a1::t_8db0eeb4cbc518 321-323
+  s_bfd495e031b1a1::t_956ea9f06da90d 538-539
+REGRAS.md
+  s_bfd495e031b1a1::t_b03b7e491c9be8 156-158,167-168,171-172,181
+  s_bfd495e031b1a1::t_48bd826dc5bee4 154
+  s_bfd495e031b1a1::t_9081e91ce6b8a3 153
+  s_bfd495e031b1a1::t_40900a114b9000 194
+src/pages/pei/ResultadoAvaliacao.tsx
+  s_bfd495e031b1a1::t_93f05298c68128 13-15,35-54
+  s_bfd495e031b1a1::t_3f79c7b1976b74 7,10-11
+src/pages/pei/ProgramaPeiCard.tsx
+  s_bfd495e031b1a1::t_1c1d0dd13d5945 168-177,191-195
+src/pages/ImportarRelatorio.tsx
+  s_bfd495e031b1a1::t_2c19b1fe953648 22,475-476,478-480,767-769
+src/constants/pdfRelatorioEvolucao.ts
+  s_bfd495e031b1a1::t_ddc9b9e511aab0 1161-1165,1167-1175
+src/util/importarRelatorio/importacao.ts
+  s_bfd495e031b1a1::t_8ee8a7e557bf39 387
+  s_bfd495e031b1a1::t_c6bdbebaa14e5f 265-266,268
+  s_bfd495e031b1a1::t_68ab670818115c 314-316,444,448-456,459
+src/pages/PEI.tsx
+  s_bfd495e031b1a1::t_e131bb81ef83cf 34-43,61-63,177-178,212-238,241
+  s_bfd495e031b1a1::t_7e35f1c1b6738e 542-544,550,552-554,559-561,567-568,613-629
+  s_bfd495e031b1a1::t_75ee41c4ef3f89 207-209
+  s_bfd495e031b1a1::t_1c1d0dd13d5945 603
+  s_bfd495e031b1a1::t_63b2c3c908e2e7 22,205-206
+  s_bfd495e031b1a1::t_c5cb4afc4a23c3 630
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "5bf14cde39466372cfa37a77100518c459667c80",
+  "prompts": {},
+  "sessions": {
+    "s_bfd495e031b1a1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bf1a1a68-d038-41db-b1a4-bbec3e72e62e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "C1321644 Isa Andressa Novaes Menezes <c1321644@interno.bb.com.br>"
+    }
+  }
+}
