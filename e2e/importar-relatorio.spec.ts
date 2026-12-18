@@ -188,6 +188,19 @@ const pdfInventado = () => {
   return Buffer.from(pdf.output('arraybuffer'));
 };
 
+// Relatório antigo só com a tabela do Portage (uma avaliação).
+const pdfSoPortage = (data: string, mes: string, percentual: string, nome = 'Helena Duarte Prado') => {
+  const pdf = new jsPDF();
+  pdf.setFontSize(11);
+  pdf.text(`Relatório de Intervenção ABA - ${data}`, 15, 20);
+  pdf.text(`Nome: ${nome} Data de Nascimento: 09/08/2020`, 15, 28);
+  pdf.text('Socialização', 60, 44);
+  pdf.text(`avaliação ${mes}`, 45, 52, { align: 'center' });
+  pdf.text('0 a 1 ano', 15, 60);
+  pdf.text(percentual, 45, 60, { align: 'center' });
+  return Buffer.from(pdf.output('arraybuffer'));
+};
+
 // Nível 1 do VB-MAPP: 9 programas de 5 marcos, na ordem da folha.
 const NIVEL_1 = [
   'Mando', 'Tato', 'Ouvinte', 'MTS', 'Brincar', 'Social', 'Imitação', 'Ecóico', 'Vocal',
@@ -343,6 +356,44 @@ test.describe('Importar relatório em PDF', () => {
           },
         ],
       });
+  });
+
+  test('vários relatórios do mesmo paciente: o mais recente é o PEI, o Portage soma', async ({ page }) => {
+    const chamadas = await preparar(page, null);
+    await page.goto('/importar-relatorio');
+    await page.getByLabel('Relatório em PDF').setInputFiles([
+      { name: 'atual.pdf', mimeType: 'application/pdf', buffer: pdfInventado() },
+      { name: 'antigo.pdf', mimeType: 'application/pdf', buffer: pdfSoPortage('10/03/2025', '03/2025', '60%') },
+    ]);
+
+    await expect
+      .poll(() => chamadas.filter((c) => c.metodo === 'PUT').pop()?.corpo.rascunho, {
+        timeout: 15_000,
+      })
+      .toMatchObject({
+        arquivo: 'antigo.pdf, atual.pdf',
+        data: '2026-03-05',
+        programas: [{ nomePdf: 'Mando' }],
+        portage: [{ mes: '2025-03', valores: [{ categoria: 'Socialização', percentual: 60 }] }],
+      });
+  });
+
+  test('vários relatórios: um de outro paciente não importa nenhum', async ({ page }) => {
+    const chamadas = await preparar(page, null);
+    await page.goto('/importar-relatorio');
+    await page.getByLabel('Relatório em PDF').setInputFiles([
+      { name: 'atual.pdf', mimeType: 'application/pdf', buffer: pdfInventado() },
+      {
+        name: 'caio.pdf',
+        mimeType: 'application/pdf',
+        buffer: pdfSoPortage('10/03/2025', '03/2025', '60%', 'Caio Bastos'),
+      },
+    ]);
+    await expect(page.getByText('caio.pdf é de outro paciente.', { exact: false })).toBeVisible({
+      timeout: 15_000,
+    });
+    expect(chamadas.filter((c) => c.metodo === 'PUT')).toHaveLength(0);
+    await expect(page.getByRole('button', { name: 'Escolher os PDFs' })).toBeEnabled();
   });
 
   test('histórico do Portage: lê a tabela, pergunta o ilegível e importa', async ({ page }) => {
@@ -526,7 +577,7 @@ test.describe('Importar relatório em PDF', () => {
       buffer: Buffer.from(new jsPDF().output('arraybuffer')),
     });
     await expect(page.getByText('Este PDF não tem texto.')).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByRole('button', { name: 'Escolher o PDF' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Escolher os PDFs' })).toBeEnabled();
   });
 
   test('PDF com outro nome pede confirmação antes de tudo', async ({ page }) => {
@@ -561,7 +612,7 @@ test.describe('Importar relatório em PDF', () => {
     await preparar(page, null);
     await page.goto('/pei');
     await page.getByRole('button', { name: /Importar relatório em PDF/ }).click();
-    await expect(page.getByRole('button', { name: 'Escolher o PDF' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Escolher os PDFs' })).toBeVisible();
   });
 
   test('sem a permissão, nem botão nem tela', async ({ page }) => {

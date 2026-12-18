@@ -163,6 +163,7 @@ Regras por tela e funcionalidade. **[servidor]** marca as calculadas ou validada
 
 - Botão na aba Manual, só no ciclo aberto e só para quem tem `APP_PEI_BOTAO_IMPORTAR_RELATORIO` (a coordenação).
 - O PDF é lido no aparelho e não é enviado nem guardado. Precisa ter texto: foto ou papel escaneado não é lido.
+- Pode escolher vários relatórios do mesmo paciente de uma vez, e eles viram uma conferência só. O mais recente com programas é o PEI (programas, metas e data). A tabela do Portage e as folhas do VB-MAPP juntam os meses e as aplicações de todos; o que aparece em mais de um vale o do mais recente. PDF de outro paciente não deixa importar nenhum; PDF que não dá para ler fica de fora com aviso.
 - Entram programas, metas, itens, status, procedimento, SD, Resposta, SR+, a data, a tabela de porcentagens do Portage e as folhas do VB-MAPP. Os textos finais não entram.
 - A importação passa para o sistema o que antes era feito à mão. Nada é inventado: procedimento, SD, Resposta, SR+ e status que o PDF não traz ficam em branco, o programa entra assim e o PEI marca “Falta preencher”.
 - Só pergunta o que impede saber onde gravar: a data, o programa do app, qual item oficial é a meta, porcentagem ilegível do Portage e quadrado do VB-MAPP sem certeza. Um formulário de cada vez, com “Deixar para depois”.

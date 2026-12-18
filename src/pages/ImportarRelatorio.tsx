@@ -14,7 +14,10 @@ import {
   entra,
   Importacao,
   iniciarImportacao,
+  juntarLeituras,
+  Leitura,
   metasQueEntram,
+  outroPaciente,
   montarConfirmacao,
   mesCurto,
   nomeDestino,
@@ -28,7 +31,9 @@ import {
   ProgramaDoApp,
   programasProntos,
 } from '../util/importarRelatorio/importacao';
+import type { GradeComImagem } from '../util/importarRelatorio/extrairTexto';
 import type { ItemOficial } from '../util/importarRelatorio/itensOficiais';
+import type { FolhaLida } from '../util/importarRelatorio/lerQuadrados';
 import { lerRelatorio } from '../util/importarRelatorio/lerRelatorio';
 import {
   folhasProntas,
@@ -182,27 +187,70 @@ const ImportarRelatorio = () => {
     abrirProxima(atual, []);
   };
 
+  // Um ou mais relatórios do mesmo paciente: viram uma conferência só (ver
+  // juntarLeituras). PDF que não dá para ler fica de fora com aviso; de
+  // outro paciente, nada é importado.
   const escolherArquivo = async (evento: ChangeEvent<HTMLInputElement>) => {
-    const arquivo = evento.target.files?.[0];
+    const arquivos = Array.from(evento.target.files ?? []);
     evento.target.value = '';
-    if (!arquivo || !dados) return;
+    if (!arquivos.length || !dados) return;
 
     const falhar = (message: string) =>
       renderToast({ type: 'failure', title: 'PDF não importado', message, open: true });
-    if (arquivo.type !== 'application/pdf' && !/\.pdf$/i.test(arquivo.name)) {
-      falhar('Escolha um arquivo PDF.');
-      return;
-    }
-    if (arquivo.size > TAMANHO_MAXIMO) {
-      falhar('O arquivo passa de 20 MB.');
-      return;
-    }
+    const varios = arquivos.length > 1;
+    const deFora: string[] = [];
+    const recusar = (arquivo: File, motivo: string) =>
+      varios ? deFora.push(`${arquivo.name}: ${motivo}`) : falhar(motivo);
 
     setLendo(true);
     try {
       const { extrairTexto } = await import('../util/importarRelatorio/extrairTexto');
-      const { linhas, folhas } = await extrairTexto(arquivo);
-      const lido = lerRelatorio(linhas, dados.programas.map((p) => p.nome));
+      const leituras: Leitura<FolhaLida<GradeComImagem>>[] = [];
+      for (const arquivo of arquivos) {
+        if (arquivo.type !== 'application/pdf' && !/\.pdf$/i.test(arquivo.name)) {
+          recusar(arquivo, 'não é PDF.');
+          continue;
+        }
+        if (arquivo.size > TAMANHO_MAXIMO) {
+          recusar(arquivo, 'passa de 20 MB.');
+          continue;
+        }
+        try {
+          const { linhas, folhas } = await extrairTexto(arquivo);
+          const lido = lerRelatorio(linhas, dados.programas.map((p) => p.nome));
+          if (!lido.programas.length && !lido.portage.length && !folhas.length) {
+            recusar(
+              arquivo,
+              linhas.length
+                ? 'Não encontrei programas com metas, a tabela do Portage nem a folha do VB-MAPP.'
+                : 'Este PDF não tem texto. Foto ou papel escaneado não é lido.'
+            );
+            continue;
+          }
+          leituras.push({ arquivo: arquivo.name, lido, folhas });
+        } catch {
+          recusar(arquivo, 'Não foi possível ler o arquivo. Veja se ele abre e não tem senha.');
+        }
+      }
+      if (!leituras.length) {
+        if (varios) falhar(`Nenhum relatório lido. ${deFora.join(' ')}`);
+        return;
+      }
+      const outro = outroPaciente(leituras);
+      if (outro) {
+        falhar(`${outro} é de outro paciente. Escolha só relatórios do mesmo paciente.`);
+        return;
+      }
+      if (deFora.length) {
+        renderToast({
+          type: 'warning',
+          title: `${contar(deFora.length, 'PDF ficou', 'PDFs ficaram')} de fora`,
+          message: deFora.join(' '),
+          open: true,
+        });
+      }
+
+      const { lido, folhas, arquivo } = juntarLeituras(leituras);
       const guardarImagens = (vbmapp: Importacao['vbmapp']) =>
         setImagens(
           Object.fromEntries(
@@ -219,11 +267,11 @@ const ImportarRelatorio = () => {
       // a pessoa preencheu não muda.
       if (importacao) {
         if (lido.paciente !== importacao.paciente || lido.data !== importacao.data) {
-          falhar('Este não é o relatório desta conferência. Escolha o mesmo PDF.');
+          falhar('Estes não são os relatórios desta conferência. Escolha os mesmos PDFs.');
           return;
         }
         if (!folhas.length) {
-          falhar('Não encontrei a folha do VB-MAPP neste PDF.');
+          falhar('Não encontrei a folha do VB-MAPP nestes PDFs.');
           return;
         }
         const vbmapp = montarFolhas(folhas, dados.itensOficiais);
@@ -231,27 +279,11 @@ const ImportarRelatorio = () => {
         mudar({ ...importacao, vbmapp });
         return;
       }
-      if (!lido.programas.length && !lido.portage.length && !folhas.length) {
-        falhar(
-          linhas.length
-            ? 'Não encontrei programas com metas, a tabela do Portage nem a folha do VB-MAPP neste PDF.'
-            : 'Este PDF não tem texto. Foto ou papel escaneado não é lido.'
-        );
-        return;
-      }
-      const nova = iniciarImportacao(
-        lido,
-        arquivo.name,
-        dados.programas,
-        folhas,
-        dados.itensOficiais
-      );
+      const nova = iniciarImportacao(lido, arquivo, dados.programas, folhas, dados.itensOficiais);
       guardarImagens(nova.vbmapp);
       mudar(nova);
       // Paciente diferente: primeiro confirma que o PDF é dele.
       if (!diferencasDoPaciente(nova, dados.paciente).length) completar(nova);
-    } catch {
-      falhar('Não foi possível ler o arquivo. Veja se ele abre e não tem senha.');
     } finally {
       setLendo(false);
     }
@@ -338,6 +370,7 @@ const ImportarRelatorio = () => {
       ref={arquivoRef}
       type="file"
       accept="application/pdf,.pdf"
+      multiple
       aria-label="Relatório em PDF"
       onChange={escolherArquivo}
       className="sr-only"
@@ -430,12 +463,17 @@ const ImportarRelatorio = () => {
       <div className="mt-2 flex flex-col gap-3">
         {cabecalho}
         <section className={CARTAO}>
-          <h2 className="m-0 text-[18px] font-bold text-[#27272a]">Escolha o relatório em PDF</h2>
+          <h2 className="m-0 text-[18px] font-bold text-[#27272a]">Escolha os relatórios em PDF</h2>
           <p className={TEXTO}>
             O app separa os programas, as metas, a data, a tabela do Portage e
             as folhas do VB-MAPP, e diz o que é do Portage, do VB-MAPP ou
             do Manual. Você confere antes de salvar, e o que o
             PDF não trouxer é perguntado.
+          </p>
+          <p className={TEXTO}>
+            Pode escolher vários relatórios do mesmo paciente de uma vez: o mais
+            recente vira o PEI, e a tabela do Portage e as folhas do VB-MAPP
+            juntam os meses de todos.
           </p>
           <p className={TEXTO}>Funciona com PDF salvo do Word. Foto ou papel escaneado não é lido.</p>
           {campoArquivo}
@@ -445,7 +483,7 @@ const ImportarRelatorio = () => {
             onClick={() => arquivoRef.current?.click()}
             className={PRIMARIO}
           >
-            {lendo ? 'Lendo o relatório…' : 'Escolher o PDF'}
+            {lendo ? 'Lendo os relatórios…' : 'Escolher os PDFs'}
           </button>
         </section>
       </div>
@@ -634,7 +672,7 @@ const ImportarRelatorio = () => {
           <h2 className="m-0 text-[16px] font-bold text-[#27272a]">Folhas do VB-MAPP</h2>
           <p className={TEXTO}>
             Agora o app também lê os quadrados da folha do VB-MAPP. Escolha o mesmo PDF de novo. O
-            que você já preencheu não muda.
+            que você já preencheu não muda. Escolheu mais de um relatório? Escolha os mesmos de novo.
           </p>
           {campoArquivo}
           <button

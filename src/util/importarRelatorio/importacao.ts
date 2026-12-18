@@ -141,6 +141,87 @@ const vazio = (texto?: string | null) => !String(texto ?? '').trim();
 export const nomeDestino = (programa: ProgramaImportacao) =>
   programa.destino?.nome || programa.nomePdf || 'Programa sem nome';
 
+export interface Leitura<F extends FolhaLida = FolhaLida> {
+  arquivo: string;
+  lido: RelatorioLido;
+  folhas: F[];
+}
+
+export interface LeiturasJuntas<F extends FolhaLida = FolhaLida> {
+  arquivo: string;
+  lido: RelatorioLido;
+  folhas: F[];
+}
+
+/** Nome do PDF que é de outro paciente, se algum for. */
+export const outroPaciente = (leituras: Leitura<any>[]): string | null => {
+  const nomes = leituras.filter(({ lido }) => !vazio(lido.paciente));
+  const primeiro = nomes[0];
+  const diferente = nomes.find(
+    ({ lido }) => semAcento(lido.paciente) !== semAcento(primeiro.lido.paciente)
+  );
+  return diferente?.arquivo ?? null;
+};
+
+/**
+ * Vários relatórios do mesmo paciente viram uma conferência só. O mais
+ * recente com programas é o PEI (programas e data da avaliação); a tabela
+ * do Portage e as folhas do VB-MAPP somam os meses e as aplicações de todos.
+ * Mês ou aplicação que aparece em mais de um relatório vale o do mais
+ * recente — a tabela de um relatório costuma repetir as dos anteriores.
+ */
+export const juntarLeituras = <F extends FolhaLida>(
+  leituras: Leitura<F>[]
+): LeiturasJuntas<F> => {
+  // Sem data fica antes das datadas; empate mantém a ordem escolhida.
+  const ordem = leituras
+    .map((leitura, i) => ({ leitura, i }))
+    .sort((a, b) => a.leitura.lido.data.localeCompare(b.leitura.lido.data) || a.i - b.i)
+    .map(({ leitura }) => leitura);
+  const recentes = [...ordem].reverse();
+  const base = recentes.find(({ lido }) => lido.programas.length) ?? recentes[0];
+
+  // Mês sem leitura só do relatório mais recente: nos anteriores ele é,
+  // quase sempre, a mesma coluna repetida.
+  const meses = new Set<string>();
+  const portage = recentes.flatMap(({ lido }, n) =>
+    lido.portage.filter(({ mes }) => {
+      if (!mes) return n === 0;
+      if (meses.has(mes)) return false;
+      meses.add(mes);
+      return true;
+    })
+  );
+  // Mês sem leitura vai para o fim, na ordem do PDF.
+  portage.sort((a, b) => (a.mes || '9999').localeCompare(b.mes || '9999'));
+
+  const aplicacoes = new Set<string>();
+  const folhas = recentes
+    .flatMap(({ folhas: lidas }, n) =>
+      lidas.filter((folha) => {
+        const chave = folha.data || folha.ano;
+        if (!chave) return n === 0;
+        if (aplicacoes.has(chave)) return false;
+        aplicacoes.add(chave);
+        return true;
+      })
+    )
+    .sort((a, b) => (a.data || a.ano).localeCompare(b.data || b.ano));
+
+  const pessoa = recentes.find(({ lido }) => !vazio(lido.paciente))?.lido ?? base.lido;
+  return {
+    arquivo: ordem.map(({ arquivo }) => arquivo).join(', '),
+    lido: {
+      ...base.lido,
+      paciente: pessoa.paciente,
+      nascimento: base.lido.nascimento || pessoa.nascimento,
+      paginas: leituras.reduce((total, { lido }) => total + lido.paginas, 0),
+      portage,
+    },
+    folhas,
+  };
+};
+
 /** Programa do app com o mesmo nome. */
 const programaDeMesmoNome = (nome: string, programas: ProgramaDoApp[]) =>
   vazio(nome) ? undefined : programas.find((p) => semAcento(p.nome) === semAcento(nome));

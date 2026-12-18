@@ -4,6 +4,8 @@ import {
   diferencasDoPaciente,
   Importacao,
   iniciarImportacao,
+  juntarLeituras,
+  outroPaciente,
   montarConfirmacao,
   oficialDaMeta,
   pendencias,
@@ -305,5 +307,74 @@ describe('histórico do Portage', () => {
       portageHistorico: [],
       rascunho: null,
     });
+  });
+});
+
+describe('vários relatórios do mesmo paciente', () => {
+  const avaliacao = (mes: string, percentual: number): AvaliacaoPortageLida => ({
+    mes,
+    valores: [{ categoria: 'Socialização', faixa: '0 a 1 ano', percentual }],
+  });
+  const folha = (ano: string, data = '') => ({ ano, data, grades: [] });
+  const leitura = (arquivo: string, mudanca: Partial<RelatorioLido>, folhas: any[] = []) => ({
+    arquivo,
+    lido: { ...lido([programa(arquivo)]), ...mudanca },
+    folhas,
+  });
+
+  it('o mais recente é o PEI; Portage e VB-MAPP somam os de todos', () => {
+    const junto = juntarLeituras([
+      leitura(
+        'r3.pdf',
+        { data: '2026-03-05', portage: [avaliacao('2025-09', 80), avaliacao('2026-03', 90)] },
+        [folha('2025'), folha('2026')]
+      ),
+      leitura(
+        'r1.pdf',
+        { data: '2025-03-10', portage: [avaliacao('2025-03', 50), avaliacao('2025-09', 70)] },
+        [folha('2024'), folha('2025')]
+      ),
+    ]);
+    expect(junto.arquivo).toBe('r1.pdf, r3.pdf');
+    expect(junto.lido.data).toBe('2026-03-05');
+    expect(junto.lido.programas.map((p) => p.nome)).toEqual(['r3.pdf']);
+    expect(junto.lido.portage.map((a) => [a.mes, a.valores[0].percentual])).toEqual([
+      ['2025-03', 50],
+      ['2025-09', 80],
+      ['2026-03', 90],
+    ]);
+    expect(junto.folhas.map((f) => f.ano)).toEqual(['2024', '2025', '2026']);
+    expect(junto.lido.paginas).toBe(6);
+  });
+
+  it('o PEI vem do mais recente que tem programas', () => {
+    const junto = juntarLeituras([
+      leitura('pei.pdf', { data: '2026-03-05' }),
+      leitura('so-vbmapp.pdf', { data: '2026-06-01', programas: [] }, [folha('2026')]),
+    ]);
+    expect(junto.lido.programas.map((p) => p.nome)).toEqual(['pei.pdf']);
+    expect(junto.lido.data).toBe('2026-03-05');
+    expect(junto.folhas).toHaveLength(1);
+  });
+
+  it('mês ilegível só do mais recente', () => {
+    const junto = juntarLeituras([
+      leitura('antigo.pdf', { data: '2025-03-10', portage: [avaliacao('', 10)] }),
+      leitura('novo.pdf', { data: '2026-03-05', portage: [avaliacao('2026-03', 90), avaliacao('', 20)] }),
+    ]);
+    expect(junto.lido.portage.map((a) => a.valores[0].percentual)).toEqual([90, 20]);
+  });
+
+  it('aponta o PDF de outro paciente', () => {
+    expect(
+      outroPaciente([
+        leitura('a.pdf', {}),
+        leitura('b.pdf', { paciente: 'HELENA DUARTE PRADO' }),
+        leitura('c.pdf', { paciente: '' }),
+      ])
+    ).toBeNull();
+    expect(outroPaciente([leitura('a.pdf', {}), leitura('b.pdf', { paciente: 'Caio Bastos' })])).toBe(
+      'b.pdf'
+    );
   });
 });
