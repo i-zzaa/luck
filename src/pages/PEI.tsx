@@ -293,8 +293,9 @@ const PEI = () => {
     guardarPacienteAtual(pacienteForm);
   }, [pacienteForm]);
 
-  // "1ª resposta" é uma aba do PEI (antes era um item da tab bar): mesmo
-  // paciente, outra leitura das sessões.
+  // "1ª resposta" é uma aba do PEI no celular (antes era um item da tab
+  // bar): mesmo paciente, outra leitura das sessões. No desktop ela é um
+  // item próprio do menu lateral, e o PEI fica só com os programas.
   const [secao, setSecao] = useState<'programas' | 'primeira'>(
     state?.secao === 'primeira' ? 'primeira' : 'programas'
   );
@@ -304,6 +305,7 @@ const PEI = () => {
       { valor: 'primeira', label: '1ª resposta', permissao: PERMISSAO.PEI_SECAO_PRIMEIRA_RESPOSTA },
     ] as const
   )
+    .filter((opcao) => !isDesktop || opcao.valor === 'programas')
     .filter((opcao) => hasPermition(opcao.permissao))
     .map(({ valor, label }) => ({ valor, label }));
   useEffect(() => {
@@ -434,7 +436,7 @@ const PEI = () => {
               podeNovo={hasPermition(PERMISSAO.PEI_CICLO_BOTAO_NOVO)}
             />
           )}
-        {temPaciente && (
+        {temPaciente && secoes.length > 1 && (
           <div className="mr-1.5">
             <Segmentado
               rotulo="Seção do PEI"

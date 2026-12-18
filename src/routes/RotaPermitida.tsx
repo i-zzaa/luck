@@ -1,6 +1,5 @@
 import { Navigate } from 'react-router-dom';
-import { permissionAuth } from '../contexts/permission';
-import { useMenuItems } from '../components/Nav/useMenuItems';
+import { useMenuItems, usePodeRota } from '../components/Nav/useMenuItems';
 
 // Tela aberta sem o código dela (link direto, aba que saiu do grupo): vai
 // para a primeira tela da barra que a pessoa pode ver. Sem nenhuma, avisa
@@ -9,13 +8,13 @@ export function RotaPermitida({
   permission,
   children,
 }: {
-  permission?: string;
+  permission?: string | string[];
   children: JSX.Element;
 }) {
-  const { hasPermition } = permissionAuth();
+  const podeRota = usePodeRota();
   const menu = useMenuItems();
 
-  if (!permission || hasPermition(permission)) return children;
+  if (podeRota(permission)) return children;
 
   if (menu.length) return <Navigate to={`/${menu[0].path}`} replace />;
 

@@ -53,8 +53,10 @@ export interface RoutesProps {
   title: string;
   // Código que libera a tela (constants/permissoes.ts). Sem ele, a rota
   // não aparece na barra e quem abre pelo link vai para a primeira tela
-  // permitida.
-  permission?: string;
+  // permitida. Lista = basta ter um dos códigos.
+  permission?: string | string[];
+  // Item só do menu lateral (desktop); a tab bar do celular não mostra.
+  menuDesktop?: boolean;
   // Desktop: a tela usa a largura toda (colunas). As outras ficam numa
   // coluna central (ver LayoutDefault).
   larga?: boolean;
@@ -68,8 +70,8 @@ export const ROUTES: RoutesProps[] = [
   { path: CONSTANTES_ROUTERS.DTT, componentRoute: DTT, icon: '', menu: false, title: 'DTT', permission: PERMISSAO.DTT },
   { path: CONSTANTES_ROUTERS.METAS, componentRoute: Metas, icon: '', menu: false, title: 'Metas', permission: PERMISSAO.METAS },
   // Tab bar: Início, Protocolo, Agenda (botão central), PEI e Resumos — a
-  // ordem aqui é a ordem na barra. A 1ª resposta virou uma aba dentro do
-  // PEI; a rota continua valendo por link direto, fora da barra.
+  // ordem aqui é a ordem na barra. No celular a 1ª resposta é uma aba
+  // dentro do PEI; no desktop ela é um item próprio do menu lateral.
   { path: CONSTANTES_ROUTERS.HOME, componentRoute: Home, icon: 'pi pi-home', menu: true, title: 'Início', permission: PERMISSAO.INICIO, larga: true },
   // pi-verified (não pi-book, o mesmo do PEI) de propósito: lado a lado
   // na tab bar, o mesmo ícone ficava ambíguo.
@@ -79,7 +81,9 @@ export const ROUTES: RoutesProps[] = [
   { path: CONSTANTES_ROUTERS.PEI, componentRoute: PEI, icon: 'pi pi-book', menu: true, title: 'PEI', permission: PERMISSAO.PEI, larga: true },
   // Aberta pelo botão do PEI (Manual); só a coordenação.
   { path: CONSTANTES_ROUTERS.IMPORTAR_RELATORIO, componentRoute: ImportarRelatorio, icon: '', menu: false, title: 'Importar relatório', permission: PERMISSAO.PEI_BOTAO_IMPORTAR_RELATORIO },
-  { path: CONSTANTES_ROUTERS.PRIMEIRARESPOSTA, componentRoute: PrimeiraResposta, icon: 'pi pi-check-square', menu: false, title: 'Primeira Resposta', permission: PERMISSAO.PRIMEIRA_RESPOSTA },
+  // Quem tem a aba do PEI vê o item no menu lateral sem precisar de outro
+  // código no grupo.
+  { path: CONSTANTES_ROUTERS.PRIMEIRARESPOSTA, componentRoute: PrimeiraResposta, icon: 'pi pi-check-square', menu: false, menuDesktop: true, title: 'Primeira Resposta', permission: [PERMISSAO.PRIMEIRA_RESPOSTA, PERMISSAO.PEI_SECAO_PRIMEIRA_RESPOSTA] },
   // Folha de "Relatório evolutivo de sessão": resumos assinados do mês.
   { path: CONSTANTES_ROUTERS.RESUMOS, componentRoute: Resumos, icon: 'pi pi-file-edit', menu: true, title: 'Resumos de Sessão', permission: PERMISSAO.RESUMOS },
 ]

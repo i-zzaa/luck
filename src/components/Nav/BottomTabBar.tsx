@@ -29,6 +29,7 @@ export const useIsActiveTab = (path: string) => {
 export const rotuloCurto = (path: string, title: string) => {
   if (path === CONSTANTES_ROUTERS.PROTOCOLO) return 'Protocolo';
   if (path === CONSTANTES_ROUTERS.RESUMOS) return 'Resumos';
+  if (path === CONSTANTES_ROUTERS.PRIMEIRARESPOSTA) return '1ª resposta';
   return title;
 };
 

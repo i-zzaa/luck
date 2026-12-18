@@ -178,7 +178,7 @@ test.describe('Desktop: menu lateral', () => {
     await abrir(page, '/home');
     await expect(menu(page)).toBeVisible();
     await expect(page.locator('nav.rounded-full')).toHaveCount(0);
-    await expect(menu(page).getByRole('link')).toHaveCount(5);
+    await expect(menu(page).getByRole('link')).toHaveCount(6);
 
     // fechado: só ícones
     await expect(menu(page).getByText('Agenda')).toHaveCount(0);
@@ -195,6 +195,24 @@ test.describe('Desktop: menu lateral', () => {
 
     await page.mouse.move(1000, 500);
     await expect(menu(page).getByText('Agenda')).toHaveCount(0);
+  });
+
+  test('1ª resposta é item do menu, não aba do PEI', async ({ page }) => {
+    await abrir(page, '/pei');
+    await page.locator('.p-dropdown').first().click();
+    await page.getByRole('option', { name: 'Davi Lacerda', exact: true }).click();
+    await expect(page.getByText('Emite 2 palavras.')).toBeVisible();
+    await expect(page.getByRole('radiogroup', { name: 'Seção do PEI' })).toHaveCount(0);
+
+    await menu(page).hover();
+    const item = menu(page).getByRole('link', { name: '1ª resposta' });
+    await expect(item).toBeVisible();
+    await item.click();
+    await expect(page).toHaveURL(/\/primeira-resposta$/);
+    await expect(item).toHaveAttribute('aria-current', 'page');
+    // abre no paciente escolhido no PEI, sem perguntar de novo
+    await expect(page.getByText('De quem você quer ver as respostas?')).toHaveCount(0);
+    await expect(page.getByText('Davi Lacerda')).toBeVisible();
   });
 
   test('sair pede confirmação', async ({ page }) => {

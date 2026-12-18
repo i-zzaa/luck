@@ -51,7 +51,7 @@ export function MenuLateral({
   onSair: () => void;
 }) {
   const { user, perfil } = useAuth();
-  const itens = useMenuItems();
+  const itens = useMenuItems({ desktop: true });
 
   return (
     <aside
