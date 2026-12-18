@@ -1,8 +1,9 @@
 import { jsPDF } from 'jspdf';
 import { test, expect, type Page } from './fixtures';
 
-// Importar relatório em PDF (pages/ImportarRelatorio): o que o PDF não traz
-// abre o formulário daquela parte; só o que está completo é importado.
+// Importar relatório em PDF (pages/ImportarRelatorio): só pergunta o que não
+// dá para saber sozinho, uma parte de cada vez; no fim importa o que está
+// completo e abre o PEI, sem mostrar o relatório de novo.
 // Dados inventados.
 
 const PROGRAMA = {
@@ -247,17 +248,15 @@ const confirmado = (chamadas: Chamada[]) =>
   chamadas.find((c) => c.caminho.endsWith('/confirmar'))?.corpo;
 
 test.describe('Importar relatório em PDF', () => {
-  test('completa parte por parte e importa', async ({ page }) => {
+  test('completa o que falta e importa sozinho, abrindo o PEI', async ({ page }) => {
     const chamadas = await preparar(page, RASCUNHO);
     await page.goto('/importar-relatorio');
 
+    // O relatório não é mostrado: só o que falta.
+    await expect(page.getByRole('heading', { name: 'Falta completar 1 parte' })).toBeVisible();
+    await expect(page.getByRole('article')).toHaveCount(0);
     await page.getByRole('button', { name: 'Completar o que falta' }).click();
     const sheet = page.getByRole('dialog');
-
-    // Mando é do VB-MAPP, mas a meta parecida com um item está em aquisição
-    // e sem resposta: entra como meta escrita, sem perguntar o item.
-    // Resposta, status, procedimento e SD/Resposta/SR+ em branco não
-    // perguntam mais: entram assim e o PEI marca o que falta.
 
     // Não é de nenhum protocolo: pergunta se entra como programa novo.
     await expect(sheet).toContainText('Quer importar como um programa novo do Manual?');
@@ -267,15 +266,8 @@ test.describe('Importar relatório em PDF', () => {
     await sheet.getByRole('radio', { name: /programa novo/ }).click();
     await sheet.getByRole('button', { name: 'Salvar' }).click();
 
-    await page.getByRole('button', { name: 'Importar 2 programas prontos' }).click();
-    const revisao = page.getByRole('dialog', { name: 'Importar 2 programas?' });
-    await expect(revisao).toContainText('Programa novo no Manual: Tempo de espera.');
-    // sem resposta, o item oficial entra como meta escrita
-    await expect(revisao).toContainText('3 metas escritas no PEI.');
-    await expect(revisao).toContainText('passa a contar de 05/03/2026');
-    await revisao.getByRole('button', { name: 'Importar', exact: true }).click();
-
-    await expect(page.getByText('2 programas importados')).toBeVisible();
+    await expect(page).toHaveURL(/\/pei$/);
+    await expect(page.getByText('2 programas importados.')).toBeVisible();
     expect(confirmado(chamadas)).toMatchObject({
       cicloId: 12,
       dataAvaliacao: '2026-03-05',
@@ -291,37 +283,25 @@ test.describe('Importar relatório em PDF', () => {
         { programaNovo: 'Tempo de espera', procedimentoEnsinoId: null, resposta: '' },
       ],
     });
-
-    await page.getByRole('button', { name: 'Ver no PEI' }).click();
-    await expect(page).toHaveURL(/\/pei$/);
   });
 
-  test('“Deixar para depois” importa só o completo e guarda o resto', async ({ page }) => {
-    const chamadas = await preparar(page, {
-      ...RASCUNHO,
-      programas: [
-        { ...RASCUNHO.programas[0], metas: [RASCUNHO.programas[0].metas[0]] },
-        RASCUNHO.programas[1],
-      ],
-    });
+  test('“Deixar para depois” importa o completo e guarda o resto', async ({ page }) => {
+    const chamadas = await preparar(page, RASCUNHO);
     await page.goto('/importar-relatorio');
     await page.getByRole('button', { name: 'Completar o que falta' }).click();
     const sheet = page.getByRole('dialog');
     await expect(sheet).toContainText('“Tempo de espera”');
     await sheet.getByRole('button', { name: 'Deixar para depois' }).click();
-    await expect(sheet).toHaveCount(0);
 
-    await page.getByRole('button', { name: 'Importar 1 programa pronto' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Importar', exact: true }).click();
-    await expect(page.getByText('1 programa ficou guardado')).toBeVisible();
+    await expect(page).toHaveURL(/\/pei$/);
+    await expect(page.getByText(/1 parte ficou para completar/)).toBeVisible();
     expect(confirmado(chamadas).rascunho.programas).toHaveLength(1);
 
-    await page.getByRole('button', { name: 'Completar o que falta' }).click();
-    await expect(page.getByRole('article', { name: 'Tempo de espera' })).toBeVisible();
-    await expect(page.getByRole('article', { name: 'Mando' })).toHaveCount(0);
+    await page.goto('/importar-relatorio');
+    await expect(page.getByRole('heading', { name: 'Falta completar 1 parte' })).toBeVisible();
   });
 
-  test('lê um PDF e guarda o que leu', async ({ page }) => {
+  test('lê um PDF e, sem nada para perguntar, importa direto', async ({ page }) => {
     const chamadas = await preparar(page, null);
     await page.goto('/importar-relatorio');
     await page.getByLabel('Relatório em PDF').setInputFiles({
@@ -330,32 +310,20 @@ test.describe('Importar relatório em PDF', () => {
       buffer: pdfInventado(),
     });
 
-    await expect
-      .poll(() => chamadas.filter((c) => c.metodo === 'PUT').pop()?.corpo.rascunho, {
-        timeout: 15_000,
-      })
-      .toMatchObject({
-        paciente: 'Helena Duarte Prado',
-        data: '2026-03-05',
-        programas: [
-          {
-            nomePdf: 'Mando',
-            destino: { id: 18 },
-            procedimentoEnsinoId: 1,
-            estimuloDiscriminativo: 'item à vista',
-            resposta: 'pedir',
-            estimuloReforcadorPositivo: 'ganhar o item',
-            metas: [
-              { texto: 'pedir ajuda', status: 'atingida' },
-              {
-                texto: 'Emite 10 mandos novos sem treino específico',
-                status: 'aquisicao',
-                itens: [{ texto: 'na mesa', status: 'atingida' }, { texto: 'no chão', status: 'aquisicao' }],
-              },
-            ],
-          },
-        ],
-      });
+    await expect(page).toHaveURL(/\/pei$/, { timeout: 15_000 });
+    expect(confirmado(chamadas)).toMatchObject({
+      dataAvaliacao: '2026-03-05',
+      programas: [
+        {
+          programaId: 18,
+          procedimentoEnsinoId: 1,
+          estimuloDiscriminativo: 'item à vista',
+          resposta: 'pedir',
+          estimuloReforcadorPositivo: 'ganhar o item',
+          metas: [{ texto: 'pedir ajuda', status: 'atingida' }, { status: 'aquisicao' }],
+        },
+      ],
+    });
   });
 
   test('vários relatórios do mesmo paciente: o mais recente é o PEI, o Portage soma', async ({ page }) => {
@@ -366,16 +334,12 @@ test.describe('Importar relatório em PDF', () => {
       { name: 'antigo.pdf', mimeType: 'application/pdf', buffer: pdfSoPortage('10/03/2025', '03/2025', '60%') },
     ]);
 
-    await expect
-      .poll(() => chamadas.filter((c) => c.metodo === 'PUT').pop()?.corpo.rascunho, {
-        timeout: 15_000,
-      })
-      .toMatchObject({
-        arquivo: 'antigo.pdf, atual.pdf',
-        data: '2026-03-05',
-        programas: [{ nomePdf: 'Mando' }],
-        portage: [{ mes: '2025-03', valores: [{ categoria: 'Socialização', percentual: 60 }] }],
-      });
+    await expect(page).toHaveURL(/\/pei$/, { timeout: 15_000 });
+    expect(confirmado(chamadas)).toMatchObject({
+      dataAvaliacao: '2026-03-05',
+      programas: [{ programaId: 18 }],
+      portageHistorico: [{ mes: '2025-03', valores: [{ categoria: 'Socialização', percentual: 60 }] }],
+    });
   });
 
   test('vários relatórios: um de outro paciente não importa nenhum', async ({ page }) => {
@@ -392,11 +356,11 @@ test.describe('Importar relatório em PDF', () => {
     await expect(page.getByText('caio.pdf é de outro paciente.', { exact: false })).toBeVisible({
       timeout: 15_000,
     });
-    expect(chamadas.filter((c) => c.metodo === 'PUT')).toHaveLength(0);
+    expect(chamadas.filter((c) => c.metodo === 'PUT' || c.caminho.endsWith('/confirmar'))).toHaveLength(0);
     await expect(page.getByRole('button', { name: 'Escolher os PDFs' })).toBeEnabled();
   });
 
-  test('histórico do Portage: lê a tabela, pergunta o ilegível e importa', async ({ page }) => {
+  test('histórico do Portage: pergunta o ilegível e importa', async ({ page }) => {
     const chamadas = await preparar(page, null);
     await page.goto('/importar-relatorio');
     const pdf = new jsPDF();
@@ -438,24 +402,9 @@ test.describe('Importar relatório em PDF', () => {
     await expect(salvar).toBeDisabled();
     await sheet.getByLabel('1 a 2 anos', { exact: true }).fill('79');
     await salvar.click();
-    await expect(sheet).toHaveCount(0);
 
-    const tabela = page.getByRole('region', { name: 'Histórico do Portage' });
-    await expect(tabela).toContainText('79%');
-    await tabela.getByRole('button', { name: 'Corrigir a avaliação de 02/2026 em Cognição' }).click();
-    await sheet
-      .getByRole('region', { name: 'Cognição' })
-      .getByLabel('0 a 1 ano', { exact: true })
-      .fill('97');
-    await salvar.click();
-    await expect(tabela).toContainText('97%');
-
-    await page.getByRole('button', { name: 'Importar o histórico do Portage' }).click();
-    const revisao = page.getByRole('dialog', { name: 'Importar o histórico do Portage?' });
-    await expect(revisao).toContainText('Histórico do Portage: 03/2024, 09/2024, 02/2026.');
-    await revisao.getByRole('button', { name: 'Importar', exact: true }).click();
-    await expect(page.getByText('3 avaliações do Portage guardadas')).toBeVisible();
-
+    await expect(page).toHaveURL(/\/pei$/);
+    await expect(page.getByText('3 avaliações do Portage.')).toBeVisible();
     const { programas, portageHistorico, rascunho } = confirmado(chamadas);
     expect(programas).toEqual([]);
     expect(rascunho).toBeNull();
@@ -473,8 +422,9 @@ test.describe('Importar relatório em PDF', () => {
 
   test('histórico do Portage: mês que não deu para ler abre o seletor', async ({ page }) => {
     const valores = [{ categoria: 'Socialização', faixa: '0 a 1', percentual: 60 }];
-    await preparar(page, {
+    const chamadas = await preparar(page, {
       ...RASCUNHO,
+      pacienteConferido: true,
       programas: [],
       portage: [
         { id: 'a0', mes: '', valores },
@@ -493,7 +443,12 @@ test.describe('Importar relatório em PDF', () => {
     await sheet.getByRole('button', { name: 'Setembro de 2025' }).click();
     await meses.getByRole('button', { name: 'Março de 2025' }).click();
     await sheet.getByRole('button', { name: 'Salvar' }).click();
-    await expect(page.getByRole('region', { name: 'Histórico do Portage' })).toContainText('03/2025');
+
+    await expect(page).toHaveURL(/\/pei$/);
+    expect(confirmado(chamadas).portageHistorico.map((a: any) => a.mes)).toEqual([
+      '2025-03',
+      '2025-09',
+    ]);
   });
 
   test('VB-MAPP: lê os quadrados, pergunta data e cor sem certeza, e importa', async ({ page }) => {
@@ -516,27 +471,16 @@ test.describe('Importar relatório em PDF', () => {
     await salvar.click();
 
     await expect(sheet).toContainText('Não deu para ler os marcos em laranja.');
+    await expect(sheet.getByRole('img', { name: 'Nível 1 na folha do PDF' })).toBeVisible();
     await expect(salvar).toBeDisabled();
     const ouvinte = sheet.getByRole('button', { name: /^Ouvinte, marco 1/ });
     await ouvinte.click();
     await expect(ouvinte).toHaveAccessibleName('Ouvinte, marco 1: Sim');
     await ouvinte.click();
     await salvar.click();
-    await expect(sheet).toHaveCount(0);
 
-    const folha = page.getByRole('article', { name: 'VB-MAPP de 05/03/2026' });
-    await expect(folha).toContainText('Preenche a avaliação do VB-MAPP');
-    await expect(folha).toContainText('2 Sim, 1 Às vezes, 42 Não');
-    await folha.getByRole('button', { name: 'Conferir os quadrados' }).click();
-    await expect(folha.getByRole('img', { name: 'Nível 1 na folha do PDF' })).toBeVisible();
-
-    await page.getByRole('button', { name: 'Importar o VB-MAPP' }).click();
-    const revisao = page.getByRole('dialog', { name: 'Importar o VB-MAPP?' });
-    await expect(revisao).toContainText('VB-MAPP de 10/12/2025: entra só no gráfico.');
-    await revisao.getByRole('button', { name: 'Importar', exact: true }).click();
-    await expect(page.getByText('2 folhas do VB-MAPP guardadas')).toBeVisible();
-    await expect(page.getByText('45 marcos respondidos')).toBeVisible();
-
+    await expect(page).toHaveURL(/\/pei$/);
+    await expect(page.getByText('2 folhas do VB-MAPP.')).toBeVisible();
     const { vbmappFolhas, rascunho } = confirmado(chamadas);
     expect(rascunho).toBeNull();
     expect(vbmappFolhas.map((f: any) => [f.data, f.preencher])).toEqual([
@@ -548,23 +492,6 @@ test.describe('Importar relatório em PDF', () => {
     expect([naFolha(0, 100), naFolha(1, 100), naFolha(1, 110), naFolha(1, 111)]).toEqual([
       '0.5', '1', '0.5', '0',
     ]);
-  });
-
-  test('conferência começada antes: lê só as folhas e mantém o preenchido', async ({ page }) => {
-    const chamadas = await preparar(page, RASCUNHO, ['*'], NIVEL_1);
-    await page.goto('/importar-relatorio');
-    await page.getByLabel('Relatório em PDF').setInputFiles({
-      name: 'outro-nome.pdf',
-      mimeType: 'application/pdf',
-      buffer: pdfComFolhas(),
-    });
-    await expect(page.getByRole('article', { name: 'VB-MAPP de 2026' })).toBeVisible({
-      timeout: 15_000,
-    });
-    await expect(page.getByRole('button', { name: 'Ler as folhas do PDF' })).toHaveCount(0);
-    await expect
-      .poll(() => chamadas.filter((c) => c.metodo === 'PUT').pop()?.corpo.rascunho)
-      .toMatchObject({ programas: RASCUNHO.programas, vbmapp: [{ ano: '2025' }, { ano: '2026' }] });
   });
 
   test('arquivo que não é relatório avisa e não importa', async ({ page }) => {
@@ -590,28 +517,24 @@ test.describe('Importar relatório em PDF', () => {
     await expect(page.getByRole('dialog')).toContainText('No relatório está “Tempo de espera”.');
   });
 
-  test('corrige uma meta lida e tira um programa', async ({ page }) => {
-    await preparar(page, RASCUNHO);
+  test('descartar apaga o que ficou para completar', async ({ page }) => {
+    const chamadas = await preparar(page, RASCUNHO);
     await page.goto('/importar-relatorio');
-    const mando = page.getByRole('article', { name: 'Mando' });
-    await mando.getByRole('button', { name: /Mando/ }).click();
-    await mando.getByRole('button', { name: 'Editar metas' }).click();
-    const sheet = page.getByRole('dialog');
-    await sheet.getByLabel('Descrição da meta 1').fill('pedir ajuda ao adulto');
-    await sheet.getByRole('button', { name: 'Tirar a meta 2' }).click();
-    await sheet.getByRole('button', { name: 'Salvar' }).click();
-    await expect(mando).toContainText('pedir ajuda ao adulto');
-    await expect(mando).toContainText('1 meta');
-
-    await mando.getByRole('button', { name: 'Não importar este programa' }).click();
-    await expect(mando).toContainText('Não importar');
-    await expect(mando).not.toContainText('Falta completar');
+    await page.getByRole('button', { name: 'Descartar e escolher outro PDF' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Descartar', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Escolher os PDFs' })).toBeVisible();
+    expect(chamadas.some((c) => c.metodo === 'DELETE' && c.caminho.endsWith('/rascunho'))).toBe(true);
   });
 
-  test('botão no Manual do PEI só para quem tem a permissão', async ({ page }) => {
+  test('botão no Protocolo de Avaliação, não no PEI', async ({ page }) => {
     await preparar(page, null);
     await page.goto('/pei');
+    await expect(page.getByRole('button', { name: /Novo programa/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Importar relatório/ })).toHaveCount(0);
+
+    await page.goto('/protocolo-av');
     await page.getByRole('button', { name: /Importar relatório em PDF/ }).click();
+    await expect(page).toHaveURL(/\/importar-relatorio$/);
     await expect(page.getByRole('button', { name: 'Escolher os PDFs' })).toBeVisible();
   });
 
@@ -619,12 +542,14 @@ test.describe('Importar relatório em PDF', () => {
     await preparar(page, RASCUNHO, [
       'APP_PEI',
       'APP_PEI_SECAO_PROGRAMAS',
+      'APP_PROTOCOLO',
       'PEI_FILTRO_SELECT_PROTOCOLO',
       'PEI_FILTRO_BOTAO_CADASTRAR',
     ]);
     await page.goto('/importar-relatorio');
-    await expect(page).toHaveURL(/\/pei$/);
-    await expect(page.getByRole('button', { name: /Novo programa/ })).toBeVisible();
+    await expect(page).not.toHaveURL(/importar-relatorio/);
+    await page.goto('/protocolo-av');
+    await expect(page.getByText('Helena Duarte Prado')).toBeVisible();
     await expect(page.getByRole('button', { name: /Importar relatório/ })).toHaveCount(0);
   });
 });

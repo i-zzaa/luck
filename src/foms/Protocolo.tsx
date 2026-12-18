@@ -13,6 +13,8 @@ import { guardarPacienteAtual, lerPacienteAtual } from '../util/pacienteAtual';
 import { PERMISSAO } from '../constants/permissoes';
 import { AvisoCicloConcluido, FiltroCiclo, useCiclosAvaliacao } from '../components/filtroCiclo';
 import { useToast } from '../contexts/toast';
+import { ProgramasDoPei } from './protocolo/ProgramasDoPei';
+import { CONSTANTES_ROUTERS } from '../routes/OtherRoutes';
 
 const OBJ = { id: '', nome: '' };
 
@@ -278,6 +280,47 @@ export default function Protocolo() {
 
       {mostrarProtocolo && codigo && <AvisoCicloConcluido ciclos={ciclos} />}
 
+      {/* O relatório em PDF vai direto para o PEI e para esta avaliação
+          (Portage, VB-MAPP e Manual). Grava no ciclo aberto. */}
+      {mostrarProtocolo &&
+        !ciclos.somenteLeitura &&
+        pode(PERMISSAO.PEI_BOTAO_IMPORTAR_RELATORIO) && (
+          <button
+            type="button"
+            onClick={() =>
+              confirmarTroca('importar o relatório', () =>
+                navigate(`/${CONSTANTES_ROUTERS.IMPORTAR_RELATORIO}`, {
+                  state: { pacienteId: pacienteObj },
+                })
+              )
+            }
+            className="min-h-[64px] flex items-center gap-3 px-3.5 py-3 rounded-[14px] border border-gray-200 bg-white text-left"
+          >
+            <span className="w-10 h-10 shrink-0 rounded-xl bg-[#f3e8f7] text-primary flex items-center justify-center">
+              <i className="pi pi-upload" aria-hidden />
+            </span>
+            <span className="flex-1 flex flex-col gap-0.5">
+              <span className="text-[15px] font-bold text-[#27272a]">Importar relatório em PDF</span>
+              <span className="text-[13px] text-gray-800">
+                Leva o relatório para o PEI e para a avaliação
+              </span>
+            </span>
+            <i className="pi pi-chevron-right text-primary text-[13px]" aria-hidden />
+          </button>
+        )}
+
+      {/* Programas do PEI deste protocolo, editáveis aqui: o relatório
+          importado aparece inteiro, junto com a avaliação dos itens. */}
+      {mostrarProtocolo && codigo && protocoloObj?.id && (
+        <ProgramasDoPei
+          key={`${pacienteObj?.id}-${codigo}-${cicloId}-${location.key}`}
+          paciente={pacienteObj}
+          protocoloId={protocoloObj.id}
+          cicloId={cicloId}
+          somenteLeitura={ciclos.somenteLeitura}
+        />
+      )}
+
       {mostrarProtocolo && codigo === 'portage' && (
         <PORTAGECADASTRO
           paciente={pacienteObj}
@@ -295,7 +338,17 @@ export default function Protocolo() {
         />
       )}
       {mostrarProtocolo && codigo === 'pei' && !ciclos.somenteLeitura && (
-        <PEICADASTRO paciente={pacienteObj} cicloId={cicloId} />
+        <>
+          <h2 className="m-0 px-1 pt-1.5 text-[13px] font-bold tracking-[0.08em] text-gray-800">
+            NOVO PROGRAMA
+          </h2>
+          {/* Vindo do "Novo programa" do PEI, volta para o PEI ao salvar. */}
+          <PEICADASTRO
+            paciente={pacienteObj}
+            cicloId={cicloId}
+            voltar={state?.voltar ?? (state?.edit === false ? 'pei' : 'protocolo')}
+          />
+        </>
       )}
       {mostrarProtocolo && codigo === 'pei' && ciclos.somenteLeitura && (
         <p className="m-0 px-1 text-[14px] leading-[1.45] text-gray-800">

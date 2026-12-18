@@ -106,6 +106,8 @@ Regras por tela e funcionalidade. **[servidor]** marca as calculadas ou validada
 - Respostas: Sim = 1, Às vezes = 0,5, Não = 0. Tocar de novo desmarca. Subitens contam no progresso.
 - “Só não avaliados” mostra item ou subitem sem resposta.
 - Sair com alterações pede salvar, descartar ou cancelar.
+- Cada protocolo mostra também os programas do PEI dele, como no relatório: procedimento, SD, Resposta, SR+ e metas escritas. Editar e excluir funcionam como no PEI e, ao salvar, a tela volta para o mesmo protocolo. No Manual, o cadastro de programa novo fica abaixo da lista.
+- O botão “Importar relatório em PDF” fica aqui, para todos os protocolos (ver 10, Importar relatório em PDF).
 
 ### Ciclo de avaliação
 
@@ -161,9 +163,10 @@ Regras por tela e funcionalidade. **[servidor]** marca as calculadas ou validada
 
 ### Importar relatório em PDF
 
-- Botão na aba Manual, só no ciclo aberto e só para quem tem `APP_PEI_BOTAO_IMPORTAR_RELATORIO` (a coordenação).
+- Botão no Protocolo de Avaliação, só no ciclo aberto e só para quem tem `APP_PEI_BOTAO_IMPORTAR_RELATORIO` (a coordenação). O PEI não tem mais o botão.
+- O relatório vai direto para o PEI e para a avaliação. O app não mostra o relatório para conferir: pergunta só o que falta, um formulário de cada vez, e quando não há mais o que perguntar importa sozinho o que está completo e abre o PEI. Corrigir o que foi lido é no Protocolo de Avaliação ou no PEI, depois de importado.
 - O PDF é lido no aparelho e não é enviado nem guardado. Precisa ter texto: foto ou papel escaneado não é lido.
-- Pode escolher vários relatórios do mesmo paciente de uma vez, e eles viram uma conferência só. O mais recente com programas é o PEI (programas, metas e data). A tabela do Portage e as folhas do VB-MAPP juntam os meses e as aplicações de todos; o que aparece em mais de um vale o do mais recente. PDF de outro paciente não deixa importar nenhum; PDF que não dá para ler fica de fora com aviso.
+- Pode escolher vários relatórios do mesmo paciente de uma vez, e eles viram uma importação só. O mais recente com programas é o PEI (programas, metas e data). A tabela do Portage e as folhas do VB-MAPP juntam os meses e as aplicações de todos; o que aparece em mais de um vale o do mais recente. PDF de outro paciente não deixa importar nenhum; PDF que não dá para ler fica de fora com aviso.
 - Entram programas, metas, itens, status, procedimento, SD, Resposta, SR+, a data, a tabela de porcentagens do Portage e as folhas do VB-MAPP. Os textos finais não entram.
 - A importação passa para o sistema o que antes era feito à mão. Nada é inventado: procedimento, SD, Resposta, SR+ e status que o PDF não traz ficam em branco, o programa entra assim e o PEI marca “Falta preencher”.
 - Só pergunta o que impede saber onde gravar: a data, o programa do app, qual item oficial é a meta, porcentagem ilegível do Portage e quadrado do VB-MAPP sem certeza. Um formulário de cada vez, com “Deixar para depois”.
@@ -172,14 +175,14 @@ Regras por tela e funcionalidade. **[servidor]** marca as calculadas ou validada
 - Em programa do Portage ou do VB-MAPP, meta com a mesma redação de um item oficial entra como esse item. Se for só parecida, a pessoa confirma qual é. A que não existe no protocolo foi escrita à mão e fica no programa dela, na aba do protocolo.
 - Meta oficial “Atingida” vira “Sim” na avaliação, e a redação do relatório fica na observação. “Em aquisição” não diz se é “Às vezes” ou “Não”: entra como meta escrita no programa, e a avaliação é feita no Protocolo de Avaliação.
 - **[servidor]** Item oficial já respondido e programa que o paciente já tem no Manual não mudam: importar de novo não duplica.
-- A data do relatório vira a data da avaliação do ciclo aberto e das respostas. A pessoa pode trocar ou manter a do ciclo.
+- A data do relatório vira a data da avaliação do ciclo aberto e das respostas. Se o PDF não traz a data, ou ela não serve para o ciclo, o app pergunta.
 - Histórico do Portage: cada coluna da tabela é uma avaliação (mês/ano) e todas ficam guardadas, só com as porcentagens. Porcentagem ou mês ilegível é perguntado. Idade em branco não foi avaliada, a não ser que haja idade maior preenchida na mesma coluna: aí também pergunta.
 - **[servidor]** Histórico do Portage: porcentagem de 0 a 100 ou “Não se aplica”. Mês que já está guardado não muda.
 - Folhas do VB-MAPP: o app lê a cor dos quadrados. Cada marco são duas linhas, com o marco 1 embaixo: as duas pintadas é “Sim”, uma só é “Às vezes”, nenhuma é “Não”. Cor sem certeza, ou nível que não está na folha, é perguntado.
 - Cada folha é uma avaliação e precisa do dia, porque costuma trazer só o ano. Para a mais recente, o app sugere a data do relatório.
 - **[servidor]** A folha mais recente preenche os marcos da avaliação que ainda não têm resposta. As outras, e a de antes do ciclo aberto, ficam só no histórico. Folha de data já guardada não muda.
 - **[servidor]** Se uma meta do relatório é o mesmo marco, vale a resposta da meta, mesmo importada depois da folha.
-- A conferência fica guardada por paciente até importar ou descartar. Programa sem programa do app escolhido, avaliação ou folha incompleta não entra e continua guardada.
+- O que ficou para depois fica guardado por paciente até completar ou descartar. Ao abrir de novo a importação, aparece só quantas partes faltam. Programa sem programa do app escolhido, avaliação ou folha incompleta não entra e continua guardada.
 
 ### Meta “Atingida”
 

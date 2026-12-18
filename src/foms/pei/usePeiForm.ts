@@ -55,9 +55,13 @@ export const usePeiForm = ({
   paciente,
   param,
   cicloId,
+  voltar,
 }: {
   paciente: any;
   param?: any;
+  // Para onde vai ao salvar um programa do Manual. A edição aberta pelo
+  // Protocolo de Avaliação diz no state (voltar/voltarProtocolo).
+  voltar?: 'pei' | 'protocolo';
   // Ciclo de avaliação em que grava (o aberto). A API recusa ciclo
   // concluído; sem ciclo, grava no aberto.
   cicloId?: number | null;
@@ -452,9 +456,18 @@ export const usePeiForm = ({
           ? await update('pei', payload)
           : await create('pei', payload);
 
-        navigate(`/${CONSTANTES_ROUTERS.PEI}`, {
-          state: { pacienteId: formvalue.pacienteId, protocoloId },
-        });
+        if ((state?.voltar ?? voltar) === 'protocolo') {
+          navigate(`/${CONSTANTES_ROUTERS.PROTOCOLO}`, {
+            state: {
+              pacienteId: formvalue.pacienteId,
+              tipoProtocolo: state?.voltarProtocolo ?? TIPO_PROTOCOLO.pei,
+            },
+          });
+        } else {
+          navigate(`/${CONSTANTES_ROUTERS.PEI}`, {
+            state: { pacienteId: formvalue.pacienteId, protocoloId },
+          });
+        }
       } else if (tipoProtocolo === TIPO_PROTOCOLO.portage) {
         const response = formatPortage(payload, metas);
         navigate(`/${CONSTANTES_ROUTERS.PROTOCOLO}`, {

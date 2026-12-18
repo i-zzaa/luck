@@ -141,7 +141,7 @@ test.describe('Protocolo de Avaliação', () => {
 
     // 16 respostas possíveis (itens + subitens), 8 já respondidas
     await expect(page.getByText('8 de 16 itens avaliados no Portage')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Relatório' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Relatório$/ })).toBeVisible();
 
     // faixa com progresso e contagem
     const faixa = page.getByRole('button', { name: /1 a 2 anos/ });

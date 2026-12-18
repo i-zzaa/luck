@@ -14,10 +14,13 @@ export default function PEICADASTRO({
   paciente,
   param,
   cicloId,
+  voltar,
 }: {
   paciente: { id: number; nome: string };
   param?: any;
   cicloId?: number | null;
+  // Para onde vai ao salvar um programa do Manual (padrão: PEI).
+  voltar?: 'pei' | 'protocolo';
 }) {
   const { hasPermition: pode } = permissionAuth();
   const isTabRoute = useIsTabRoute();
@@ -45,7 +48,7 @@ export default function PEICADASTRO({
     programaAberto,
     setProgramaAberto,
     watch,
-  } = usePeiForm({ paciente, param, cicloId });
+  } = usePeiForm({ paciente, param, cicloId, voltar });
 
   useEffect(() => {
     renderDropdown();

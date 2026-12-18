@@ -475,36 +475,6 @@ const PEI = () => {
       </button>
     );
 
-  // Cadastra os programas e as metas de um relatório antigo em PDF. Grava no
-  // ciclo aberto, então some no concluído.
-  const renderLinhaImportar = () =>
-    protocoloForm?.codigo === 'pei' &&
-    !somenteLeitura &&
-    temPaciente &&
-    !trocandoPaciente &&
-    hasPermition(PERMISSAO.PEI_BOTAO_IMPORTAR_RELATORIO) && (
-      <button
-        type="button"
-        onClick={() =>
-          navigate(`/${CONSTANTES_ROUTERS.IMPORTAR_RELATORIO}`, {
-            state: { pacienteId: pacienteForm },
-          })
-        }
-        className="min-h-[64px] flex items-center gap-3 px-3.5 py-3 rounded-[14px] border border-gray-200 bg-white text-left"
-      >
-        <span className="w-10 h-10 shrink-0 rounded-xl bg-[#f3e8f7] text-primary flex items-center justify-center">
-          <i className="pi pi-upload" aria-hidden />
-        </span>
-        <span className="flex-1 flex flex-col gap-0.5">
-          <span className="text-[15px] font-bold text-[#27272a]">Importar relatório em PDF</span>
-          <span className="text-[13px] text-gray-800">
-            Cadastra os programas e as metas do relatório antigo
-          </span>
-        </span>
-        <i className="pi pi-chevron-right text-primary text-[13px]" aria-hidden />
-      </button>
-    );
-
   const novoPrograma = () =>
     navigate(`/${CONSTANTES_ROUTERS.PROTOCOLO}`, {
       state: {
@@ -681,7 +651,6 @@ const PEI = () => {
         hasPermition(PERMISSAO.PEI_SECAO_PROGRAMAS) && (
           <>
             {renderLinhaRelatorio()}
-            {renderLinhaImportar()}
             {temPaciente && !trocandoPaciente && <AvisoCicloConcluido ciclos={ciclos} />}
             {renderLista()}
           </>
