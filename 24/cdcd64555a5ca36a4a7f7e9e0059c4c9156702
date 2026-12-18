@@ -1,0 +1,31 @@
+e2e/importar-relatorio.spec.ts
+  s_0ebbc7d43b47f4::t_d9c85a2dd9b1a7 191-203,361-398,580,615
+src/pages/ImportarRelatorio.tsx
+  s_0ebbc7d43b47f4::t_1b00c71b18f91c 466,473-477,486,675
+  s_0ebbc7d43b47f4::t_c4a913afdcc779 17-18,20,34,36,208
+  s_0ebbc7d43b47f4::t_47d8d6c425d97e 190-192,194,196,200-203,209-253,270,274,282,373
+src/util/importarRelatorio/importacao.test.ts
+  s_0ebbc7d43b47f4::t_730681aa0bd181 7-8,312-379
+  s_0ebbc7d43b47f4::t_c6717aaf542fb4 380
+src/util/importarRelatorio/importacao.ts
+  s_0ebbc7d43b47f4::t_19afa07592edb3 144-194,197-224
+  s_0ebbc7d43b47f4::t_730681aa0bd181 195-196
+REGRAS.md
+  s_0ebbc7d43b47f4::t_da7d691e972c09 166
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "24cdcd64555a5ca36a4a7f7e9e0059c4c9156702",
+  "prompts": {},
+  "sessions": {
+    "s_0ebbc7d43b47f4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2bb5d23e-b8c8-4ea2-ab70-072358f22c05",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "C1321644 Isa Andressa Novaes Menezes <c1321644@interno.bb.com.br>"
+    }
+  }
+}
