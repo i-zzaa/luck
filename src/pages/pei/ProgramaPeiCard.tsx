@@ -165,6 +165,16 @@ export function ProgramaPeiCard({
   const temAcoes = !!(onEditar || onExcluir);
 
   const resumo = [procedimento, resumoPrograma(item)].filter(Boolean).join(' · ');
+  // Programa importado do relatório em PDF pode vir sem cabeçalho: fica
+  // marcado até alguém preencher. No Portage o cabeçalho é de cada meta.
+  const faltam = colunasPorMeta
+    ? []
+    : [
+        !item?.procedimentoEnsino?.nome && 'procedimento',
+        !item?.estimuloDiscriminativo && 'SD',
+        !item?.resposta && 'Resposta',
+        !item?.estimuloReforcadorPositivo && 'SR+',
+      ].filter(Boolean);
 
   return (
     <article className="relative bg-white border border-gray-200 rounded-[14px]">
@@ -178,6 +188,11 @@ export function ProgramaPeiCard({
         >
           <span className="text-[16px] font-bold text-[#27272a] break-words">{nome}</span>
           <span className="text-[13px] text-gray-800">{resumo}</span>
+          {faltam.length > 0 && (
+            <span className="self-start rounded-full px-2 py-px text-[12px] font-bold bg-[#fef3c7] text-[#92400e]">
+              Falta preencher: {faltam.join(', ')}
+            </span>
+          )}
         </button>
         {temAcoes && (
           <button

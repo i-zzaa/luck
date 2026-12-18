@@ -1158,10 +1158,21 @@ export const gerarRelatorioEvolucao = async (
   }
 
   // As mesmas metas do PEI. O status vem do servidor, só na reavaliação.
+  // Programa gravado no Manual com metas escritas à mão vai para a seção
+  // do protocolo dele (Mando no VB-MAPP, Socialização no Portage), como
+  // na tela do PEI.
+  const escritas = (aba: string) =>
+    (relatorio.manual || []).filter((item: any) => (item?.protocolo ?? 'manual') === aba);
   const protocolos = [
-    { nome: 'Portage', sections: secoesDaAvaliacao(relatorio.metasPortage) },
-    { nome: 'VB-MAPP', sections: secoesDaAvaliacao(relatorio.metasVbmapp) },
-    { nome: 'Manual', sections: relatorio.manual || [] },
+    {
+      nome: 'Portage',
+      sections: [...secoesDaAvaliacao(relatorio.metasPortage), ...escritas('portage')],
+    },
+    {
+      nome: 'VB-MAPP',
+      sections: [...secoesDaAvaliacao(relatorio.metasVbmapp), ...escritas('vbmapp')],
+    },
+    { nome: 'Manual', sections: escritas('manual') },
   ].filter(({ sections }) => sections.length);
 
   if (protocolos.length) {

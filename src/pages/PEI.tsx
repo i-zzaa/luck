@@ -14,16 +14,12 @@ import { useForm } from 'react-hook-form';
 import { gerarRelatorioEvolucao } from '../constants/pdfRelatorioEvolucao';
 import { RichTextEditor } from '../components/richTextEditor';
 import { Segmentado } from '../foms/protocolo/avaliacao';
-import { TabelaPortage } from './pei/TabelaPortage';
 import { ProgramaPeiCard, resumoPrograma } from './pei/ProgramaPeiCard';
 import PrimeiraResposta from './PrimeiraResposta';
 import { useIsDesktop } from '../components/Nav/useIsDesktop';
 import { guardarPacienteAtual, lerPacienteAtual } from '../util/pacienteAtual';
 import { AvisoCicloConcluido, FiltroCiclo, useCiclosAvaliacao } from '../components/filtroCiclo';
-import {
-  PendentesAvaliacao,
-  ResultadoPortage,
-} from './pei/ResultadoAvaliacao';
+import { PendentesAvaliacao } from './pei/ResultadoAvaliacao';
 import { agruparPendentes } from '../util/metasPendentes';
 
 
@@ -34,6 +30,16 @@ const ROTULO_PROTOCOLO: Record<string, string> = {
   vbmapp: 'VB-MAPP',
   pei: 'Manual',
 };
+
+// Aba do PEI de cada programa gravado no Manual (ver `protocolo` em
+// PeiService.filtro): meta escrita à mão em Mando fica no VB-MAPP, em
+// Socialização no Portage, como no relatório.
+const ABA_DO_PROTOCOLO: Record<number, string> = {
+  [TIPO_PROTOCOLO.portage]: 'portage',
+  [TIPO_PROTOCOLO.vbMapp]: 'vbmapp',
+  [TIPO_PROTOCOLO.pei]: 'manual',
+};
+const abaDoPrograma = (item: any) => item?.protocolo ?? 'manual';
 
 const iniciais = (nome = '') => {
   const partes = nome.trim().split(/\s+/).filter(Boolean);
@@ -52,6 +58,9 @@ const PEI = () => {
   const [loading, setLoading] = useState<boolean>(false);
   const [dropDownList, setDropDownList] = useState<any>([]);
   const [list, setList] = useState({}) as any;
+  // Portage/VB-MAPP: programas com metas escritas à mão (gravados no
+  // Manual) que são desse protocolo.
+  const [escritas, setEscritas] = useState<any[]>([]);
   // Já buscou com o protocolo atual — distingue "ainda não escolheu" de
   // "não tem nada".
   const [buscou, setBuscou] = useState(false);
@@ -110,12 +119,6 @@ const PEI = () => {
   // como a última seção do Relatório de Evolução (ver
   // pdfRelatorioEvolucao.ts/desenharCondutaSugerida).
   const [condutaSugerida, setCondutaSugerida] = useState('');
-  // `tabelaComparativa` de POST /pei/filtro (item 13 do
-  // heron-list-nest/docs/pedido-frontend-fase2.md) — vem na mesma
-  // resposta dos itens, já no formato pronto de Portage (item 17) ou
-  // VB-MAPP (item 19), e null pro Manual. Alimenta a tabela comparativa
-  // (TabelaPortage) logo acima da árvore de itens.
-  const [tabelaProtocolo, setTabelaProtocolo] = useState<any>(null);
 
   const handleGerarRelatorioEvolucao = async () => {
     if (!pacienteSelecionado?.id) return;
@@ -170,8 +173,9 @@ const PEI = () => {
         data: { peiIds: item.peiIds, pacienteId: paciente?.id, ...(cicloId ? { cicloId } : {}) },
       });
 
-      setList(data || []);
       setAberto(null);
+      // Pode ter sido excluído da aba do Portage/VB-MAPP: busca de novo.
+      await onSubmitFilter({ pacienteId: paciente, protocoloId: protocoloForm });
       renderToast({
         type: 'success',
         title: 'Sucesso!',
@@ -189,17 +193,6 @@ const PEI = () => {
     setLoading(false);
   };
 
-  // Tabela comparativa por sessão, igual à do Relatório de Evolução em
-  // PDF (ver constants/pdfRelatorioEvolucao.ts/desenharPortage).
-  const renderTabelaProtocolo = () => {
-    if (!tabelaProtocolo) return null;
-    if (tipoProtocolo === TIPO_PROTOCOLO.portage) {
-      return <TabelaPortage data={tabelaProtocolo} />;
-    }
-    // VB-MAPP: o gráfico fica só nos relatórios, o PEI mostra as metas.
-    return null;
-  };
-
   const onSubmitFilter = async ({ pacienteId, protocoloId }: any) => {
     if (!protocoloId) return;
 
@@ -209,29 +202,43 @@ const PEI = () => {
     protocoloId && setTipoProtocolo(protocoloId.id);
     pacienteId && setPacienteCurrent(pacienteId);
 
-    // Uma chamada só (item 13 do pedido-frontend-fase2.md): com
-    // `comTabelaComparativa`, /pei/filtro devolve { itens,
-    // tabelaComparativa } — a tabela do Portage/VB-MAPP vem junto e o
-    // Manual vem com null, então a tela não escolhe mais rota por id de
-    // protocolo. `pendentes` (item 14) é o jeito semântico de pedir só
-    // os itens ainda não atingidos, sem o front conhecer a escala
-    // '1'/'0.5'/'0'. Em erro, limpa as duas coisas — senão a tabela de
-    // uma busca anterior ficaria presa na tela.
+    // `pendentes` (item 14 do pedido-frontend-fase2.md) pede só os itens
+    // ainda não atingidos, sem o front conhecer a escala '1'/'0.5'/'0'.
+    // `comTabelaComparativa` traz { itens } já com as metas atingidas nas
+    // sessões marcadas; a tabelaComparativa que vem junto não é exibida:
+    // os gráficos do Portage/VB-MAPP ficam só no Relatório de Evolução.
     try {
       const cicloId = cicloDaBusca(pacienteId);
-      const { data }: any = await filter('pei', {
-        paciente: pacienteId,
-        protocoloId: protocoloId,
-        pendentes: true,
-        comTabelaComparativa: true,
-        ...(cicloId ? { cicloId } : {}),
-      });
+      const ciclo = cicloId ? { cicloId } : {};
+      const manual = protocoloId.id === TIPO_PROTOCOLO.pei;
+      const [{ data }, doManual]: any[] = await Promise.all([
+        filter('pei', {
+          paciente: pacienteId,
+          protocoloId: protocoloId,
+          pendentes: true,
+          comTabelaComparativa: true,
+          ...ciclo,
+        }),
+        manual
+          ? null
+          : filter('pei', {
+              paciente: pacienteId,
+              protocoloId: { id: TIPO_PROTOCOLO.pei },
+              comTabelaComparativa: true,
+              ...ciclo,
+            }),
+      ]);
 
-      setList(data?.itens || []);
-      setTabelaProtocolo(data?.tabelaComparativa || null);
+      const itens: any[] = data?.itens || [];
+      setList(manual ? itens.filter((item) => abaDoPrograma(item) === 'manual') : itens);
+      setEscritas(
+        (doManual?.data?.itens || []).filter(
+          (item: any) => abaDoPrograma(item) === ABA_DO_PROTOCOLO[protocoloId.id]
+        )
+      );
     } catch (error) {
       setList([]);
-      setTabelaProtocolo(null);
+      setEscritas([]);
       renderToast({
         type: 'failure',
         title: '401',
@@ -334,8 +341,6 @@ const PEI = () => {
     buscar(pacienteForm, protocoloPadrao);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [protocoloPadrao?.id]);
-  const nomeProtocolo =
-    ROTULO_PROTOCOLO[protocoloForm?.codigo] || protocoloForm?.nome || '';
 
   const seletorPaciente = (
     <Input
@@ -529,53 +534,43 @@ const PEI = () => {
     if (!buscou) return null;
 
     const itens: any[] = Array.isArray(list) ? list : [];
-    const tabela = renderTabelaProtocolo();
     const pendentes = isManual ? [] : agruparPendentes(itens);
 
     // Manual: um item já é o programa inteiro (backend mescla os
     // registros daquele programa — PeiService.agruparPeiPorPrograma);
     // editar abre o grupo completo, excluir apaga todos (peiIds).
-    const renderCard = (item: any, key: number, onToggle?: () => void) => (
+    // `escrito`: programa gravado no Manual mostrado na aba do Portage ou do
+    // VB-MAPP — edita e exclui como no Manual.
+    const renderCard = (item: any, key: number, onToggle?: () => void, escrito = false) => (
       <ProgramaPeiCard
         key={item?.id ?? key}
         item={item}
         open={!onToggle || aberto === key}
         onToggle={onToggle}
-        colunasPorMeta={tipoProtocolo === TIPO_PROTOCOLO.portage}
+        colunasPorMeta={!escrito && tipoProtocolo === TIPO_PROTOCOLO.portage}
         onEditar={
-          isManual && !somenteLeitura && hasPermition(PERMISSAO.PEI_LISTA_BOTAO_EDITAR)
+          (isManual || escrito) &&
+          !somenteLeitura &&
+          hasPermition(PERMISSAO.PEI_LISTA_BOTAO_EDITAR)
             ? () => handleEditPrograma(item)
             : undefined
         }
         onExcluir={
-          isManual && !somenteLeitura && hasPermition(PERMISSAO.PEI_LISTA_BOTAO_EXCLUIR)
+          (isManual || escrito) &&
+          !somenteLeitura &&
+          hasPermition(PERMISSAO.PEI_LISTA_BOTAO_EXCLUIR)
             ? () => setConfirmDeleteItem(item)
             : undefined
         }
       />
     );
+    // Chaves do accordion dos programas escritos, longe das do Manual.
+    const ESCRITAS = 1000;
     // Desktop: sempre há um programa aberto ao lado da lista.
     const escolhido = aberto !== null && itens[aberto] ? aberto : 0;
 
     return (
       <>
-        {/* A tabela não depende de `list` ter itens — /pei/filtro com
-            `pendentes` só traz itens ainda não atingidos, então um
-            protocolo inteiramente concluído pode ter lista vazia e a
-            tabela com dado normal. */}
-        {tabela && (
-          <section className="bg-white border border-gray-200 rounded-[14px] p-3.5 flex flex-col gap-3">
-            <h2 className="m-0 text-[15px] font-bold text-[#27272a]">
-              Resultado do {nomeProtocolo}
-            </h2>
-            {tipoProtocolo === TIPO_PROTOCOLO.portage ? (
-              <ResultadoPortage dados={tabelaProtocolo} />
-            ) : (
-              <div className="-mx-2">{tabela}</div>
-            )}
-          </section>
-        )}
-
         <div className="flex justify-between items-center gap-2 px-1 pt-1.5">
           <h2 className="m-0 text-[13px] font-bold tracking-[0.08em] text-gray-800">
             {isManual ? 'PROGRAMAS' : 'EM AQUISIÇÃO'} ·{' '}
@@ -605,7 +600,7 @@ const PEI = () => {
           )}
         </div>
 
-        {!(isManual ? itens : pendentes).length && (
+        {!(isManual ? itens : [...pendentes, ...escritas]).length && (
           <p className="m-0 px-1 text-[14px] text-gray-800">
             {isManual
               ? 'Nenhum programa cadastrado para este paciente.'
@@ -614,6 +609,24 @@ const PEI = () => {
         )}
 
         {!isManual && <PendentesAvaliacao grupos={pendentes} />}
+
+        {/* Metas escritas pela supervisora nos programas deste protocolo
+            (Mando, Tato, Socialização...), como no relatório. */}
+        {!isManual && escritas.length > 0 && (
+          <>
+            <h2 className="m-0 px-1 pt-1.5 text-[13px] font-bold tracking-[0.08em] text-gray-800">
+              PROGRAMAS · {escritas.length}
+            </h2>
+            {escritas.map((item: any, key: number) =>
+              renderCard(
+                item,
+                ESCRITAS + key,
+                () => setAberto(aberto === ESCRITAS + key ? null : ESCRITAS + key),
+                true
+              )
+            )}
+          </>
+        )}
 
         {isManual && !isDesktop &&
           itens.map((item: any, key: number) =>

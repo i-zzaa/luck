@@ -19,6 +19,7 @@ import {
   mesCurto,
   nomeDestino,
   oficialDaMeta,
+  respostaDaMeta,
   Opcao,
   Pendencia,
   pendencias,
@@ -471,8 +472,12 @@ const ImportarRelatorio = () => {
       .filter(Boolean)
       .join(', ')
       .replace(/, ([^,]*)$/, ' e $1');
+  // Como em montarConfirmacao: item oficial sem resposta entra como meta
+  // escrita; meta sem descrição não entra.
   const destinos = prontos.flatMap((p) =>
-    metasQueEntram(p, contexto).map((m) => oficialDaMeta(m, p, contexto))
+    metasQueEntram(p, contexto)
+      .filter((m) => m.texto.trim())
+      .map((m) => (respostaDaMeta(m) ? oficialDaMeta(m, p, contexto) : null))
   );
   const noPortage = destinos.filter((d) => d?.startsWith('portage')).length;
   const noVbmapp = destinos.filter((d) => d?.startsWith('vbmapp')).length;
@@ -759,9 +764,9 @@ const ImportarRelatorio = () => {
             </p>
             <p className={TEXTO}>
           {[
-            [noPortage, 'no Portage'],
-            [noVbmapp, 'no VB-MAPP'],
-            [noManual, 'no Manual'],
+            [noPortage, 'na avaliação do Portage'],
+            [noVbmapp, 'na avaliação do VB-MAPP'],
+            [noManual, 'escritas no PEI'],
           ]
             .filter(([n]) => n)
             .map(([n, onde]) => `${contar(Number(n), 'meta', 'metas')} ${onde}`)

@@ -241,26 +241,10 @@ test.describe('Importar relatório em PDF', () => {
     await page.getByRole('button', { name: 'Completar o que falta' }).click();
     const sheet = page.getByRole('dialog');
 
-    // Mando é do VB-MAPP: a meta parecida com um item oficial pergunta.
-    await expect(sheet.getByText('pedir ajuda')).toHaveCount(0);
-    await expect(sheet.getByRole('button', { name: 'Salvar' })).toBeDisabled();
-    await sheet
-      .getByRole('radiogroup', { name: 'Item da meta 2' })
-      .getByRole('radio', { name: /Emite 10 mandos novos/ })
-      .click();
-    await sheet.getByRole('button', { name: 'Salvar' }).click();
-
-    // Em aquisição: "Às vezes" ou "Não" em cada meta, e o item sem status.
-    await sheet
-      .getByRole('radiogroup', { name: 'Resposta da meta 2' })
-      .getByRole('radio', { name: 'Às vezes' })
-      .click();
-    await expect(sheet.getByRole('button', { name: 'Salvar' })).toBeDisabled();
-    await sheet
-      .getByRole('radiogroup', { name: 'Status do item na mesa' })
-      .getByRole('radio', { name: 'Em aquisição' })
-      .click();
-    await sheet.getByRole('button', { name: 'Salvar' }).click();
+    // Mando é do VB-MAPP, mas a meta parecida com um item está em aquisição
+    // e sem resposta: entra como meta escrita, sem perguntar o item.
+    // Resposta, status, procedimento e SD/Resposta/SR+ em branco não
+    // perguntam mais: entram assim e o PEI marca o que falta.
 
     // Não é de nenhum protocolo: pergunta se entra como programa novo.
     await expect(sheet).toContainText('Quer importar como um programa novo do Manual?');
@@ -270,15 +254,11 @@ test.describe('Importar relatório em PDF', () => {
     await sheet.getByRole('radio', { name: /programa novo/ }).click();
     await sheet.getByRole('button', { name: 'Salvar' }).click();
 
-    // Procedimento e Resposta copiados do programa completo.
-    await sheet.getByRole('button', { name: 'Copiar o que falta de Mando' }).click();
-    await expect(sheet.getByLabel('Resposta')).toHaveValue('pedir');
-    await sheet.getByRole('button', { name: 'Salvar' }).click();
-
     await page.getByRole('button', { name: 'Importar 2 programas prontos' }).click();
     const revisao = page.getByRole('dialog', { name: 'Importar 2 programas?' });
     await expect(revisao).toContainText('Programa novo no Manual: Tempo de espera.');
-    await expect(revisao).toContainText('1 meta no VB-MAPP, 2 metas no Manual.');
+    // sem resposta, o item oficial entra como meta escrita
+    await expect(revisao).toContainText('3 metas escritas no PEI.');
     await expect(revisao).toContainText('passa a contar de 05/03/2026');
     await revisao.getByRole('button', { name: 'Importar', exact: true }).click();
 
@@ -292,15 +272,10 @@ test.describe('Importar relatório em PDF', () => {
           programaId: 18,
           metas: [
             { texto: 'pedir ajuda' },
-            {
-              oficial: { protocolo: 'vbmapp', id: 9 },
-              resposta: '0.5',
-              observacao: 'No relatório: Emitir 10 mandos novos',
-              itens: [{ texto: 'na mesa', status: 'aquisicao' }],
-            },
+            { texto: 'Emitir 10 mandos novos', status: 'aquisicao', itens: [{ texto: 'na mesa', status: null }] },
           ],
         },
-        { programaNovo: 'Tempo de espera', procedimentoEnsinoId: 1, resposta: 'pedir' },
+        { programaNovo: 'Tempo de espera', procedimentoEnsinoId: null, resposta: '' },
       ],
     });
 
@@ -321,19 +296,7 @@ test.describe('Importar relatório em PDF', () => {
     const sheet = page.getByRole('dialog');
     await expect(sheet).toContainText('“Tempo de espera”');
     await sheet.getByRole('button', { name: 'Deixar para depois' }).click();
-    await expect(sheet).toContainText('Preencha os que estão em laranja');
-    await sheet.getByRole('button', { name: 'Deixar para depois' }).click();
     await expect(sheet).toHaveCount(0);
-
-    // O que é mudado é guardado sozinho.
-    const espera = page.getByRole('article', { name: 'Tempo de espera' });
-    await espera.getByRole('button', { name: /Tempo de espera/ }).click();
-    await espera.getByRole('button', { name: 'Trocar programa' }).click();
-    await sheet.getByRole('radio', { name: /programa novo/ }).click();
-    await sheet.getByRole('button', { name: 'Salvar' }).click();
-    await expect
-      .poll(() => chamadas.filter((c) => c.metodo === 'PUT').pop()?.corpo.rascunho.programas[1].destino)
-      .toEqual({ tipo: 'novo', nome: 'Tempo de espera' });
 
     await page.getByRole('button', { name: 'Importar 1 programa pronto' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Importar', exact: true }).click();
@@ -345,7 +308,7 @@ test.describe('Importar relatório em PDF', () => {
     await expect(page.getByRole('article', { name: 'Mando' })).toHaveCount(0);
   });
 
-  test('lê um PDF e abre o formulário do que falta', async ({ page }) => {
+  test('lê um PDF e guarda o que leu', async ({ page }) => {
     const chamadas = await preparar(page, null);
     await page.goto('/importar-relatorio');
     await page.getByLabel('Relatório em PDF').setInputFiles({
@@ -354,9 +317,10 @@ test.describe('Importar relatório em PDF', () => {
       buffer: pdfInventado(),
     });
 
-    await expect(page.getByRole('dialog')).toContainText('Qual é a resposta', { timeout: 15_000 });
     await expect
-      .poll(() => chamadas.filter((c) => c.metodo === 'PUT').pop()?.corpo.rascunho)
+      .poll(() => chamadas.filter((c) => c.metodo === 'PUT').pop()?.corpo.rascunho, {
+        timeout: 15_000,
+      })
       .toMatchObject({
         paciente: 'Helena Duarte Prado',
         data: '2026-03-05',
@@ -571,7 +535,8 @@ test.describe('Importar relatório em PDF', () => {
     await expect(page.getByRole('alert')).toContainText('No PDF, o nome é “Outra Pessoa”.');
     await expect(page.getByRole('button', { name: 'Completar o que falta' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Sim, é deste paciente' }).click();
-    await expect(page.getByRole('dialog')).toContainText('Emitir 10 mandos novos');
+    // Depois de confirmar o paciente, abre o que falta: o programa novo.
+    await expect(page.getByRole('dialog')).toContainText('No relatório está “Tempo de espera”.');
   });
 
   test('corrige uma meta lida e tira um programa', async ({ page }) => {

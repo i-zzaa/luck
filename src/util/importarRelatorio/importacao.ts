@@ -262,7 +262,10 @@ export const metasSemDestino = (
         if (oficial && !usados.has(oficial)) usados.set(oficial, m.id);
       })
     );
+  // Só pergunta o item de quem vira resposta da avaliação ("Atingida" é
+  // "Sim"): sem resposta, a meta entra como escrita de qualquer jeito.
   return metasQueEntram(programa, contexto).filter((meta) => {
+    if (!respostaDaMeta(meta)) return false;
     const oficial = oficialDaMeta(meta, programa, contexto);
     return oficial === undefined || (oficial !== null && usados.get(oficial) !== meta.id);
   });
@@ -308,16 +311,9 @@ export const pendenciasDoPrograma = (
   if (programa.destino && metasSemDestino(programa, importacao, contexto).length) {
     faltas.push(pendencia('itens'));
   }
-  if (!programa.procedimentoEnsinoId || CAMPOS_TEXTO.some(({ campo }) => vazio(programa[campo]))) {
-    faltas.push(pendencia('campos'));
-  }
-  if (
-    metasQueEntram(programa, contexto).some((meta) =>
-      metaIncompleta(meta, Boolean(oficialDaMeta(meta, programa, contexto)))
-    )
-  ) {
-    faltas.push(pendencia('metas'));
-  }
+  // Procedimento, SD, Resposta, SR+ e status em branco não seguram o
+  // programa: ele entra assim e o PEI marca o que falta preencher. A
+  // importação passa para o sistema o que era feito à mão.
   return faltas;
 };
 
@@ -388,7 +384,7 @@ export const programasProntos = (importacao: Importacao, contexto: Contexto) =>
   importacao.programas.filter(
     (p) =>
       entra(p, contexto) &&
-      p.metas.length > 0 &&
+      p.metas.some((meta) => !vazio(meta.texto)) &&
       !pendenciasDoPrograma(p, importacao, contexto).length
   );
 
@@ -445,17 +441,22 @@ export const montarConfirmacao = (
       ...(p.destino?.tipo === 'existente'
         ? { programaId: p.destino.id }
         : { programaNovo: p.destino?.nome.trim() }),
-      procedimentoEnsinoId: p.procedimentoEnsinoId,
+      procedimentoEnsinoId: p.procedimentoEnsinoId ?? null,
       estimuloDiscriminativo: p.estimuloDiscriminativo.trim(),
       resposta: p.resposta.trim(),
       estimuloReforcadorPositivo: p.estimuloReforcadorPositivo.trim(),
-      metas: metasQueEntram(p, contexto).map((meta) => {
-        const item = contexto.itensOficiais.find(
-          (oficial) => chaveOficial(oficial) === oficialDaMeta(meta, p, contexto)
-        );
+      // Meta sem descrição não tem o que guardar.
+      metas: metasQueEntram(p, contexto).filter((meta) => !vazio(meta.texto)).map((meta) => {
+        // Item oficial sem "Sim", "Às vezes" ou "Não" não vira resposta da
+        // avaliação: entra como meta escrita, no programa dele.
+        const item = respostaDaMeta(meta)
+          ? contexto.itensOficiais.find(
+              (oficial) => chaveOficial(oficial) === oficialDaMeta(meta, p, contexto)
+            )
+          : undefined;
         return {
           texto: meta.texto.trim(),
-          status: meta.status,
+          status: meta.status ?? null,
           // O item oficial tem redação própria: a do relatório não se perde.
           observacao:
             [

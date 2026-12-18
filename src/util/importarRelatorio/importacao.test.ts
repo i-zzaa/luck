@@ -84,7 +84,7 @@ describe('pendências', () => {
     ]);
   });
 
-  it('campo vazio, meta sem status e item sem status abrem formulário', () => {
+  it('campo vazio, meta sem status e item sem status não seguram o programa', () => {
     const i = iniciar([
       programa('Lúdico', {
         resposta: ' ',
@@ -98,7 +98,12 @@ describe('pendências', () => {
         ],
       }),
     ]);
-    expect(chaves(i)).toEqual(['p0-campos', 'p0-metas']);
+    expect(chaves(i)).toEqual([]);
+    expect(programasProntos(i, contexto)).toHaveLength(1);
+    expect(montarConfirmacao(i, contexto).programas[0]).toMatchObject({
+      resposta: '',
+      metas: [{ texto: 'meta', status: 'atingida', itens: [{ texto: 'item', status: null }] }],
+    });
   });
 
   it('programa que o paciente já tem não pede nada nem entra', () => {
@@ -151,12 +156,20 @@ describe('Portage, VB-MAPP ou Manual', () => {
     expect(chaves(i)).toEqual(['p0-itens']);
   });
 
-  it('em aquisição pergunta a resposta, e a redação do relatório vai na observação', () => {
+  it('item oficial sem resposta entra como meta escrita no programa', () => {
     const i = iniciar([
       programa('Ouvinte', { metas: [meta('Selecionar itens por cor e forma', 'aquisicao')] }),
     ]);
     i.programas[0].metas[0].oficial = 'vbmapp-5';
-    expect(chaves(i)).toEqual(['p0-metas']);
+    expect(chaves(i)).toEqual([]);
+    expect(montarConfirmacao(i, contexto).programas[0].metas[0]).not.toHaveProperty('oficial');
+  });
+
+  it('com a resposta, vira resposta da avaliação e a redação do relatório vai na observação', () => {
+    const i = iniciar([
+      programa('Ouvinte', { metas: [meta('Selecionar itens por cor e forma', 'aquisicao')] }),
+    ]);
+    i.programas[0].metas[0].oficial = 'vbmapp-5';
     i.programas[0].metas[0].resposta = '0.5';
     expect(montarConfirmacao(i, contexto).programas[0].metas).toEqual([
       {

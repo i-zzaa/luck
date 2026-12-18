@@ -150,7 +150,12 @@ Regras por tela e funcionalidade. **[servidor]** marca as calculadas ou validada
 
 - Escolher paciente ou protocolo já busca. O padrão é Manual.
 - Portage e VB-MAPP listam só metas e subitens avaliados que não são “Sim”, com observação, procedimento, SD, Resposta e SR+. A resposta da avaliação (“Não”, “Às vezes”) não aparece e o que não foi avaliado fica de fora.
+- Nos três protocolos, as metas vêm numeradas dentro do programa (Meta 1, Meta 2...), na tela e no relatório.
+- A tela do PEI não mostra gráfico do Portage nem do VB-MAPP. Os gráficos ficam só nos relatórios em PDF.
 - **[servidor]** Manual: um card por programa; metas de mesmo texto são unidas.
+- Metas escritas à mão num programa do Portage ou do VB-MAPP (Mando, Tato, Socialização...) aparecem na aba desse protocolo, abaixo do que está em aquisição, e não no Manual. Lá podem ser editadas e excluídas como no Manual. No relatório em PDF, entram na seção do protocolo.
+- **[servidor]** O protocolo do programa vem dos itens oficiais dele: com item do VB-MAPP é do VB-MAPP, com item do Portage é do Portage, sem nenhum é do Manual. Nas sessões, essas metas continuam como antes.
+- Programa sem procedimento, SD, Resposta ou SR+ mostra “Falta preencher” com o que falta.
 - “Novo programa” só no Manual; “Avaliar” só em Portage e VB-MAPP com itens.
 - Excluir programa apaga todas as metas e registros do ciclo aberto, com confirmação e sem volta. Ciclos concluídos não mudam.
 
@@ -159,11 +164,12 @@ Regras por tela e funcionalidade. **[servidor]** marca as calculadas ou validada
 - Botão na aba Manual, só no ciclo aberto e só para quem tem `APP_PEI_BOTAO_IMPORTAR_RELATORIO` (a coordenação).
 - O PDF é lido no aparelho e não é enviado nem guardado. Precisa ter texto: foto ou papel escaneado não é lido.
 - Entram programas, metas, itens, status, procedimento, SD, Resposta, SR+, a data, a tabela de porcentagens do Portage e as folhas do VB-MAPP. Os textos finais não entram.
-- Nada entra com valor suposto: o que o PDF não traz abre o formulário daquela parte, um de cada vez, com “Deixar para depois”. Item de meta sem status também é perguntado.
+- A importação passa para o sistema o que antes era feito à mão. Nada é inventado: procedimento, SD, Resposta, SR+ e status que o PDF não traz ficam em branco, o programa entra assim e o PEI marca “Falta preencher”.
+- Só pergunta o que impede saber onde gravar: a data, o programa do app, qual item oficial é a meta, porcentagem ilegível do Portage e quadrado do VB-MAPP sem certeza. Um formulário de cada vez, com “Deixar para depois”.
 - Nome ou nascimento diferente do cadastro pede confirmação antes de continuar.
 - Cada programa é identificado como Portage ou VB-MAPP pelo nome. O que não é de nenhum dos dois é do Manual, e o app pergunta se cadastra como programa novo.
-- Em programa do Portage ou do VB-MAPP, meta com a mesma redação de um item oficial entra como esse item. Se for só parecida, a pessoa confirma qual é. A que não existe no protocolo foi escrita à mão e vai para o Manual, com o nome do programa.
-- Meta oficial vira resposta da avaliação: “Atingida” é “Sim”; “Em aquisição” pergunta “Às vezes” ou “Não” em cada meta. A redação do relatório fica na observação.
+- Em programa do Portage ou do VB-MAPP, meta com a mesma redação de um item oficial entra como esse item. Se for só parecida, a pessoa confirma qual é. A que não existe no protocolo foi escrita à mão e fica no programa dela, na aba do protocolo.
+- Meta oficial “Atingida” vira “Sim” na avaliação, e a redação do relatório fica na observação. “Em aquisição” não diz se é “Às vezes” ou “Não”: entra como meta escrita no programa, e a avaliação é feita no Protocolo de Avaliação.
 - **[servidor]** Item oficial já respondido e programa que o paciente já tem no Manual não mudam: importar de novo não duplica.
 - A data do relatório vira a data da avaliação do ciclo aberto e das respostas. A pessoa pode trocar ou manter a do ciclo.
 - Histórico do Portage: cada coluna da tabela é uma avaliação (mês/ano) e todas ficam guardadas, só com as porcentagens. Porcentagem ou mês ilegível é perguntado. Idade em branco não foi avaliada, a não ser que haja idade maior preenchida na mesma coluna: aí também pergunta.
@@ -172,7 +178,7 @@ Regras por tela e funcionalidade. **[servidor]** marca as calculadas ou validada
 - Cada folha é uma avaliação e precisa do dia, porque costuma trazer só o ano. Para a mais recente, o app sugere a data do relatório.
 - **[servidor]** A folha mais recente preenche os marcos da avaliação que ainda não têm resposta. As outras, e a de antes do ciclo aberto, ficam só no histórico. Folha de data já guardada não muda.
 - **[servidor]** Se uma meta do relatório é o mesmo marco, vale a resposta da meta, mesmo importada depois da folha.
-- A conferência fica guardada por paciente até importar ou descartar. Programa, avaliação ou folha incompleta não entra e continua guardada.
+- A conferência fica guardada por paciente até importar ou descartar. Programa sem programa do app escolhido, avaliação ou folha incompleta não entra e continua guardada.
 
 ### Meta “Atingida”
 
@@ -185,7 +191,7 @@ Regras por tela e funcionalidade. **[servidor]** marca as calculadas ou validada
 - **[servidor]** Comparativo do Portage: com ciclo concluído, o ciclo 1 contra o ciclo escolhido. Só com o ciclo 1, as 4 avaliações mais recentes: a mais antiga delas (chamada “Primeira”) e a atual.
 - **[servidor]** Com histórico do Portage importado, ele e as avaliações do app formam uma série só, por data. No mesmo mês vale a do app. Item que só veio das metas do relatório não conta como avaliação.
 - **[servidor]** Cada folha do VB-MAPP importada é mais uma data no gráfico. No mesmo dia vale a resposta do app.
-- VB-MAPP: grade de 5 marcos por programa em cada nível, cada um dividido em duas metades. O marco 1 fica embaixo e os níveis descem 3, 2, 1, como na folha do protocolo. Meta parcial pinta só a metade de baixo. O gráfico aparece só nos relatórios, não no PEI.
+- VB-MAPP: grade de 5 marcos por programa em cada nível, cada um dividido em duas metades. O marco 1 fica embaixo e os níveis descem 3, 2, 1, como na folha do protocolo. Meta parcial pinta só a metade de baixo. Os gráficos do VB-MAPP e do Portage aparecem só nos relatórios em PDF, não na tela do PEI.
 - **[servidor]** Programas do VB-MAPP na ordem da folha (Mando, Tato, Ouvinte, MTS, Brincar, Social...), no PEI e no gráfico.
 - **[servidor]** VB-MAPP: marco cheio a partir de 90%, metade a partir de 40%, senão vazio.
 

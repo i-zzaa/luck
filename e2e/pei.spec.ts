@@ -44,6 +44,19 @@ const MANUAL = [
     estimuloReforcadorPositivo: 'Elogio',
     metas: [{ id: '8-meta-0', value: 'Imita ações motoras grossas.', status: 'manutencao', subitems: [] }],
   },
+  // Gravado no Manual, mas Tato é do VB-MAPP: aparece só na aba VB-MAPP.
+  // Veio do relatório em PDF sem cabeçalho.
+  {
+    id: 20,
+    peiIds: [20],
+    protocolo: 'vbmapp',
+    programa: { id: 26, nome: 'Tato' },
+    procedimentoEnsino: null,
+    estimuloDiscriminativo: '',
+    resposta: '',
+    estimuloReforcadorPositivo: '',
+    metas: [{ id: '26-meta-0', value: 'Nomeia 10 ações em figuras.', status: null, subitems: [] }],
+  },
 ];
 
 const TABELA_PORTAGE = {
@@ -143,7 +156,10 @@ const mockApi = (page: Page, excluidos: any[]) =>
       const b = req.postDataJSON() || {};
       if (b.protocoloId?.id === 1) return json({ itens: PORTAGE, tabelaComparativa: TABELA_PORTAGE });
       if (b.protocoloId?.id === 2) return json({ itens: VBMAPP, tabelaComparativa: null });
-      return json({ itens: MANUAL, tabelaComparativa: null });
+      return json({
+        itens: excluidos.length ? MANUAL.slice(1) : MANUAL,
+        tabelaComparativa: null,
+      });
     }
     if (req.method() === 'DELETE' && /\/pei$/.test(new URL(url).pathname)) {
       excluidos.push(req.postDataJSON());
@@ -229,19 +245,18 @@ test.describe('PEI', () => {
     expect(erros).toEqual([]);
   });
 
-  test('Portage: resultado primeira × atual e o que está em aquisição, com atalho pra avaliar', async ({
+  test('Portage: o que está em aquisição, sem gráfico, com atalho pra avaliar', async ({
     page,
   }) => {
     await abrir(page);
     await page.getByRole('radiogroup', { name: 'Protocolo' }).getByRole('radio', { name: 'Portage' }).click();
 
-    await expect(page.getByText('Resultado do Portage')).toBeVisible();
+    // em aquisição primeiro: o gráfico fica só no Relatório de Evolução em PDF
+    await expect(page.getByText('EM AQUISIÇÃO · 1')).toBeVisible();
+    await expect(page.getByText('Resultado do Portage')).toHaveCount(0);
+    await expect(page.getByText('50% → 88%')).toHaveCount(0);
     // o relatório é um só por paciente: fica só no Manual
     await expect(page.getByRole('button', { name: /Relatório de Evolução/ })).toHaveCount(0);
-    await expect(page.getByText('Primeira avaliação (01/08) × atual (20/09)')).toBeVisible();
-    await expect(page.getByText('Socialização · 0 a 1 ano')).toBeVisible();
-    await expect(page.getByText('50% → 88%')).toBeVisible();
-    await expect(page.getByText('60% → 50%')).toBeVisible();
 
     // em aquisição, agrupado por área · faixa, com a última resposta
     await expect(page.getByText('EM AQUISIÇÃO · 1')).toBeVisible();
@@ -249,7 +264,8 @@ test.describe('PEI', () => {
     await expect(page.getByText('Imita um adulto num jogo simples')).toBeVisible();
     // a resposta da avaliação não aparece
     await expect(page.getByText(/^(Às vezes|Não|Não avaliado)$/)).toHaveCount(0);
-    // 3 sessões a 100%: "Atingida" ao lado da meta
+    // numerada como no Manual, com "Atingida" ao lado (3 sessões a 100%)
+    await expect(page.getByText('META 1', { exact: true })).toBeVisible();
     await expect(page.getByText('Atingida', { exact: true })).toBeVisible();
     await expect(page.getByTestId('subitem-pendente')).toHaveText(['Bater palmas']);
     await expect(page.getByText('Observação: Prefere jogos com bola.')).toBeVisible();
@@ -274,8 +290,18 @@ test.describe('PEI', () => {
     await expect(page.getByText('EM AQUISIÇÃO · 2')).toBeVisible();
     // o gráfico fica só nos relatórios
     await expect(page.getByText('Resultado do VB-MAPP')).toHaveCount(0);
+    // numeradas dentro do programa, como no Manual
+    await expect(page.getByText('META 1', { exact: true })).toBeVisible();
+    await expect(page.getByText('META 2', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: /Relatório de Evolução/ })).toHaveCount(0);
     await expect(page.getByTestId('subitem-pendente')).toHaveText(['Bola']);
+    // Tato tem metas escritas à mão (gravadas no Manual): aparece aqui, não no Manual
+    await expect(page.getByText('PROGRAMAS · 1')).toBeVisible();
+    const tato = page.getByRole('button', { name: /^Tato/ });
+    await expect(tato).toContainText('Falta preencher: procedimento, SD, Resposta, SR+');
+    await tato.click();
+    await expect(page.getByText('Nomeia 10 ações em figuras.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Mais ações de Tato' })).toBeVisible();
     // sem avaliação não entra: nem o subitem, nem a meta
     await expect(page.getByText('Copo')).toHaveCount(0);
     await expect(page.getByText('Meta nunca avaliada')).toHaveCount(0);
